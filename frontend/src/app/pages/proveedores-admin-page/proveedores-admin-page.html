@@ -9,7 +9,39 @@
       </div>
 
       <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
-        <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 mb-4">Proveedores por validar</h2>
+        <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 mb-4">
+          {{ vista() === 'PENDIENTES' ? 'Proveedores por validar' : 'Proveedores aprobados' }}
+        </h2>
+        <div class="flex items-center gap-2 mb-4" role="group" aria-label="Estado de los proveedores">
+          <button
+            type="button"
+            data-vista="PENDIENTES"
+            [attr.aria-pressed]="vista() === 'PENDIENTES'"
+            (click)="cambiarVista('PENDIENTES')"
+            class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold"
+            [class.bg-sky-600]="vista() === 'PENDIENTES'"
+            [class.text-white]="vista() === 'PENDIENTES'"
+            [class.border-sky-600]="vista() === 'PENDIENTES'"
+            [class.border-slate-300]="vista() !== 'PENDIENTES'"
+            [class.text-slate-700]="vista() !== 'PENDIENTES'"
+          >
+            Pendientes ({{ pendientes().length }})
+          </button>
+          <button
+            type="button"
+            data-vista="APROBADOS"
+            [attr.aria-pressed]="vista() === 'APROBADOS'"
+            (click)="cambiarVista('APROBADOS')"
+            class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold"
+            [class.bg-sky-600]="vista() === 'APROBADOS'"
+            [class.text-white]="vista() === 'APROBADOS'"
+            [class.border-sky-600]="vista() === 'APROBADOS'"
+            [class.border-slate-300]="vista() !== 'APROBADOS'"
+            [class.text-slate-700]="vista() !== 'APROBADOS'"
+          >
+            Aprobados ({{ aprobados().length }})
+          </button>
+        </div>
         @if (errorCarga()) {
           <div class="mb-4">
             <app-carga-error
@@ -21,7 +53,7 @@
           <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">Cargando proveedores…</p>
         } @else {
           <div class="divide-y divide-slate-200/70 dark:divide-slate-700/70">
-            @for (prov of pendientes(); track prov.id) {
+            @for (prov of visibles(); track prov.id) {
               <div class="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
                   <p class="text-sm font-semibold text-slate-800 dark:text-slate-200">{{ prov.razonSocial }}</p>
@@ -80,19 +112,23 @@
                     {{ prov.activo ? 'ACTIVO' : 'INACTIVO' }}
                   </span>
 
-                  <button type="button" (click)="abrirModalRechazo(prov)"
-                    class="px-3.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-colors">
-                    Rechazar
-                  </button>
-                  <button type="button" (click)="aprobar(prov)"
-                    class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center gap-1">
-                    <i class="pi pi-check text-xs"></i>
-                    Aprobar
-                  </button>
+                  @if (vista() === 'PENDIENTES') {
+                    <button type="button" (click)="abrirModalRechazo(prov)"
+                      class="px-3.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 font-bold text-xs transition-colors">
+                      Rechazar
+                    </button>
+                    <button type="button" (click)="aprobar(prov)"
+                      class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-colors inline-flex items-center gap-1">
+                      <i class="pi pi-check text-xs"></i>
+                      Aprobar
+                    </button>
+                  }
                 </div>
               </div>
             } @empty {
-              <p class="text-xs text-slate-500 py-3">No hay proveedores pendientes de validación.</p>
+              <p class="text-xs text-slate-500 py-3">
+                {{ vista() === 'PENDIENTES' ? 'No hay proveedores pendientes de validación.' : 'Todavía no hay proveedores aprobados.' }}
+              </p>
             }
           </div>
         }

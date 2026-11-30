@@ -78,6 +78,52 @@ describe('ProveedoresAdminPage', () => {
     expect(texto).toContain('Vence: 2027-03-01');
   });
 
+  describe('filtro de cuentas aprobadas', () => {
+    const botonVista = (fixture: { nativeElement: HTMLElement }, vista: string) =>
+      fixture.nativeElement.querySelector<HTMLButtonElement>(`button[data-vista="${vista}"]`)!;
+
+    it('ofrece Pendientes y Aprobados con aria-pressed; arranca en Pendientes', () => {
+      const { fixture } = setup();
+
+      expect(botonVista(fixture, 'PENDIENTES').getAttribute('aria-pressed')).toBe('true');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('por defecto no muestra a los aprobados', () => {
+      const { fixture } = setup({ proveedores: [proveedor, proveedorAprobado] });
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Insumos del Norte SAS');
+      expect(texto).not.toContain('Repuestos El Frío SAS');
+    });
+
+    it('en Aprobados lista sus documentos con «Ver archivo» y sin acciones de validar', () => {
+      const getDocumentos = vi.fn(() => of([{ id: 8, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: true }]));
+      const { fixture } = setup({ proveedores: [proveedor, proveedorAprobado], getDocumentos });
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Repuestos El Frío SAS');
+      expect(texto).not.toContain('Insumos del Norte SAS');
+      expect(getDocumentos).toHaveBeenCalledWith('PROV-2');
+      expect(fixture.nativeElement.querySelectorAll('button[data-ver-archivo]').length).toBe(1);
+      expect(textosDeBotones(fixture)).not.toContain('Aprobar');
+      expect(textosDeBotones(fixture)).not.toContain('Rechazar');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('dice cuando todavía no hay aprobados', () => {
+      const { fixture } = setup();
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Todavía no hay proveedores aprobados.');
+    });
+  });
+
   it('ofrece «Ver archivo» solo en los documentos con archivo y «Sin archivo» en el resto', () => {
     const getDocumentos = vi.fn(() => of([
       { id: 3, tipo: 'CAMARA_COMERCIO', fechaVencimiento: '2027-03-01', tieneArchivo: true },
