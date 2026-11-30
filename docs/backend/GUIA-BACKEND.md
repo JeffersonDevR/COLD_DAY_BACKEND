@@ -37,7 +37,7 @@ Módulos: `ot`, `proveedores`, `usuarios`, `tecnicos`, `administracion`, `maps`,
 
 ### Archivos en el bucket
 
-- Puerto `AlmacenArchivos` (`shared/domain`) con adaptador S3 (`shared/infrastructure/storage`). Variables `STORAGE_ENDPOINT/REGION/BUCKET/ACCESS_KEY/SECRET_KEY`, solo por entorno (ver `backend/.env.example`). Sin ellas la app arranca y las rutas de archivo responden 503.
+- Puerto `AlmacenArchivos` (`shared/domain`) con adaptador S3 (`shared/infrastructure/storage`). Variables `STORAGE_ENDPOINT/REGION/BUCKET/ACCESS_KEY/SECRET_KEY` o, de respaldo, las `AWS_*` que Railway inyecta al conectar el bucket (`AWS_ENDPOINT_URL`, `AWS_DEFAULT_REGION`, `AWS_S3_BUCKET_NAME`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`); solo por entorno (ver `backend/.env.example`). Sin ellas la app arranca y las rutas de archivo responden 503.
 - Subida multipart (`archivo`), validada por `ValidadorArchivo` (JPG/PNG/PDF por contenido, máx. 10 MB). La clave la genera el servidor (`GestorArchivos`) y **nunca** sale en una respuesta: las listas solo exponen `tieneArchivo`.
 - Lectura: `GestorArchivos.enlace` devuelve `{url, venceEn}` con vigencia de 5 minutos; no se guarda ni se loguea.
 - Reemplazar guarda un objeto nuevo; el anterior no se borra (pendiente definir política de retención). Comprueba el estado **antes** de guardar para no dejar huérfanos.
