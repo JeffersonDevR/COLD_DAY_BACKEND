@@ -37,7 +37,23 @@
                         }
                         <ul class="mt-1 text-xs text-slate-700">
                           @for (doc of expediente.documentos; track doc.id) {
-                            <li>{{ doc.tipo.replaceAll('_', ' ') }} · Vence: {{ doc.fechaVencimiento || '—' }}</li>
+                            <li class="flex flex-wrap items-center gap-2">
+                              <span>{{ doc.tipo.replaceAll('_', ' ') }} · Vence: {{ doc.fechaVencimiento || '—' }}</span>
+                              @if (doc.tieneArchivo) {
+                                <button
+                                  type="button"
+                                  data-ver-archivo
+                                  class="px-2.5 py-1 rounded-md border border-sky-300 text-sky-800 font-semibold hover:bg-sky-50 disabled:opacity-40"
+                                  [attr.aria-label]="'Ver archivo de ' + doc.tipo.replaceAll('_', ' ')"
+                                  [disabled]="archivos.abriendo().has('doc-' + doc.id)"
+                                  (click)="verArchivo(prov, doc)"
+                                >
+                                  Ver archivo
+                                </button>
+                              } @else {
+                                <span>Sin archivo</span>
+                              }
+                            </li>
                           } @empty {
                             <li>No ha declarado documentos.</li>
                           }

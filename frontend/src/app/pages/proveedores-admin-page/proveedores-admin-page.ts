@@ -8,6 +8,7 @@ import { avisarErrorAccion } from '../../core/alertas/mensaje-error';
 import { IncumplimientoInsumo, ProveedorResponse } from '../../core/models/common.models';
 import { CargaError } from '../../shared/carga-error/carga-error';
 import { DocumentoProveedorApiResponse } from '../../core/models/backend.dto';
+import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
 import { AuthService } from '../../core/service/auth.service';
 import { crearExpedientes } from '../../core/service/expedientes';
 
@@ -46,6 +47,9 @@ export class ProveedoresAdminPage {
   readonly expedientes = crearExpedientes<DocumentoProveedorApiResponse>(
     (id) => this.proveedoresApi.getDocumentos(id),
   );
+
+  /** Abre el archivo de un documento con un enlace temporal (se pide al hacer clic, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => this.toast.error('No se pudo abrir el archivo', mensaje));
 
   readonly proveedores = signal<ProveedorResponse[]>([]);
   /** Bandeja de trabajo: un proveedor ya aprobado no tiene nada por decidir, así que sale de la lista. */
@@ -110,6 +114,10 @@ export class ProveedoresAdminPage {
         this.errorCarga.set(true);
       },
     });
+  }
+
+  verArchivo(prov: ProveedorResponse, doc: DocumentoProveedorApiResponse): void {
+    this.archivos.abrir(`doc-${doc.id}`, () => this.proveedoresApi.getArchivoDocumento(prov.id, doc.id));
   }
 
   aprobar(prov: ProveedorResponse): void {
