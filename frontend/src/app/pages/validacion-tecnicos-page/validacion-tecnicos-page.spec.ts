@@ -53,7 +53,11 @@ function setup(
       validarError ? throwError(() => validarError) : of(undefined)
     ),
   };
-  const tecnicosApi = { getTecnicos: getTecnicos ?? vi.fn(() => of([tecnico])), getDocumentos };
+  const tecnicosApi = {
+    getTecnicos: getTecnicos ?? vi.fn(() => of([tecnico])),
+    getDocumentos,
+    getArchivoDocumento: vi.fn(() => of({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' })),
+  };
   const toast = { success: vi.fn(), warning: vi.fn(), error: vi.fn() };
   TestBed.configureTestingModule({
     imports: [ValidacionTecnicosPage],
@@ -103,6 +107,48 @@ describe('ValidacionTecnicosPage', () => {
       expect(texto).toContain('Expide: 2026-01-10');
       expect(texto).toContain('Vence: 2027-01-10');
       expect(fixture.nativeElement.querySelector('a[target="_blank"]')).toBeNull();
+    });
+
+    it('ofrece «Ver archivo» solo en los documentos con archivo y «Sin archivo» en el resto', () => {
+      const docs = [
+        { ...conFechas, id: 'DOC-1', tieneArchivo: true },
+        { ...conFechas, id: 'DOC-2', tieneArchivo: false },
+        { ...conFechas, id: 'DOC-3' }, // respuesta antigua sin el campo
+      ];
+      const { fixture } = setup(undefined, undefined, undefined, vi.fn(() => of(docs)));
+
+      const botones = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button[data-ver-archivo]'));
+      expect(botones.map((b) => b.textContent?.trim())).toEqual(['Ver archivo']);
+      expect(botones[0].getAttribute('aria-label')).toBe('Ver archivo de RUT');
+      expect((fixture.nativeElement.textContent.match(/Sin archivo/g) ?? []).length).toBe(2);
+    });
+
+    it('«Ver archivo» pide el enlace del documento y lo abre en otra pestaña', () => {
+      const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const docs = [{ ...conFechas, id: 'DOC-1', tieneArchivo: true }];
+      const { fixture, tecnicosApi } = setup(undefined, undefined, undefined, vi.fn(() => of(docs)));
+
+      fixture.nativeElement.querySelector('button[data-ver-archivo]').click();
+
+      expect(tecnicosApi.getArchivoDocumento).toHaveBeenCalledWith('TEC-1', 'DOC-1');
+      expect(abrir).toHaveBeenCalledTimes(1);
+      expect(ventana.location.href).toBe('https://bucket.test/a.pdf?X-Amz-Expires=300');
+      abrir.mockRestore();
+    });
+
+    it('si el enlace no llega, avisa con un mensaje y no deja una pestaña en blanco', () => {
+      const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const docs = [{ ...conFechas, id: 'DOC-1', tieneArchivo: true }];
+      const { fixture, tecnicosApi, toast } = setup(undefined, undefined, undefined, vi.fn(() => of(docs)));
+      tecnicosApi.getArchivoDocumento.mockReturnValue(throwError(() => new Error('502')));
+
+      fixture.nativeElement.querySelector('button[data-ver-archivo]').click();
+
+      expect(ventana.close).toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+      abrir.mockRestore();
     });
 
     it('dice cuándo no declaró ninguno', () => {

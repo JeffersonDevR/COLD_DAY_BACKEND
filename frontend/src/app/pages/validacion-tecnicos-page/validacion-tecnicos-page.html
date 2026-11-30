@@ -92,6 +92,20 @@
                           }
                         </div>
                         <span class="text-slate-700">Expide: {{ doc.fechaExpedicion || '—' }} · Vence: {{ doc.fechaVencimiento || '—' }}</span>
+                        @if (doc.tieneArchivo) {
+                          <button
+                            type="button"
+                            data-ver-archivo
+                            class="px-2.5 py-1 rounded-md border border-sky-300 text-sky-800 font-semibold hover:bg-sky-50 disabled:opacity-40"
+                            [attr.aria-label]="'Ver archivo de ' + doc.tipo.replace('_', ' ')"
+                            [disabled]="archivos.abriendo().has('doc-' + doc.id)"
+                            (click)="verArchivo(tec, doc)"
+                          >
+                            Ver archivo
+                          </button>
+                        } @else {
+                          <span class="text-slate-700">Sin archivo</span>
+                        }
                       </div>
                     } @empty {
                       <p class="text-slate-700">No ha declarado documentos.</p>

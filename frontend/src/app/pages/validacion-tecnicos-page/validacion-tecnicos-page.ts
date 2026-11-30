@@ -13,6 +13,7 @@ import { crearExpedientes } from '../../core/service/expedientes';
 import { CargaError } from '../../shared/carga-error/carga-error';
 import { tienePermiso } from '../../core/permisos';
 import { AuthService } from '../../core/service/auth.service';
+import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
 
 /** Actividad administrativa que cambia esta bandeja. */
 const TIPOS_VALIDACION: readonly TipoActividadAdmin[] = ['TECNICO_VALIDADO', 'TECNICO_VALIDACION_RECHAZADA'];
@@ -42,6 +43,9 @@ export class ValidacionTecnicosPage {
   /** Canal admin: sin backend real el stream se completa vacío (mock/SSR). */
   private readonly sse = inject(SseService);
   private readonly destruir = inject(DestroyRef);
+
+  /** Abre el archivo de un documento con un enlace temporal (se pide al hacer clic, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => this.toast.error('No se pudo abrir el archivo', mensaje));
 
   readonly tecnicos = signal<TecnicoResponse[]>([]);
   readonly expedientes = crearExpedientes<DocumentoTecnico>((id) => this.tecnicosApi.getDocumentos(id));
@@ -85,6 +89,10 @@ export class ValidacionTecnicosPage {
       }),
       finalize(() => this.cargando.set(false)),
     );
+  }
+
+  verArchivo(tec: TecnicoResponse, doc: DocumentoTecnico): void {
+    this.archivos.abrir(`doc-${doc.id}`, () => this.tecnicosApi.getArchivoDocumento(tec.id, doc.id));
   }
 
   aprobar(tec: TecnicoResponse): void {
