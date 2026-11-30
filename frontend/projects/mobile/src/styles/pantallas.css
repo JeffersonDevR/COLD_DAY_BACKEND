@@ -3465,3 +3465,24 @@ ion-toast.cd-toast::part(button) {
   min-width: 44px;
   min-height: 44px;
 }
+
+/* Selector de archivo (documentos y comprobantes): el input real queda oculto, el botón lo abre. */
+.cd-archivo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cd-archivo__nombre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.cd-archivo__input {
+  display: none;
+}
