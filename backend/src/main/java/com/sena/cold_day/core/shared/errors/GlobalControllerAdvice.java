@@ -19,8 +19,10 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.sena.cold_day.core.shared.domain.AlmacenFallidoException;
+import com.sena.cold_day.core.shared.domain.ArchivoInvalidoException;
 import com.sena.cold_day.core.shared.domain.AlmacenNoConfiguradoException;
 
 import jakarta.persistence.OptimisticLockException;
@@ -57,6 +59,18 @@ public class GlobalControllerAdvice {
             "La operacion excedio el tiempo de espera. Reintente la operacion.";
 
     private static final String RETRY_AFTER_SEGUNDOS = "5";
+
+    /** Archivo vacio, de otro formato o demasiado grande: 400 con el mensaje pensado para el usuario. */
+    @ExceptionHandler(ArchivoInvalidoException.class)
+    ResponseEntity<ApiError> handleArchivoInvalido(ArchivoInvalidoException exception) {
+        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+    }
+
+    /** Spring corta antes de que el validador vea el archivo: mismo 400 y mismo mensaje. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleArchivoDemasiadoGrande(MaxUploadSizeExceededException exception) {
+        return error(HttpStatus.BAD_REQUEST, "El archivo supera 10 MB", exception);
+    }
 
     /** Bucket sin variables de entorno: 503 y el resto de la app sigue funcionando. */
     @ExceptionHandler(AlmacenNoConfiguradoException.class)
