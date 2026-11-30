@@ -85,7 +85,8 @@ class FcmNotificacionInsumoAdapterTest {
         ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
         verify(sender).enviar(eq("tok-a"), eq(CanalPush.INSUMO_NUEVO_PROV), eq("Nueva solicitud de repuestos"),
                 cuerpo.capture(), eq(Map.of("ruta", "/proveedor/insumos", "requerimientoId",
-                        requerimiento.getId().valor().toString())), any());
+                        requerimiento.getId().valor().toString(), "expiraEn", oferta.getExpiraEn().toString())),
+                any());
         verify(sender).enviar(eq("tok-b"), eq(CanalPush.INSUMO_NUEVO_PROV), anyString(), anyString(), any(), any());
         // 3 pieces in total and the distance, nothing that identifies the technician or the address.
         org.assertj.core.api.Assertions.assertThat(cuerpo.getValue()).contains("3 repuestos").contains("7.5 km");

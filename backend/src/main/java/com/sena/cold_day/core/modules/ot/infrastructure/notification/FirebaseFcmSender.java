@@ -1,6 +1,9 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.notification;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 import org.slf4j.Logger;
@@ -31,13 +34,14 @@ public class FirebaseFcmSender implements FcmSender {
     @Override
     public void enviar(String token, CanalPush canal, String titulo, String cuerpo, Map<String, String> datos,
             Consumer<String> tokenInvalido) {
+        AndroidConfig.Builder android = AndroidConfig.builder()
+                .setPriority(AndroidConfig.Priority.HIGH)
+                .setNotification(AndroidNotification.builder().setChannelId(canal.id()).build());
+        vidaUtil(datos, Instant.now()).ifPresent(vida -> android.setTtl(vida.toMillis()));
         Message mensaje = Message.builder()
                 .setToken(token)
                 .setNotification(Notification.builder().setTitle(titulo).setBody(cuerpo).build())
-                .setAndroidConfig(AndroidConfig.builder()
-                        .setPriority(AndroidConfig.Priority.HIGH)
-                        .setNotification(AndroidNotification.builder().setChannelId(canal.id()).build())
-                        .build())
+                .setAndroidConfig(android.build())
                 .putAllData(datos)
                 .build();
         ApiFutures.addCallback(messaging.sendAsync(mensaje), new ApiFutureCallback<String>() {
@@ -51,6 +55,7 @@ public class FirebaseFcmSender implements FcmSender {
                 if (error instanceof FirebaseMessagingException fme
                         && (fme.getMessagingErrorCode() == MessagingErrorCode.UNREGISTERED
                                 || fme.getMessagingErrorCode() == MessagingErrorCode.INVALID_ARGUMENT)) {
+                    log.info("Token push invalido ({}): se elimina", fme.getMessagingErrorCode());
                     tokenInvalido.accept(token);
                     return;
                 }
@@ -58,6 +63,17 @@ public class FirebaseFcmSender implements FcmSender {
                 log.warn("Fallo el envio push: {}", describirFallo(error));
             }
         }, MoreExecutors.directExecutor());
+    }
+
+    /**
+     * Cuanto debe intentar FCM entregar un aviso con vencimiento ({@code expiraEn}):
+     * pasado ese tiempo la oferta ya no se puede aceptar. Vacio = sin limite.
+     */
+    static Optional<Duration> vidaUtil(Map<String, String> datos, Instant ahora) {
+        return Optional.ofNullable(datos.get("expiraEn")).map(expira -> {
+            Duration resta = Duration.between(ahora, Instant.parse(expira));
+            return resta.isNegative() ? Duration.ZERO : resta;
+        });
     }
 
     private static final int MAX_MENSAJE = 300;

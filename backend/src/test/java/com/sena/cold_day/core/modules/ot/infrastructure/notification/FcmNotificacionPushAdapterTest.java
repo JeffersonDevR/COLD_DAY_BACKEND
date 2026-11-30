@@ -17,11 +17,14 @@ import java.util.function.Consumer;
 
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
 import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
+import com.sena.cold_day.core.modules.ot.domain.entities.OfertaOt;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
 import com.sena.cold_day.core.modules.tecnicos.domain.aggregates.Tecnico;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
@@ -33,6 +36,8 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /** El push nunca rompe el despacho y el payload no lleva datos personales. */
 class FcmNotificacionPushAdapterTest {
+
+    private static final Instant EXPIRA = Instant.parse("2026-09-14T10:01:00Z");
 
     private final FcmSender sender = mock(FcmSender.class);
     private final DispositivoPushRepository dispositivos = mock(DispositivoPushRepository.class);
@@ -56,10 +61,11 @@ class FcmNotificacionPushAdapterTest {
                 new DispositivoPush(1L, 7L, "tok-a", "ANDROID", ahora, ahora),
                 new DispositivoPush(2L, 7L, "tok-b", "ANDROID", ahora, ahora)));
 
-        adapter.notificarOferta(tecnicoId, null, ot);
+        adapter.notificarOferta(tecnicoId, oferta(), ot);
 
         verify(sender).enviar(eq("tok-a"), eq(CanalPush.OT_NUEVA_TEC), eq("Nueva oferta de servicio"), anyString(),
-                eq(java.util.Map.of("ruta", "/tecnico/radar", "otId", otUuid.toString())), any());
+                eq(Map.of("ruta", "/tecnico/radar", "otId", otUuid.toString(), "expiraEn", EXPIRA.toString())),
+                any());
         verify(sender).enviar(eq("tok-b"), any(CanalPush.class), anyString(), anyString(), any(), any());
     }
 
@@ -74,7 +80,7 @@ class FcmNotificacionPushAdapterTest {
         when(dispositivos.listarPorUsuario(7L, FcmNotificacionPushAdapter.MAX_DISPOSITIVOS))
                 .thenReturn(List.of(new DispositivoPush(1L, 7L, "tok-muerto", "ANDROID", ahora, ahora)));
 
-        adapter.notificarOferta(tecnicoId, null, ot);
+        adapter.notificarOferta(tecnicoId, oferta(), ot);
 
         ArgumentCaptor<Consumer<String>> invalido = ArgumentCaptor.forClass(Consumer.class);
         verify(sender).enviar(eq("tok-muerto"), any(CanalPush.class), anyString(), anyString(), any(), invalido.capture());
@@ -86,7 +92,7 @@ class FcmNotificacionPushAdapterTest {
     void sinTecnicoNoEnviaNada() {
         when(tecnicos.findByIdAndActivoTrue(tecnicoId)).thenReturn(Optional.empty());
 
-        adapter.notificarOferta(tecnicoId, null, ot);
+        adapter.notificarOferta(tecnicoId, oferta(), ot);
 
         verify(sender, never()).enviar(anyString(), any(CanalPush.class), anyString(), anyString(), any(), any());
     }
@@ -100,7 +106,7 @@ class FcmNotificacionPushAdapterTest {
         when(dispositivos.listarPorUsuario(7L, FcmNotificacionPushAdapter.MAX_DISPOSITIVOS))
                 .thenThrow(new IllegalStateException("bd caida"));
 
-        adapter.notificarOferta(tecnicoId, null, ot);
+        adapter.notificarOferta(tecnicoId, oferta(), ot);
 
         verify(sender, never()).enviar(anyString(), any(CanalPush.class), anyString(), anyString(), any(), any());
     }
@@ -168,6 +174,35 @@ class FcmNotificacionPushAdapterTest {
         verify(sender).enviar(eq("tok-tec"), eq(CanalPush.OT_UPDATE_TEC), eq("Presupuesto aprobado"),
                 eq("El cliente aprobó el presupuesto. Ya puedes iniciar la reparación."),
                 eq(Map.of("ruta", "/tecnico/ejecucion/" + otUuid, "otId", otUuid.toString())), any());
+    }
+
+    /** El aviso de una oferta no sale si su transaccion no se confirma. */
+    @Test
+    void conTransaccionAbiertaLaOfertaSeEnviaSoloTrasElCommit() {
+        when(ot.getId()).thenReturn(new OtId(UUID.randomUUID()));
+        Tecnico tecnico = mock(Tecnico.class);
+        when(tecnico.getUsuarioId()).thenReturn(7L);
+        when(tecnicos.findByIdAndActivoTrue(tecnicoId)).thenReturn(Optional.of(tecnico));
+        Instant ahora = Instant.now();
+        when(dispositivos.listarPorUsuario(7L, FcmNotificacionPushAdapter.MAX_DISPOSITIVOS))
+                .thenReturn(List.of(new DispositivoPush(1L, 7L, "tok-a", "ANDROID", ahora, ahora)));
+
+        TransactionSynchronizationManager.initSynchronization();
+        try {
+            adapter.notificarOferta(tecnicoId, oferta(), ot);
+            verify(sender, never()).enviar(anyString(), any(CanalPush.class), anyString(), anyString(), any(), any());
+
+            TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+            verify(sender).enviar(eq("tok-a"), any(CanalPush.class), anyString(), anyString(), any(), any());
+        } finally {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
+    }
+
+    private static OfertaOt oferta() {
+        OfertaOt oferta = mock(OfertaOt.class);
+        when(oferta.getExpiraEn()).thenReturn(EXPIRA);
+        return oferta;
     }
 
     private void clienteConDispositivo(ClienteId clienteId, long usuarioId, String token) {

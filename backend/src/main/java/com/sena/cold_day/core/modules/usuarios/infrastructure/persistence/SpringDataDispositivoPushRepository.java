@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import org.springframework.transaction.annotation.Transactional;
 
 public interface SpringDataDispositivoPushRepository extends JpaRepository<DispositivoPushJpaEntity, Long> {
 
@@ -26,6 +27,8 @@ public interface SpringDataDispositivoPushRepository extends JpaRepository<Dispo
     int upsert(@Param("usuarioId") Long usuarioId, @Param("token") String token,
             @Param("plataforma") String plataforma);
 
+    /** Transaccional aqui: FCM avisa de un token muerto desde su propio hilo, sin transaccion abierta. */
+    @Transactional
     @Modifying
     @Query("delete from DispositivoPushJpaEntity d where d.usuarioId = :usuarioId and d.token = :token")
     int eliminar(@Param("usuarioId") Long usuarioId, @Param("token") String token);
