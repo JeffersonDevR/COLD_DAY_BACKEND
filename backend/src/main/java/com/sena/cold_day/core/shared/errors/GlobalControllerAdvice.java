@@ -20,6 +20,9 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.sena.cold_day.core.shared.domain.AlmacenFallidoException;
+import com.sena.cold_day.core.shared.domain.AlmacenNoConfiguradoException;
+
 import jakarta.persistence.OptimisticLockException;
 
 /**
@@ -54,6 +57,19 @@ public class GlobalControllerAdvice {
             "La operacion excedio el tiempo de espera. Reintente la operacion.";
 
     private static final String RETRY_AFTER_SEGUNDOS = "5";
+
+    /** Bucket sin variables de entorno: 503 y el resto de la app sigue funcionando. */
+    @ExceptionHandler(AlmacenNoConfiguradoException.class)
+    ResponseEntity<ApiError> handleAlmacenNoConfigurado(AlmacenNoConfiguradoException exception) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE,
+                "Los archivos no estan disponibles por ahora. Intenta mas tarde.", exception);
+    }
+
+    /** El bucket fallo: 502 con mensaje generico, el detalle del SDK solo va al log. */
+    @ExceptionHandler(AlmacenFallidoException.class)
+    ResponseEntity<ApiError> handleAlmacenFallido(AlmacenFallidoException exception) {
+        return error(HttpStatus.BAD_GATEWAY, "No pudimos acceder a los archivos. Intenta de nuevo.", exception);
+    }
 
     /**
      * Bloqueo optimista perdido: dos transacciones leyeron la misma fila con
