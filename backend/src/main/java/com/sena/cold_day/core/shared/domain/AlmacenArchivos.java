@@ -12,6 +12,6 @@ public interface AlmacenArchivos {
     /** Guarda el contenido bajo la clave dada (no sobrescribe: las claves son unicas por subida). */
     void guardar(String clave, byte[] contenido, String tipoContenido);
 
-    /** Enlace de lectura que vence tras la vigencia indicada. */
-    URI enlaceTemporal(String clave, Duration vigencia);
+    /** Enlace de lectura que vence tras la vigencia; fuerza el tipo y la visualizacion en linea del archivo. */
+    URI enlaceTemporal(String clave, String tipoContenido, Duration vigencia);
 }

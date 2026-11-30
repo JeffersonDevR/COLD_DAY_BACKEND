@@ -31,7 +31,7 @@ public class AlmacenArchivosEnMemoria implements AlmacenArchivos {
     }
 
     @Override
-    public URI enlaceTemporal(String clave, Duration vigencia) {
+    public URI enlaceTemporal(String clave, String tipoContenido, Duration vigencia) {
         exigirDisponible();
         return URI.create("https://bucket.test/" + clave + "?X-Amz-Expires=" + vigencia.toSeconds());
     }

@@ -65,23 +65,23 @@ public class GlobalControllerAdvice {
     /** Archivo vacio, de otro formato o demasiado grande: 400 con el mensaje pensado para el usuario. */
     @ExceptionHandler(ArchivoInvalidoException.class)
     ResponseEntity<ApiError> handleArchivoInvalido(ArchivoInvalidoException exception) {
-        return error(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        return errorUsuario(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(ArchivoNoEncontradoException.class)
     ResponseEntity<ApiError> handleArchivoNoEncontrado(ArchivoNoEncontradoException exception) {
-        return error(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+        return errorUsuario(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
     }
 
     @ExceptionHandler(ArchivoNoReemplazableException.class)
     ResponseEntity<ApiError> handleArchivoNoReemplazable(ArchivoNoReemplazableException exception) {
-        return error(HttpStatus.CONFLICT, exception.getMessage(), exception);
+        return errorUsuario(HttpStatus.CONFLICT, exception.getMessage(), exception);
     }
 
     /** Spring corta antes de que el validador vea el archivo: mismo 400 y mismo mensaje. */
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     ResponseEntity<ApiError> handleArchivoDemasiadoGrande(MaxUploadSizeExceededException exception) {
-        return error(HttpStatus.BAD_REQUEST, "El archivo supera 10 MB", exception);
+        return errorUsuario(HttpStatus.BAD_REQUEST, "El archivo supera 10 MB", exception);
     }
 
     /** Bucket sin variables de entorno: 503 y el resto de la app sigue funcionando. */
@@ -162,6 +162,12 @@ public class GlobalControllerAdvice {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SEGUNDOS)
                 .body(cuerpo(HttpStatus.SERVICE_UNAVAILABLE, MENSAJE_CAPACIDAD));
+    }
+
+    /** Rechazo del usuario (no es un fallo del servidor): WARN de una linea, sin traza ni nivel ERROR. */
+    private ResponseEntity<ApiError> errorUsuario(HttpStatus status, String message, Exception exception) {
+        log.warn("Solicitud rechazada con HTTP {}: {}", status.value(), message);
+        return ResponseEntity.status(status).body(cuerpo(status, message));
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, String message, Exception exception) {

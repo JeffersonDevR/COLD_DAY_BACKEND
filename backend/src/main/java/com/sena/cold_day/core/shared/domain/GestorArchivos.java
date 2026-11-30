@@ -29,7 +29,7 @@ public class GestorArchivos {
     }
 
     public EnlaceArchivo enlace(ArchivoAdjunto archivo) {
-        String url = almacen.enlaceTemporal(archivo.clave(), VIGENCIA_ENLACE).toString();
+        String url = almacen.enlaceTemporal(archivo.clave(), archivo.tipoContenido(), VIGENCIA_ENLACE).toString();
         return new EnlaceArchivo(url, Instant.now(clock).plus(VIGENCIA_ENLACE));
     }
 }

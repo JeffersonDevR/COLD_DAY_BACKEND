@@ -59,10 +59,11 @@ class S3AlmacenArchivos implements AlmacenArchivos {
     }
 
     @Override
-    public URI enlaceTemporal(String clave, Duration vigencia) {
+    public URI enlaceTemporal(String clave, String tipoContenido, Duration vigencia) {
         try {
             var peticion = GetObjectPresignRequest.builder().signatureDuration(vigencia)
-                    .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(clave).build()).build();
+                    .getObjectRequest(GetObjectRequest.builder().bucket(bucket).key(clave)
+                            .responseContentType(tipoContenido).responseContentDisposition("inline").build()).build();
             return firmador.presignGetObject(peticion).url().toURI();
         } catch (SdkException | java.net.URISyntaxException e) {
             log.error("Fallo al firmar un enlace del bucket", e);
