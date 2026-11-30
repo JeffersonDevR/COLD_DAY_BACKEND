@@ -58,6 +58,7 @@
 ### Task B1: API de subida en `@core`
 **Files:** `tecnicos-api.ts`, `proveedores-api.ts`, `liquidacion-api.ts` (+ specs).
 **Interfaces — Produces:**
+- `TecnicosApi.declararDocumento(tecnicoId, tipo, fechaExpedicion, fechaVencimiento?): Observable<DocumentoTecnicoResponse>` (devuelve el documento creado con su id; `subirDocumento` descartaba la respuesta).
 - `TecnicosApi.subirArchivoDocumento(documentoId: string, archivo: File): Observable<DocumentoTecnicoResponse>` → `POST /api/tecnicos/me/documentos/{id}/archivo` (multipart, parte `archivo`).
 - `ProveedoresApi.subirArchivoDocumento(documentoId: number | string, archivo: File): Observable<DocumentoProveedorResponse>` → `POST /api/proveedores/me/documentos/{id}/archivo`.
 - `LiquidacionApi.subirArchivoComprobante(liquidacionId: string, archivo: File): Observable<LiquidacionResponse>` → `POST /api/liquidaciones/{id}/comprobante/archivo`.

@@ -117,6 +117,32 @@ export class ProveedoresApi {
       .pipe(map(doc => ({ ...doc, fechaVencimiento: doc.fechaVencimiento ?? undefined })));
   }
 
+  /**
+   * POST /api/proveedores/me/documentos/{id}/archivo (multipart, parte `archivo`): adjunta o reemplaza
+   * el archivo de un documento propio. El Content-Type lo fija el navegador (con su boundary).
+   */
+  subirArchivoDocumento(documentoId: number | string, archivo: File): Observable<DocumentoProveedorResponse> {
+    const id = Number(documentoId);
+    if (this.apiConfig.useMocks()) {
+      const proveedorId = this.mockDb.proveedorEnSesion();
+      const documento = this.mockDb.documentosDe(proveedorId).find(d => d.id === id);
+      if (!documento) {
+        return throwError(() => new Error('Documento no encontrado'));
+      }
+      const actualizado = { ...documento, tieneArchivo: true };
+      this.mockDb.documentosProveedor.update(todos => ({
+        ...todos,
+        [proveedorId]: (todos[proveedorId] ?? []).map(d => (d.id === id ? actualizado : d)),
+      }));
+      return of(actualizado).pipe(delay(300));
+    }
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo);
+    return this.http
+      .post<DocumentoProveedorApiResponse>(this.apiConfig.url(`/proveedores/me/documentos/${documentoId}/archivo`), cuerpo)
+      .pipe(map(doc => ({ ...doc, fechaVencimiento: doc.fechaVencimiento ?? undefined })));
+  }
+
   /** GET /api/proveedores/incumplimientos (admin): los 200 más recientes. */
   getIncumplimientos(): Observable<IncumplimientoInsumo[]> {
     if (this.apiConfig.useMocks()) {

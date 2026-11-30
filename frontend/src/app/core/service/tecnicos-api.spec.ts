@@ -594,4 +594,32 @@ describe('TecnicosApi', () => {
     config.setUseMocks(true);
     await expect(firstValueFrom(api.getArchivoDocumento('t1', '7'))).rejects.toThrow();
   });
+
+  it('declararDocumento crea el documento y devuelve su id (hace falta para adjuntarle el archivo)', async () => {
+    const promise = firstValueFrom(api.declararDocumento('t1', 'CEDULA', '2024-01-01', '2030-01-01'));
+    const req = http.expectOne('/api/tecnicos/t1/documentos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: '2030-01-01' });
+    req.flush({ id: 9, tecnicoId: 't1', tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: '2030-01-01', vigente: true });
+    expect(await promise).toMatchObject({ id: '9', tipo: 'CEDULA', tieneArchivo: false });
+  });
+
+  it('subirArchivoDocumento envía el archivo como multipart y traduce la respuesta', async () => {
+    const archivo = new File([new Uint8Array([37, 80, 68, 70])], 'cedula.pdf', { type: 'application/pdf' });
+    const promise = firstValueFrom(api.subirArchivoDocumento('9', archivo));
+    const req = http.expectOne('/api/tecnicos/me/documentos/9/archivo');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    expect((req.request.body as FormData).get('archivo')).toBe(archivo);
+    // El navegador fija el Content-Type con su boundary: poner uno a mano rompe la subida.
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    req.flush({ id: 9, tecnicoId: 't1', tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: null, vigente: true, tieneArchivo: true });
+    expect(await promise).toMatchObject({ id: '9', tieneArchivo: true });
+  });
+
+  it('subirArchivoDocumento en modo demo responde con el documento ya con archivo', async () => {
+    config.setUseMocks(true);
+    const archivo = new File(['x'], 'cedula.pdf', { type: 'application/pdf' });
+    expect(await firstValueFrom(api.subirArchivoDocumento('9', archivo))).toMatchObject({ id: '9', tieneArchivo: true });
+  });
 });

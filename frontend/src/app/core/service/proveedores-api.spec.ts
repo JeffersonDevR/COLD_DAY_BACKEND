@@ -332,4 +332,23 @@ describe('ProveedoresApi', () => {
     config.setUseMocks(true);
     await expect(firstValueFrom(api.getArchivoDocumento('p1', 3))).rejects.toThrow();
   });
+
+  it('subirArchivoDocumento envía el archivo como multipart y traduce la respuesta', async () => {
+    const archivo = new File([new Uint8Array([137, 80, 78, 71])], 'rut.png', { type: 'image/png' });
+    const promise = firstValueFrom(api.subirArchivoDocumento(3, archivo));
+    const req = http.expectOne('/api/proveedores/me/documentos/3/archivo');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    expect((req.request.body as FormData).get('archivo')).toBe(archivo);
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    req.flush({ id: 3, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: true });
+    expect(await promise).toEqual({ id: 3, tipo: 'RUT', fechaVencimiento: undefined, tieneArchivo: true });
+  });
+
+  it('subirArchivoDocumento en modo demo marca el documento con archivo', async () => {
+    config.setUseMocks(true);
+    const archivo = new File(['x'], 'rut.png', { type: 'image/png' });
+    const documento = await firstValueFrom(api.registrarDocumento('RUT'));
+    expect(await firstValueFrom(api.subirArchivoDocumento(documento.id, archivo))).toMatchObject({ id: documento.id, tieneArchivo: true });
+  });
 });

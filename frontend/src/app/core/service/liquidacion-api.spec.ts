@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { firstValueFrom } from 'rxjs';
 import { LiquidacionApi } from './liquidacion-api';
 import { ApiConfig } from './api.config';
+import { MockDbService } from './mock-db.service';
 import { LiquidacionApiResponse } from '../models/backend.dto';
 
 function liquidacionDto(overrides: Partial<LiquidacionApiResponse> = {}): LiquidacionApiResponse {
@@ -112,5 +113,25 @@ describe('LiquidacionApi', () => {
   it('getArchivoComprobante falla de forma controlada en modo demo (sin archivos)', async () => {
     config.setUseMocks(true);
     await expect(firstValueFrom(api.getArchivoComprobante('l1'))).rejects.toThrow();
+  });
+
+  it('subirArchivoComprobante envía el archivo como multipart y traduce la liquidación', async () => {
+    const archivo = new File([new Uint8Array([255, 216, 255])], 'consignacion.jpg', { type: 'image/jpeg' });
+    const promise = firstValueFrom(api.subirArchivoComprobante('l1', archivo));
+    const req = http.expectOne('/api/liquidaciones/l1/comprobante/archivo');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    expect((req.request.body as FormData).get('archivo')).toBe(archivo);
+    expect(req.request.headers.has('Content-Type')).toBe(false);
+    req.flush(liquidacionDto({ tieneArchivo: true }));
+    expect(await promise).toMatchObject({ id: 'l1', estado: 'PENDIENTE_CONSIGNACION', tieneArchivo: true });
+  });
+
+  it('subirArchivoComprobante en modo demo marca la liquidación con archivo', async () => {
+    config.setUseMocks(true);
+    const mock = TestBed.inject(MockDbService);
+    const id = mock.liquidaciones()[0].id;
+    const archivo = new File(['x'], 'consignacion.jpg', { type: 'image/jpeg' });
+    expect(await firstValueFrom(api.subirArchivoComprobante(id, archivo))).toMatchObject({ id, tieneArchivo: true });
   });
 });
