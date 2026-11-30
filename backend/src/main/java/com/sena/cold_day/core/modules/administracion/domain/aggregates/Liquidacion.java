@@ -107,18 +107,27 @@ public class Liquidacion {
         return liquidacion;
     }
 
-    /** Adjunta o reemplaza el archivo del comprobante: solo en PENDIENTE_CONSIGNACION o RECHAZADA. */
+    /** El archivo del comprobante solo se adjunta/reemplaza en PENDIENTE_CONSIGNACION o RECHAZADA. */
+    public boolean admiteArchivo() {
+        return estado == EstadoLiquidacion.PENDIENTE_CONSIGNACION || estado == EstadoLiquidacion.RECHAZADA;
+    }
+
+    /** Adjunta o reemplaza el archivo del comprobante: solo si {@link #admiteArchivo()}. */
     public void adjuntarArchivo(ArchivoAdjunto nuevo) {
         if (nuevo == null) {
             throw new IllegalArgumentException("El archivo es requerido");
         }
-        if (estado != EstadoLiquidacion.PENDIENTE_CONSIGNACION
-                && estado != EstadoLiquidacion.RECHAZADA) {
+        exigirAdmiteArchivo();
+        this.archivo = nuevo;
+    }
+
+    /** Llamar antes de guardar el archivo en el bucket para no dejar objetos huerfanos. */
+    public void exigirAdmiteArchivo() {
+        if (!admiteArchivo()) {
             throw new IllegalStateException(
                     "Solo se puede adjuntar el archivo en PENDIENTE_CONSIGNACION o RECHAZADA, estado actual: "
                             + estado);
         }
-        this.archivo = nuevo;
     }
 
     public boolean tieneArchivo() {

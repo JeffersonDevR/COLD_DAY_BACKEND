@@ -23,6 +23,7 @@ import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoNoEncontr
 import com.sena.cold_day.core.shared.errors.ApiError;
 
 @RestControllerAdvice(assignableTypes = { AdminController.class, LiquidacionController.class,
+        ComprobanteArchivoController.class,
         DisputaController.class })
 public class AdministracionControllerAdvice {
 
