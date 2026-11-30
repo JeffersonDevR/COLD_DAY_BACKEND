@@ -10,7 +10,7 @@ function archivo(nombre: string, tipo: string, tamano = 1024): File {
   return f;
 }
 
-function montar(inputs: { deshabilitado?: boolean; etiqueta?: string } = {}) {
+function montar(inputs: { deshabilitado?: boolean; etiqueta?: string; limpiarAlElegir?: boolean } = {}) {
   TestBed.configureTestingModule({ providers: [provideIonicAngular()] });
   const fixture: ComponentFixture<SelectorArchivoComponent> = TestBed.createComponent(SelectorArchivoComponent);
   for (const [clave, valor] of Object.entries(inputs)) fixture.componentRef.setInput(clave, valor);
@@ -122,5 +122,16 @@ describe('SelectorArchivoComponent', () => {
 
     expect((q('archivo-elegir') as HTMLIonButtonElement).disabled).toBe(true);
     expect(q('archivo-elegir')?.textContent).toContain('Adjuntar comprobante');
+  });
+
+  it('con limpiarAlElegir emite el archivo y vuelve a ofrecer el botón (para subir al instante)', () => {
+    const { elegidos, elegir, q } = montar({ limpiarAlElegir: true });
+    const pdf = archivo('cedula.pdf', 'application/pdf');
+
+    elegir(pdf);
+
+    expect(elegidos).toEqual([pdf]);
+    expect(q('archivo-elegido')).toBeNull();
+    expect(q('archivo-elegir')).not.toBeNull();
   });
 });

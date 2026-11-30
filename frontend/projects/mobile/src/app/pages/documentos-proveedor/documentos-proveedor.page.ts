@@ -34,8 +34,8 @@ import { Observable, tap, forkJoin, catchError, of } from 'rxjs';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 
 /**
- * C2 — Documentos de la empresa (proveedor): tipo y vencimiento, sin archivo (el
- * backend no lo recibe). Usa la misma lista y el mismo formulario que el técnico;
+ * C2 — Documentos de la empresa (proveedor): tipo, vencimiento y archivo (JPG, PNG o PDF,
+ * opcional al declarar y se puede adjuntar después). Usa la misma lista y el mismo formulario que el técnico;
  * cambian los tipos (de empresa) y que el vencimiento es opcional, porque el RUT
  * o la certificación bancaria pueden no vencer.
  */
@@ -73,6 +73,8 @@ export class DocumentosProveedorPage implements OnInit {
   readonly cargando = signal(true);
   readonly mostrarForm = signal(false);
   readonly guardando = signal(false);
+  /** Id del documento al que se está subiendo un archivo (bloquea dobles toques). */
+  readonly adjuntando = signal<string | null>(null);
 
   readonly estadoValidacion = signal<EstadoValidacionProveedor | undefined>(
     this.registro.estadoValidacion(),
@@ -88,6 +90,7 @@ export class DocumentosProveedorPage implements OnInit {
       id: String(documento.id),
       titulo: documentoLabel(documento.tipo as TipoDocumentoProveedor),
       vencimiento: documento.fechaVencimiento,
+      tieneArchivo: !!documento.tieneArchivo,
     })),
   );
 
@@ -171,10 +174,12 @@ export class DocumentosProveedorPage implements OnInit {
 
     this.guardando.set(true);
     this.proveedoresApi.registrarDocumento(declaracion.tipo, declaracion.fechaVencimiento).subscribe({
-      next: () => {
-        this.guardando.set(false);
-        this.mostrarForm.set(false);
-        this.cargar();
+      next: (documento) => {
+        if (declaracion.archivo) {
+          this.subirTrasDeclarar(documento.id, declaracion.archivo);
+          return;
+        }
+        this.terminarDeclaracion();
         void this.toast.success(
           'Documento declarado',
           'Un administrador va a revisar tu expediente.',
@@ -183,6 +188,46 @@ export class DocumentosProveedorPage implements OnInit {
       error: (err: Error) => {
         this.guardando.set(false);
         void avisarErrorAccion(this.toast, 'No se pudo declarar el documento', err);
+      },
+    });
+  }
+
+  /**
+   * El documento ya existe: si el archivo no sube, queda declarado «Sin archivo» y se puede
+   * adjuntar desde la lista (no se vuelve a declarar, para no duplicarlo).
+   */
+  private subirTrasDeclarar(id: number, archivo: File): void {
+    this.proveedoresApi.subirArchivoDocumento(id, archivo).subscribe({
+      next: () => {
+        this.terminarDeclaracion();
+        void this.toast.success('Documento declarado', 'Subimos tu archivo. Un administrador va a revisar tu expediente.');
+      },
+      error: (err: Error) => {
+        this.terminarDeclaracion();
+        void avisarErrorAccion(this.toast, 'Documento declarado, pero no se subió el archivo', err);
+      },
+    });
+  }
+
+  private terminarDeclaracion(): void {
+    this.guardando.set(false);
+    this.mostrarForm.set(false);
+    this.cargar();
+  }
+
+  /** Adjunta (o reemplaza) el archivo de un documento que ya está en la lista. */
+  adjuntarArchivo(evento: { id: string; archivo: File }): void {
+    if (this.adjuntando() !== null) return;
+    this.adjuntando.set(evento.id);
+    this.proveedoresApi.subirArchivoDocumento(Number(evento.id), evento.archivo).subscribe({
+      next: () => {
+        this.adjuntando.set(null);
+        this.cargar();
+        void this.toast.success('Archivo adjuntado', 'Un administrador lo va a revisar.');
+      },
+      error: (err: Error) => {
+        this.adjuntando.set(null);
+        void avisarErrorAccion(this.toast, 'No se pudo adjuntar el archivo', err);
       },
     });
   }

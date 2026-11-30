@@ -79,6 +79,8 @@ function tamanoLegible(bytes: number): string {
 export class SelectorArchivoComponent {
   readonly etiqueta = input('Adjuntar archivo');
   readonly deshabilitado = input(false);
+  /** Emite el archivo y vuelve a ofrecer el botón: para quien lo sube al instante (adjuntar a un documento). */
+  readonly limpiarAlElegir = input(false);
 
   /** Solo archivos que pasaron la validación. */
   readonly elegido = output<File>();
@@ -109,6 +111,7 @@ export class SelectorArchivoComponent {
     this.error.set(null);
     this.archivo.set(seleccionado);
     this.elegido.emit(seleccionado);
+    if (this.limpiarAlElegir()) this.limpiar();
   }
 
   protected quitar(): void {

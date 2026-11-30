@@ -72,4 +72,24 @@ describe('DocumentoFormComponent', () => {
 
     expect(emitidos).toHaveLength(0);
   });
+
+  it('declara con el archivo elegido y sin él si lo quitó', () => {
+    const { comp, emitidos } = montar();
+    const pdf = new File(['x'], 'rut.pdf', { type: 'application/pdf' });
+
+    comp.elegirArchivo(pdf);
+    comp.enviar();
+    comp.quitarArchivo();
+    comp.enviar();
+
+    expect(emitidos[0].archivo).toBe(pdf);
+    expect(emitidos[1].archivo).toBeUndefined();
+  });
+
+  it('ofrece adjuntar el archivo como opcional', () => {
+    const { fixture } = montar();
+
+    expect(fixture.nativeElement.querySelector('cd-selector-archivo')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Adjuntar archivo (opcional)');
+  });
 });

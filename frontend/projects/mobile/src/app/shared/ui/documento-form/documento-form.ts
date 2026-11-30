@@ -1,17 +1,19 @@
-import { ChangeDetectionStrategy, Component, OnInit, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner } from '@ionic/angular';
+import { SelectorArchivoComponent } from '../selector-archivo/selector-archivo';
 
 export interface OpcionTipoDocumento {
   valor: string;
   etiqueta: string;
 }
 
-/** Lo que el usuario declaró. Fechas `YYYY-MM-DD`; el backend no recibe archivo. */
+/** Lo que el usuario declaró. Fechas `YYYY-MM-DD`; el archivo (JPG, PNG o PDF) es opcional. */
 export interface DeclaracionDocumento {
   tipo: string;
   fechaExpedicion?: string;
   fechaVencimiento?: string;
+  archivo?: File;
 }
 
 /**
@@ -22,7 +24,7 @@ export interface DeclaracionDocumento {
 @Component({
   selector: 'cd-documento-form',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner],
+  imports: [ReactiveFormsModule, IonButton, IonInput, IonSelect, IonSelectOption, IonSpinner, SelectorArchivoComponent],
   template: `
     <form [formGroup]="formulario" class="cd-form" (ngSubmit)="enviar()" data-testid="documento-form">
       <ion-select
@@ -60,6 +62,13 @@ export interface DeclaracionDocumento {
       @if (falta('fechaVencimiento')) {
         <p class="cd-field-error" role="alert" data-testid="error-vencimiento">Indica cuándo vence.</p>
       }
+
+      <cd-selector-archivo
+        etiqueta="Adjuntar archivo (opcional)"
+        [deshabilitado]="guardando()"
+        (elegido)="elegirArchivo($event)"
+        (quitado)="quitarArchivo()"
+      />
 
       <ion-button
         expand="block"
@@ -104,6 +113,16 @@ export class DocumentoFormComponent implements OnInit {
     this.formulario.updateValueAndValidity();
   }
 
+  private readonly archivo = signal<File | null>(null);
+
+  elegirArchivo(archivo: File): void {
+    this.archivo.set(archivo);
+  }
+
+  quitarArchivo(): void {
+    this.archivo.set(null);
+  }
+
   protected falta(campo: 'fechaExpedicion' | 'fechaVencimiento'): boolean {
     const control = this.formulario.controls[campo];
     return control.touched && control.hasError('required');
@@ -120,6 +139,7 @@ export class DocumentoFormComponent implements OnInit {
       tipo: valor.tipo,
       fechaExpedicion: valor.fechaExpedicion || undefined,
       fechaVencimiento: valor.fechaVencimiento || undefined,
+      archivo: this.archivo() ?? undefined,
     });
   }
 }

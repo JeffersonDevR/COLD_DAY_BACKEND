@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
-import { of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
 import { signal } from '@angular/core';
 import { DocumentoProveedorResponse } from '@core/models/common.models';
 import { ProveedorRegistroService } from '@core/service/proveedor-registro.service';
@@ -23,6 +23,9 @@ function setup({
     completarMiPerfil: vi.fn((r: string, n: string) => of({ ...perfil, razonSocial: r, nit: n })),
     getMisDocumentos: vi.fn(() => of(documentos)),
     registrarDocumento: vi.fn(() => of({ id: 1, tipo: 'RUT' })),
+    subirArchivoDocumento: vi.fn(
+      (_id: number, _archivo: File): Observable<DocumentoProveedorResponse> => of({ id: 1, tipo: 'RUT', tieneArchivo: true }),
+    ),
   };
   const registro = { estadoValidacion: signal(estado) };
   const toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() };
@@ -216,5 +219,98 @@ describe('Documentos: deslizar para recargar', () => {
     fixture.detectChanges();
     expect(error).toHaveBeenCalled();
     expect(fixture.componentInstance.documentos()).toHaveLength(0);
+  });
+
+  describe('archivos adjuntos', () => {
+    const pdf = () => new File(['x'], 'rut.pdf', { type: 'application/pdf' });
+
+    it('declara con archivo: crea el documento y le sube el archivo', () => {
+      const { fixture, api, toast } = setup();
+      const archivo = pdf();
+
+      fixture.componentInstance.registrar({ tipo: 'RUT', archivo });
+
+      expect(api.registrarDocumento).toHaveBeenCalledTimes(1);
+      expect(api.subirArchivoDocumento).toHaveBeenCalledWith(1, archivo);
+      expect(toast.success).toHaveBeenCalledTimes(1);
+      expect(toast.error).not.toHaveBeenCalled();
+    });
+
+    it('declara sin archivo: no intenta subir nada (flujo de siempre)', () => {
+      const { fixture, api } = setup();
+
+      fixture.componentInstance.registrar({ tipo: 'RUT' });
+
+      expect(api.subirArchivoDocumento).not.toHaveBeenCalled();
+    });
+
+    it('si la subida falla el documento queda declarado sin archivo y se avisa (sin duplicarlo)', () => {
+      const { fixture, api, toast } = setup();
+      api.subirArchivoDocumento.mockReturnValue(throwError(() => new ApiHttpError('sin bucket', 503)));
+
+      fixture.componentInstance.registrar({ tipo: 'RUT', archivo: pdf() });
+
+      expect(api.registrarDocumento).toHaveBeenCalledTimes(1);
+      expect(toast.error).toHaveBeenCalledWith('Documento declarado, pero no se subió el archivo', expect.any(String));
+      expect(api.getMisDocumentos.mock.calls.length).toBeGreaterThan(1); // se recargó la lista
+      expect(fixture.componentInstance.guardando()).toBe(false);
+      expect(fixture.componentInstance.mostrarForm()).toBe(false);
+    });
+
+    it('«Adjuntar archivo» sube al documento elegido, recarga y avisa', () => {
+      const { fixture, api, toast } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: false }] });
+      const archivo = pdf();
+      const antes = api.getMisDocumentos.mock.calls.length;
+
+      fixture.componentInstance.adjuntarArchivo({ id: '5', archivo });
+
+      expect(api.subirArchivoDocumento).toHaveBeenCalledWith(5, archivo);
+      expect(api.getMisDocumentos.mock.calls.length).toBeGreaterThan(antes);
+      expect(toast.success).toHaveBeenCalledWith('Archivo adjuntado', expect.any(String));
+      expect(fixture.componentInstance.adjuntando()).toBeNull();
+    });
+
+    it('un segundo toque mientras sube no repite la petición', () => {
+      const { fixture, api } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: false }] });
+      const pendiente = new Subject<DocumentoProveedorResponse>();
+      api.subirArchivoDocumento.mockReturnValue(pendiente);
+
+      fixture.componentInstance.adjuntarArchivo({ id: '5', archivo: pdf() });
+      fixture.componentInstance.adjuntarArchivo({ id: '5', archivo: pdf() });
+
+      expect(api.subirArchivoDocumento).toHaveBeenCalledTimes(1);
+      expect(fixture.componentInstance.adjuntando()).toBe('5');
+    });
+
+    it('si adjuntar falla, avisa con el mensaje y libera el botón', () => {
+      const { fixture, api, toast } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: true }] });
+      api.subirArchivoDocumento.mockReturnValue(throwError(() => new ApiHttpError('ya aprobada', 409)));
+
+      fixture.componentInstance.adjuntarArchivo({ id: '5', archivo: pdf() });
+
+      expect(toast.error).toHaveBeenCalledWith('No se pudo adjuntar el archivo', expect.any(String));
+      expect(fixture.componentInstance.adjuntando()).toBeNull();
+    });
+
+    it('la lista dice qué documentos tienen archivo y se puede reemplazar solo con la cuenta sin aprobar', () => {
+      const docs = [{ id: 5, tipo: 'RUT', tieneArchivo: true }, { id: 6, tipo: 'OTRO', tieneArchivo: false }];
+      const pendiente = setup({ documentos: docs });
+      expect(texto(pendiente.fixture)).toContain('Archivo cargado');
+      expect(texto(pendiente.fixture)).toContain('Sin archivo');
+      expect(texto(pendiente.fixture)).toContain('Reemplazar archivo');
+      TestBed.resetTestingModule();
+
+      const aprobado = setup({ documentos: docs, estado: 'APROBADO' });
+      expect(texto(aprobado.fixture)).not.toContain('Reemplazar archivo');
+      expect(texto(aprobado.fixture)).toContain('Adjuntar archivo');
+    });
+
+    it('ya no dice que el archivo no se sube', () => {
+      const { fixture } = setup();
+      fixture.componentInstance.mostrarForm.set(true);
+      fixture.detectChanges();
+
+      expect(texto(fixture)).not.toContain('Todavía no se sube el archivo');
+    });
   });
 });
