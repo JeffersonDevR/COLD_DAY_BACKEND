@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { CANALES_PUSH, PUSH, PushNotificacionesService, rutaDeNotificacion } from './push';
+import { CANALES_PUSH, PUSH, PushNotificacionesService, rutaDeNotificacion, soportaPush } from './push';
 
 describe('rutaDeNotificacion', () => {
   it('acepta rutas propias de un modo', () => {
@@ -18,6 +18,14 @@ describe('rutaDeNotificacion', () => {
     expect(rutaDeNotificacion({ ruta: '/tecnico/../login' })).toBeNull();
     expect(rutaDeNotificacion({ ruta: '/admin/panel' })).toBeNull();
     expect(rutaDeNotificacion({ ruta: 42 })).toBeNull();
+  });
+});
+
+describe('soportaPush', () => {
+  it('solo Android: en iOS no hay APNs ni Firebase configurados', () => {
+    expect(soportaPush('android')).toBe(true);
+    expect(soportaPush('ios')).toBe(false);
+    expect(soportaPush('web')).toBe(false);
   });
 });
 

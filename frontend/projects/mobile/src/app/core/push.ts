@@ -91,6 +91,15 @@ export function rutaDeNotificacion(data: Record<string, unknown> | undefined): s
   return typeof ruta === 'string' && RUTA_PERMITIDA.test(ruta) && !ruta.includes('..') ? ruta : null;
 }
 
+/**
+ * El push solo existe en Android. En iOS exige la capacidad de notificaciones
+ * (cuenta de Apple Developer de pago), clave APNs y Firebase para iOS: ver
+ * `docs/ios-preparacion.md`.
+ */
+export function soportaPush(plataforma: string): boolean {
+  return plataforma === 'android';
+}
+
 @Injectable({ providedIn: 'root' })
 export class PushNotificacionesService {
   private readonly http = inject(HttpClient);
@@ -107,7 +116,7 @@ export class PushNotificacionesService {
 
   /** Pide permiso, registra el dispositivo y deja lista la navegación al tocar. Nunca lanza. */
   async activar(config: PushConfig = PUSH): Promise<void> {
-    if (!config.habilitado || !Capacitor.isNativePlatform()) {
+    if (!config.habilitado || !soportaPush(Capacitor.getPlatform())) {
       return;
     }
     try {
