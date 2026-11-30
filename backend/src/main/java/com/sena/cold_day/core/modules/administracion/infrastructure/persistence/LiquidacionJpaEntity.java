@@ -19,6 +19,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -84,6 +85,11 @@ public class LiquidacionJpaEntity {
 
     @Column(name = "archivo_cargado_en")
     private Instant archivoCargadoEn;
+
+    /** Bloqueo optimista: una escritura con datos viejos falla (409) en lugar de pisar a otra. */
+    @Version
+    @Column(name = "version")
+    private Long version;
 
     public static LiquidacionJpaEntity fromDomain(Liquidacion source) {
         LiquidacionJpaEntity target = new LiquidacionJpaEntity();
