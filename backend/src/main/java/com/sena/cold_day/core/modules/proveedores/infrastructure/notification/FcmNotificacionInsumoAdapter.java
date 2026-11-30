@@ -4,11 +4,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.sena.cold_day.core.modules.ot.infrastructure.notification.CanalPush;
 import com.sena.cold_day.core.modules.ot.infrastructure.notification.FcmSender;
+import com.sena.cold_day.core.modules.ot.infrastructure.notification.TrasCommit;
 import com.sena.cold_day.core.modules.proveedores.domain.aggregates.RequerimientoInsumo;
 import com.sena.cold_day.core.modules.proveedores.domain.entities.OfertaInsumo;
 import com.sena.cold_day.core.modules.proveedores.domain.repository.ProveedorRepository;
@@ -34,6 +37,8 @@ public class FcmNotificacionInsumoAdapter implements NotificacionInsumoPort {
     /** Device cap per user, same as the OT push adapter. */
     static final int MAX_DISPOSITIVOS = 10;
 
+    private static final Logger log = LoggerFactory.getLogger(FcmNotificacionInsumoAdapter.class);
+
     private final FcmSender sender;
     private final DispositivoPushRepository dispositivos;
     private final ProveedorRepository proveedores;
@@ -57,10 +62,12 @@ public class FcmNotificacionInsumoAdapter implements NotificacionInsumoPort {
                 enviar(proveedor.getUsuarioId(), CanalPush.INSUMO_NUEVO_PROV, "Nueva solicitud de repuestos",
                         "Hay un pedido de " + piezas + (piezas == 1 ? " repuesto" : " repuestos") + distancia
                                 + ". Acéptalo antes de que otro proveedor lo tome.",
-                        Map.of("ruta", "/proveedor/insumos", "requerimientoId", requerimiento.getId().valor().toString()));
+                        Map.of("ruta", "/proveedor/insumos", "requerimientoId", requerimiento.getId().valor().toString(),
+                                "expiraEn", oferta.getExpiraEn().toString()));
             });
         } catch (RuntimeException e) {
             // The dispatch does not depend on push.
+            log.warn("Could not prepare the insumo push: {}", e.getClass().getSimpleName());
         }
     }
 
@@ -99,6 +106,7 @@ public class FcmNotificacionInsumoAdapter implements NotificacionInsumoPort {
                             "requerimientoId", requerimiento.getId().valor().toString())));
         } catch (RuntimeException e) {
             // The dispatch does not depend on push.
+            log.warn("Could not prepare the insumo push: {}", e.getClass().getSimpleName());
         }
     }
 
@@ -110,18 +118,23 @@ public class FcmNotificacionInsumoAdapter implements NotificacionInsumoPort {
                                     "otId", requerimiento.getOtId().toString())));
         } catch (RuntimeException e) {
             // The dispatch does not depend on push.
+            log.warn("Could not prepare the insumo push: {}", e.getClass().getSimpleName());
         }
     }
 
     private void enviar(Long usuarioId, CanalPush canal, String titulo, String cuerpo, Map<String, String> datos) {
         try {
             List<DispositivoPush> destinos = dispositivos.listarPorUsuario(usuarioId, MAX_DISPOSITIVOS);
+            if (destinos.isEmpty()) {
+                log.debug("Sin dispositivos para el push: usuario={} canal={}", usuarioId, canal);
+            }
             for (DispositivoPush destino : destinos) {
-                sender.enviar(destino.token(), canal, titulo, cuerpo, datos,
-                        token -> dispositivos.eliminar(usuarioId, token));
+                TrasCommit.ejecutar(() -> sender.enviar(destino.token(), canal, titulo, cuerpo, datos,
+                        token -> dispositivos.eliminar(usuarioId, token)));
             }
         } catch (RuntimeException e) {
             // The dispatch does not depend on push.
+            log.warn("Could not prepare the insumo push: {}", e.getClass().getSimpleName());
         }
     }
 }

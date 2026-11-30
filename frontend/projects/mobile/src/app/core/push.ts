@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Capacitor } from '@capacitor/core';
-import { PushNotifications } from '@capacitor/push-notifications';
+import { type Channel, PushNotifications } from '@capacitor/push-notifications';
 import { firstValueFrom } from 'rxjs';
 import { ApiConfig } from '@core/service/api.config';
 
@@ -49,36 +49,58 @@ export interface CanalPush {
  */
 export const CANALES_PUSH: readonly CanalPush[] = [
   {
-    id: 'ot_nueva_tec',
+    id: 'ot_nueva_tec_v2',
     name: 'Ofertas nuevas',
     description: 'Ofertas de servicio cerca de ti',
     sound: 'switch_007.ogg',
   },
   {
-    id: 'ot_update_tec',
+    id: 'ot_update_tec_v2',
     name: 'Cambios en tu orden',
     description: 'Novedades de la orden de trabajo en curso',
     sound: 'switch_006.ogg',
   },
   {
-    id: 'ot_nueva_cli',
+    id: 'ot_nueva_cli_v2',
     name: 'Presupuesto y técnico',
     description: 'Cuando llega un presupuesto o un técnico acepta tu orden',
     sound: 'switch_006.ogg',
   },
   {
-    id: 'ot_update_cli',
+    id: 'ot_update_cli_v2',
     name: 'Cambios en tu solicitud',
     description: 'Otras novedades de tu solicitud de servicio',
     sound: 'switch_007.ogg',
   },
   {
-    id: 'insumo_nuevo_prov',
+    id: 'insumo_nuevo_prov_v2',
     name: 'Solicitudes de repuestos',
     description: 'Pedidos de repuestos cerca de tu zona',
     sound: 'switch_007.ogg',
   },
 ];
+
+/** Ids anteriores (sin vibración): se borran para no duplicar categorías en los ajustes. */
+const CANALES_RETIRADOS: readonly string[] = [
+  'ot_nueva_tec',
+  'ot_update_tec',
+  'ot_nueva_cli',
+  'ot_update_cli',
+  'insumo_nuevo_prov',
+];
+
+/** Argumentos de `createChannel`. Android no deja cambiarlos después: si cambian, cambia el id. */
+export function opcionesDeCanal(canal: CanalPush): Channel {
+  return {
+    id: canal.id,
+    name: canal.name,
+    description: canal.description,
+    sound: canal.sound,
+    importance: 5,
+    visibility: 1,
+    vibration: true,
+  };
+}
 
 const RUTA_PERMITIDA = /^\/(cliente|tecnico|proveedor)\/[A-Za-z0-9/_:-]{1,120}$/;
 
@@ -126,14 +148,10 @@ export class PushNotificacionesService {
       }
       this.escuchar();
       for (const canal of CANALES_PUSH) {
-        await PushNotifications.createChannel({
-          id: canal.id,
-          name: canal.name,
-          description: canal.description,
-          sound: canal.sound,
-          importance: 5,
-          visibility: 1,
-        });
+        await PushNotifications.createChannel(opcionesDeCanal(canal));
+      }
+      for (const id of CANALES_RETIRADOS) {
+        await PushNotifications.deleteChannel({ id });
       }
       await PushNotifications.register();
     } catch {
@@ -168,7 +186,13 @@ export class PushNotificacionesService {
       this.token = value;
       this.http
         .post<void>(this.apiConfig.url('/usuarios/me/dispositivos'), { token: value, plataforma: 'ANDROID' })
-        .subscribe({ error: () => undefined });
+        .subscribe({
+          // Sin token ni datos del usuario en el log.
+          error: () => console.warn('[push] no se pudo guardar el token en el servidor'),
+        });
+    });
+    void PushNotifications.addListener('registrationError', ({ error }) => {
+      console.warn('[push] Firebase rechazó el registro del dispositivo:', error);
     });
     void PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
       const ruta = rutaDeNotificacion(notification.data as Record<string, unknown> | undefined);

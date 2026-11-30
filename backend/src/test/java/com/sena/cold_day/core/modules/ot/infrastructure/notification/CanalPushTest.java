@@ -13,7 +13,8 @@ class CanalPushTest {
     @Test
     void idsCoincidenConLaApp() {
         assertEquals(
-                List.of("ot_nueva_tec", "ot_update_tec", "ot_nueva_cli", "ot_update_cli", "insumo_nuevo_prov"),
+                List.of("ot_nueva_tec_v2", "ot_update_tec_v2", "ot_nueva_cli_v2", "ot_update_cli_v2",
+                        "insumo_nuevo_prov_v2"),
                 Arrays.stream(CanalPush.values()).map(CanalPush::id).toList());
     }
 }

@@ -16,6 +16,10 @@ const config: CapacitorConfig = {
   appId: 'com.coldday.app',
   appName: 'Cold Day',
   webDir: 'dist/mobile/browser',
+  plugins: {
+    // Con la app abierta Android no muestra ni hace sonar el push si no se pide.
+    PushNotifications: {presentationOptions: ['badge', 'sound', 'alert']},
+  },
   ...(devHttp
     ? {
         server: {cleartext: true},

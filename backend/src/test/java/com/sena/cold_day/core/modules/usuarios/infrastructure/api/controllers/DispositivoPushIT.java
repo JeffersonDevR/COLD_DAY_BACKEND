@@ -92,6 +92,19 @@ class DispositivoPushIT {
         assertThat(dispositivos.listarPorUsuario(dueno, 10)).isEmpty();
     }
 
+    /** FCM avisa de un token muerto desde su propio hilo, sin transaccion abierta. */
+    @Test
+    void unTokenInvalidoSeBorraSinTransaccionAbierta() throws Exception {
+        long usuarioId = registrarCliente("push-muerto@example.com");
+        mockMvc.perform(post(URL).header("Authorization", "Bearer " + jwt(usuarioId))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"token\":\"fcm-token-muerto\",\"plataforma\":\"ANDROID\"}"))
+                .andExpect(status().isNoContent());
+
+        assertThat(dispositivos.eliminar(usuarioId, "fcm-token-muerto")).isEqualTo(1);
+        assertThat(dispositivos.listarPorUsuario(usuarioId, 10)).isEmpty();
+    }
+
     private long registrarCliente(String correo) throws Exception {
         String body = mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"nombre\":\"Ana\",\"correo\":\"%s\",\"password\":\"secreto123\","

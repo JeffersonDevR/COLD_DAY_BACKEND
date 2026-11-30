@@ -3,6 +3,8 @@ package com.sena.cold_day.core.modules.ot.infrastructure.notification;
 import java.util.List;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +31,8 @@ public class FcmNotificacionPushAdapter implements NotificacionPushPort {
     /** Tope de dispositivos por usuario a los que se envia (BE-P1). */
     static final int MAX_DISPOSITIVOS = 10;
 
+    private static final Logger log = LoggerFactory.getLogger(FcmNotificacionPushAdapter.class);
+
     private final FcmSender sender;
     private final DispositivoPushRepository dispositivos;
     private final TecnicoRepository tecnicos;
@@ -47,14 +51,16 @@ public class FcmNotificacionPushAdapter implements NotificacionPushPort {
         tecnicos.findByIdAndActivoTrue(tecnicoId).ifPresent(tecnico ->
                 enviar(tecnico.getUsuarioId(), CanalPush.OT_NUEVA_TEC, "Nueva oferta de servicio",
                         "Hay una orden de " + ot.getCategoriaServicio() + " cerca de ti. Acéptala antes de que expire.",
-                        Map.of("ruta", "/tecnico/radar", "otId", ot.getId().valor().toString())));
+                        Map.of("ruta", "/tecnico/radar", "otId", ot.getId().valor().toString(),
+                                "expiraEn", oferta.getExpiraEn().toString()), true));
     }
 
     @Override
     public void notificarCliente(ClienteId clienteId, Ot ot, String mensaje) {
         clientes.buscarPorId(clienteId).ifPresent(cliente ->
                 enviar(cliente.getUsuarioId().valor(), CanalPush.OT_UPDATE_CLI, "Tu solicitud de servicio", mensaje,
-                        Map.of("ruta", "/cliente/ot/" + ot.getId().valor(), "otId", ot.getId().valor().toString())));
+                        Map.of("ruta", "/cliente/ot/" + ot.getId().valor(), "otId", ot.getId().valor().toString()),
+                        true));
     }
 
     @Override
@@ -91,14 +97,32 @@ public class FcmNotificacionPushAdapter implements NotificacionPushPort {
     }
 
     private void enviar(Long usuarioId, CanalPush canal, String titulo, String cuerpo, Map<String, String> datos) {
+        enviar(usuarioId, canal, titulo, cuerpo, datos, false);
+    }
+
+    /**
+     * {@code trasCommit} es para los avisos que nacen dentro de la transaccion del
+     * despacho. Los que llegan de un listener AFTER_COMMIT salen de una vez.
+     */
+    private void enviar(Long usuarioId, CanalPush canal, String titulo, String cuerpo, Map<String, String> datos,
+            boolean trasCommit) {
         try {
             List<DispositivoPush> destinos = dispositivos.listarPorUsuario(usuarioId, MAX_DISPOSITIVOS);
+            if (destinos.isEmpty()) {
+                log.debug("Sin dispositivos para el push: usuario={} canal={}", usuarioId, canal);
+            }
             for (DispositivoPush destino : destinos) {
-                sender.enviar(destino.token(), canal, titulo, cuerpo, datos,
+                Runnable envio = () -> sender.enviar(destino.token(), canal, titulo, cuerpo, datos,
                         token -> dispositivos.eliminar(usuarioId, token));
+                if (trasCommit) {
+                    TrasCommit.ejecutar(envio);
+                } else {
+                    envio.run();
+                }
             }
         } catch (RuntimeException e) {
             // El despacho no depende del push.
+            log.warn("No se pudo preparar el push {}: {}", canal, e.getClass().getSimpleName());
         }
     }
 }

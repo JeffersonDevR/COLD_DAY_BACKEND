@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Map;
+
 import org.junit.jupiter.api.Test;
 
 import com.google.firebase.ErrorCode;
@@ -41,6 +45,17 @@ class FirebaseFcmSenderTest {
         assertThat(FirebaseFcmSender.describirFallo(error))
                 .contains("RuntimeException")
                 .contains("IOException");
+    }
+
+    @Test
+    void elPushDeUnaOfertaVenceCuandoVenceLaOferta() {
+        Instant ahora = Instant.parse("2026-09-14T10:00:00Z");
+
+        assertThat(FirebaseFcmSender.vidaUtil(Map.of("expiraEn", "2026-09-14T10:00:45Z"), ahora))
+                .contains(Duration.ofSeconds(45));
+        assertThat(FirebaseFcmSender.vidaUtil(Map.of("expiraEn", "2026-09-14T09:59:00Z"), ahora))
+                .contains(Duration.ZERO);
+        assertThat(FirebaseFcmSender.vidaUtil(Map.of("ruta", "/tecnico/radar"), ahora)).isEmpty();
     }
 
     @Test
