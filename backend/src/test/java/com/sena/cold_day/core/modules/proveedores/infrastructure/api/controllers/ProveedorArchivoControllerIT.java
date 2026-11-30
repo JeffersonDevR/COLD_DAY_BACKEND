@@ -204,4 +204,65 @@ class ProveedorArchivoControllerIT {
                 .andReturn().getResponse().getContentAsString();
         assertThat(cuerpo).doesNotContain("detalle-sdk");
     }
+
+    @Test
+    void elProveedorAbreSuPropioArchivoConUnEnlaceDeCincoMinutos() throws Exception {
+        Proveedor p = proveedor("PROPIO-1", "propio1@example.com");
+        long doc = documento(p);
+        mockMvc.perform(multipart(subirRuta(doc)).file(png()).header("Authorization", "Bearer " + token(p)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(doc)).header("Authorization", "Bearer " + token(p)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.containsString("X-Amz-Expires=300")))
+                .andExpect(jsonPath("$.venceEn").isNotEmpty());
+    }
+
+    @Test
+    void abrirElPropioArchivoRequiereSesionYRolProveedor() throws Exception {
+        Proveedor p = proveedor("PROPIO-2", "propio2@example.com");
+        long doc = documento(p);
+        mockMvc.perform(multipart(subirRuta(doc)).file(png()).header("Authorization", "Bearer " + token(p)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(doc))).andExpect(status().isUnauthorized());
+        for (Rol r : new Rol[] { Rol.TECNICO, Rol.CLIENTE, Rol.ADMINISTRADOR, Rol.RECURSOS_HUMANOS }) {
+            mockMvc.perform(get(subirRuta(doc)).header("Authorization", "Bearer " + rol(501L, r)))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void sinArchivoODeOtroProveedorONoExistenteResponde404() throws Exception {
+        Proveedor a = proveedor("PROPIO-3", "propio3@example.com");
+        Proveedor b = proveedor("PROPIO-4", "propio4@example.com");
+        long docA = documento(a);
+        long docB = documento(b);
+        mockMvc.perform(multipart(subirRuta(docA)).file(png()).header("Authorization", "Bearer " + token(a)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(docA)).header("Authorization", "Bearer " + token(b))).andExpect(status().isNotFound());
+        mockMvc.perform(get(subirRuta(docB)).header("Authorization", "Bearer " + token(b))).andExpect(status().isNotFound());
+        mockMvc.perform(get(subirRuta(987654)).header("Authorization", "Bearer " + token(b))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void abrirElPropioArchivoSinPerfilResponde400() throws Exception {
+        mockMvc.perform(get(subirRuta(1)).header("Authorization", "Bearer " + rol(424242L, Rol.PROVEEDOR)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void siElBucketFallaAbrirElPropioArchivoResponde502SinDetalleDelSdk() throws Exception {
+        Proveedor p = proveedor("PROPIO-5", "propio5@example.com");
+        long doc = documento(p);
+        mockMvc.perform(multipart(subirRuta(doc)).file(png()).header("Authorization", "Bearer " + token(p)))
+                .andExpect(status().isOk());
+        almacen.fallando(true);
+
+        String cuerpo = mockMvc.perform(get(subirRuta(doc)).header("Authorization", "Bearer " + token(p)))
+                .andExpect(status().isBadGateway()).andReturn().getResponse().getContentAsString();
+
+        assertThat(cuerpo).doesNotContain("detalle-sdk");
+    }
 }

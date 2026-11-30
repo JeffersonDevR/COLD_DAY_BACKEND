@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.sena.cold_day.core.modules.administracion.application.usecases.AdjuntarArchivoComprobanteUseCase;
 import com.sena.cold_day.core.modules.administracion.application.usecases.ObtenerArchivoComprobanteUseCase;
+import com.sena.cold_day.core.modules.administracion.application.usecases.ObtenerMiArchivoComprobanteUseCase;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.LiquidacionId;
 import com.sena.cold_day.core.modules.administracion.infrastructure.api.responses.LiquidacionApiResponse;
 import com.sena.cold_day.core.shared.domain.EnlaceArchivo;
@@ -24,12 +25,15 @@ public class ComprobanteArchivoController {
 
     private final AdjuntarArchivoComprobanteUseCase adjuntar;
     private final ObtenerArchivoComprobanteUseCase obtener;
+    private final ObtenerMiArchivoComprobanteUseCase obtenerMio;
     private final ValidadorArchivo validador;
 
     public ComprobanteArchivoController(AdjuntarArchivoComprobanteUseCase adjuntar,
-            ObtenerArchivoComprobanteUseCase obtener, ValidadorArchivo validador) {
+            ObtenerArchivoComprobanteUseCase obtener, ObtenerMiArchivoComprobanteUseCase obtenerMio,
+            ValidadorArchivo validador) {
         this.adjuntar = adjuntar;
         this.obtener = obtener;
+        this.obtenerMio = obtenerMio;
         this.validador = validador;
     }
 
@@ -38,6 +42,13 @@ public class ComprobanteArchivoController {
     public LiquidacionApiResponse subir(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable LiquidacionId id, @RequestPart("archivo") MultipartFile archivo) {
         return LiquidacionApiResponse.from(adjuntar.adjuntar(principal.usuarioId(), id, validador.validar(archivo)));
+    }
+
+    /** El tecnico asignado abre el comprobante de su propia consignacion. */
+    @GetMapping("/api/liquidaciones/{id}/comprobante/archivo")
+    @PreAuthorize("hasRole('TECNICO')")
+    public EnlaceArchivo verMio(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable LiquidacionId id) {
+        return obtenerMio.obtener(principal.usuarioId(), id);
     }
 
     @GetMapping("/api/admin/liquidaciones/{id}/comprobante/archivo")
