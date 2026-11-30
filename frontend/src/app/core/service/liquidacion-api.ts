@@ -8,13 +8,14 @@ import {
 } from '../models/common.models';
 import {
   ComprobanteApiRequest,
+  EnlaceArchivoApiResponse,
   LiquidacionApiResponse,
   RechazoLiquidacionApiRequest,
   RegistrarPagoApiRequest,
 } from '../models/backend.dto';
 import { environment } from '../environment/environment';
 import { aLiquidacionResponse } from './backend.mappers';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 
 @Injectable({
@@ -48,6 +49,18 @@ export class LiquidacionApi {
       .pipe(map(list => list.map(aLiquidacionResponse)));
   }
 
+  /**
+   * GET /api/admin/liquidaciones/{id}/comprobante/archivo → enlace temporal (5 min) a la foto o PDF
+   * de la consignación. Lo pide Contabilidad; el enlace no se guarda.
+   */
+  getArchivoComprobante(liquidacionId: string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/admin/liquidaciones/${liquidacionId}/comprobante/archivo`));
+  }
+
   getTodasLiquidaciones(): Observable<LiquidacionResponse[]> {
     if (this.apiConfig.useMocks()) {
       return of(this.mockDb.liquidaciones()).pipe(delay(200));
@@ -65,6 +78,27 @@ export class LiquidacionApi {
     // Pendiente(backend): el backend NO acepta `referencia`; solo persiste `comprobanteUrl`.
     const body: ComprobanteApiRequest = { comprobanteUrl };
     return this.http.post<void>(this.apiConfig.url(`/liquidaciones/${liqId}/comprobante`), body);
+  }
+
+  /**
+   * POST /api/liquidaciones/{id}/comprobante/archivo (multipart, parte `archivo`): foto o PDF de la
+   * consignación. Se sube **antes** de enviar la referencia; el Content-Type lo fija el navegador.
+   */
+  subirArchivoComprobante(liqId: string, archivo: File): Observable<LiquidacionResponse> {
+    if (this.apiConfig.useMocks()) {
+      const existente = this.mockDb.liquidaciones().find(l => l.id === liqId);
+      if (!existente) {
+        return throwError(() => new Error('Liquidación no encontrada'));
+      }
+      const actualizada = { ...existente, tieneArchivo: true };
+      this.mockDb.liquidaciones.update(list => list.map(l => (l.id === liqId ? actualizada : l)));
+      return of(actualizada).pipe(delay(300));
+    }
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo);
+    return this.http
+      .post<LiquidacionApiResponse>(this.apiConfig.url(`/liquidaciones/${liqId}/comprobante/archivo`), cuerpo)
+      .pipe(map(aLiquidacionResponse));
   }
 
   aprobarLiquidacion(liqId: string): Observable<void> {

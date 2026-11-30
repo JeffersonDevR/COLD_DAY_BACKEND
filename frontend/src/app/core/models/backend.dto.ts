@@ -250,6 +250,8 @@ export interface DocumentoTecnicoApiResponse {
   fechaExpedicion: string | null;
   fechaVencimiento: string | null;
   vigente: boolean;
+  /** El documento tiene un archivo en el bucket (la clave nunca viaja al cliente). */
+  tieneArchivo?: boolean;
 }
 
 /* ------------------------------------------------------------------ */
@@ -309,6 +311,14 @@ export interface DocumentoProveedorApiResponse {
   id: number;
   tipo: string;
   fechaVencimiento: string | null;
+  /** El documento tiene un archivo en el bucket (la clave nunca viaja al cliente). */
+  tieneArchivo?: boolean;
+}
+
+/** Enlace de lectura que devuelve el backend: vence solo (5 min) y no se guarda ni se registra. */
+export interface EnlaceArchivoApiResponse {
+  url: string;
+  venceEn: string;
 }
 
 /** ValidacionProveedorApiRequest.java: espeja ValidacionTecnicoApiRequest. */
@@ -595,6 +605,8 @@ export interface LiquidacionApiResponse {
   creadaEn: string;
   verificadaEn: string | null;
   tecnicoNombre: string | null;
+  /** La consignación tiene foto o PDF del comprobante en el bucket. */
+  tieneArchivo?: boolean;
 }
 
 export interface RegistrarPagoApiRequest {

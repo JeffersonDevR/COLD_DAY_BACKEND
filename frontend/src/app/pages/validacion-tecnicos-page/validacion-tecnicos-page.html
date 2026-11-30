@@ -24,9 +24,41 @@
         <p class="text-xs text-slate-500 dark:text-slate-400">Cargando expedientes…</p>
       }
 
+      <!-- Pendientes (por decidir) o aprobados (solo consulta de documentos) -->
+      <div class="flex items-center gap-2" role="group" aria-label="Estado de los expedientes">
+        <button
+          type="button"
+          data-vista="PENDIENTES"
+          [attr.aria-pressed]="vista() === 'PENDIENTES'"
+          (click)="cambiarVista('PENDIENTES')"
+          class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold"
+          [class.bg-sky-600]="vista() === 'PENDIENTES'"
+          [class.text-white]="vista() === 'PENDIENTES'"
+          [class.border-sky-600]="vista() === 'PENDIENTES'"
+          [class.border-slate-300]="vista() !== 'PENDIENTES'"
+          [class.text-slate-700]="vista() !== 'PENDIENTES'"
+        >
+          Pendientes ({{ pendientes().length }})
+        </button>
+        <button
+          type="button"
+          data-vista="APROBADOS"
+          [attr.aria-pressed]="vista() === 'APROBADOS'"
+          (click)="cambiarVista('APROBADOS')"
+          class="px-3.5 py-1.5 rounded-xl border text-xs font-semibold"
+          [class.bg-sky-600]="vista() === 'APROBADOS'"
+          [class.text-white]="vista() === 'APROBADOS'"
+          [class.border-sky-600]="vista() === 'APROBADOS'"
+          [class.border-slate-300]="vista() !== 'APROBADOS'"
+          [class.text-slate-700]="vista() !== 'APROBADOS'"
+        >
+          Aprobados ({{ aprobados().length }})
+        </button>
+      </div>
+
       <!-- Lista de Técnicos -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-        @for (tec of pendientes(); track tec.id) {
+        @for (tec of visibles(); track tec.id) {
           <div class="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
             <div class="flex items-start justify-between gap-3">
               <div class="flex items-center gap-3">
@@ -92,6 +124,20 @@
                           }
                         </div>
                         <span class="text-slate-700">Expide: {{ doc.fechaExpedicion || '—' }} · Vence: {{ doc.fechaVencimiento || '—' }}</span>
+                        @if (doc.tieneArchivo) {
+                          <button
+                            type="button"
+                            data-ver-archivo
+                            class="px-2.5 py-1 rounded-md border border-sky-300 text-sky-800 font-semibold hover:bg-sky-50 disabled:opacity-40"
+                            [attr.aria-label]="'Ver archivo de ' + doc.tipo.replace('_', ' ')"
+                            [disabled]="archivos.abriendo().has('doc-' + doc.id)"
+                            (click)="verArchivo(tec, doc)"
+                          >
+                            Ver archivo
+                          </button>
+                        } @else {
+                          <span class="text-slate-700">Sin archivo</span>
+                        }
                       </div>
                     } @empty {
                       <p class="text-slate-700">No ha declarado documentos.</p>
@@ -105,6 +151,7 @@
             </div>
 
             <!-- Acciones Administrativas de Aprobación/Rechazo -->
+            @if (vista() === 'PENDIENTES') {
             <div class="pt-2 flex items-center justify-end gap-2">
               <button
                 type="button"
@@ -123,10 +170,13 @@
                 Aprobar y Habilitar
               </button>
             </div>
+            }
           </div>
         } @empty {
           @if (!cargando() && !errorCarga()) {
-            <p class="text-xs text-slate-700 md:col-span-2">No hay técnicos pendientes de validación.</p>
+            <p class="text-xs text-slate-700 md:col-span-2">
+              {{ vista() === 'PENDIENTES' ? 'No hay técnicos pendientes de validación.' : 'Todavía no hay técnicos aprobados.' }}
+            </p>
           }
         }
       </div>

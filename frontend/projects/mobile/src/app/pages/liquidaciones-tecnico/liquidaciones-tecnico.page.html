@@ -31,7 +31,7 @@
     <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="aviso-consignacion">
       <h2 class="cd-alerta__titulo">Tienes comisión por consignar</h2>
       <p class="cd-alerta__texto">
-        <strong>$ {{ cop(porConsignar()) }} COP</strong>. Envía el número de referencia en Liquidaciones: hasta que se apruebe no puedes tomar servicios.
+        <strong>$ {{ cop(porConsignar()) }} COP</strong>. Envía el número de referencia y la foto del comprobante en Liquidaciones: hasta que se apruebe no puedes tomar servicios.
       </p>
     </section>
   }
@@ -60,7 +60,13 @@
         testId="documentos-vacio"
       />
     } @else {
-      <cd-documentos-lista [documentos]="documentosVista()" />
+      <cd-documentos-lista
+        [documentos]="documentosVista()"
+        [puedeAdjuntar]="true"
+        [puedeReemplazar]="estadoCuenta() !== 'APROBADO'"
+        [adjuntando]="adjuntandoDocumento()"
+        (adjuntar)="adjuntarArchivoDocumento($event)"
+      />
     }
 
     <ion-button
@@ -83,7 +89,7 @@
             (declarar)="declararDocumento($event)"
           />
           <p class="cd-ayuda">
-            Declaras el tipo y las fechas. Todavía no se sube el archivo: un administrador revisa tu expediente.
+            Declaras el tipo y las fechas. Puedes adjuntar una foto o un PDF (máximo 10 MB); un administrador revisa tu expediente.
           </p>
         </ion-card-content>
       </ion-card>
@@ -166,6 +172,18 @@
 
           @if (pideReferencia(liq)) {
             <div class="cd-form">
+              @if (liq.tieneArchivo) {
+                <p class="cd-liq__meta" [attr.data-testid]="'comprobante-cargado-' + liq.id">
+                  <span class="cd-chip cd-chip--ok">Comprobante cargado</span>
+                </p>
+              }
+              <cd-selector-archivo
+                [attr.data-testid]="'comprobante-' + liq.id"
+                [etiqueta]="liq.tieneArchivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'"
+                [deshabilitado]="enviando() === liq.id"
+                (elegido)="elegirComprobante(liq.id, $event)"
+                (quitado)="quitarComprobante(liq.id)"
+              />
               <ion-input
                 label="Número de referencia"
                 labelPlacement="stacked"
@@ -177,12 +195,12 @@
               <ion-button
                 expand="block"
                 fill="outline"
-                [disabled]="!referenciaDe(liq.id).trim() || enviando() === liq.id"
+                [disabled]="!puedeEnviar(liq) || enviando() === liq.id"
                 [attr.aria-busy]="enviando() === liq.id"
                 (click)="enviarReferencia(liq)"
                 [attr.data-testid]="'enviar-referencia-' + liq.id"
               >
-                Enviar referencia
+                {{ enviando() === liq.id ? 'Enviando…' : 'Enviar consignación' }}
               </ion-button>
             </div>
           }

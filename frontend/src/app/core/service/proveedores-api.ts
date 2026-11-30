@@ -12,6 +12,7 @@ import {
 } from '../models/common.models';
 import {
   DocumentoProveedorApiResponse,
+  EnlaceArchivoApiResponse,
   OfertaInsumoApiResponse,
   AceptarInsumoApiRequest,
   ProveedorApiRequest,
@@ -25,7 +26,7 @@ import {
   aProveedorResponse,
   aSolicitudInsumoResponse,
 } from './backend.mappers';
-import { Observable, defer, of } from 'rxjs';
+import { Observable, defer, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 
 /**
@@ -116,6 +117,32 @@ export class ProveedoresApi {
       .pipe(map(doc => ({ ...doc, fechaVencimiento: doc.fechaVencimiento ?? undefined })));
   }
 
+  /**
+   * POST /api/proveedores/me/documentos/{id}/archivo (multipart, parte `archivo`): adjunta o reemplaza
+   * el archivo de un documento propio. El Content-Type lo fija el navegador (con su boundary).
+   */
+  subirArchivoDocumento(documentoId: number | string, archivo: File): Observable<DocumentoProveedorResponse> {
+    const id = Number(documentoId);
+    if (this.apiConfig.useMocks()) {
+      const proveedorId = this.mockDb.proveedorEnSesion();
+      const documento = this.mockDb.documentosDe(proveedorId).find(d => d.id === id);
+      if (!documento) {
+        return throwError(() => new Error('Documento no encontrado'));
+      }
+      const actualizado = { ...documento, tieneArchivo: true };
+      this.mockDb.documentosProveedor.update(todos => ({
+        ...todos,
+        [proveedorId]: (todos[proveedorId] ?? []).map(d => (d.id === id ? actualizado : d)),
+      }));
+      return of(actualizado).pipe(delay(300));
+    }
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo);
+    return this.http
+      .post<DocumentoProveedorApiResponse>(this.apiConfig.url(`/proveedores/me/documentos/${documentoId}/archivo`), cuerpo)
+      .pipe(map(doc => ({ ...doc, fechaVencimiento: doc.fechaVencimiento ?? undefined })));
+  }
+
   /** GET /api/proveedores/incumplimientos (admin): los 200 más recientes. */
   getIncumplimientos(): Observable<IncumplimientoInsumo[]> {
     if (this.apiConfig.useMocks()) {
@@ -143,6 +170,18 @@ export class ProveedoresApi {
    * que un administrador lo revise antes de aprobar o rechazar su validacion.
    * El mock responde lo que tenga guardado para ese id.
    */
+  /**
+   * GET /api/proveedores/{id}/documentos/{docId}/archivo → enlace temporal (5 min) al archivo de un
+   * documento del proveedor. Lo pide quien valida documentación; el enlace no se guarda.
+   */
+  getArchivoDocumento(proveedorId: string, documentoId: number | string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/proveedores/${proveedorId}/documentos/${documentoId}/archivo`));
+  }
+
   getDocumentos(proveedorId: string): Observable<DocumentoProveedorApiResponse[]> {
     if (this.apiConfig.useMocks()) {
       const documentos = this.mockDb.documentosDe(proveedorId)

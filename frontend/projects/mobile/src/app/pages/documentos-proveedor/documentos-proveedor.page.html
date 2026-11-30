@@ -95,7 +95,13 @@
   }
 
   @if (documentos().length > 0) {
-    <cd-documentos-lista [documentos]="documentosVista()" />
+    <cd-documentos-lista
+      [documentos]="documentosVista()"
+      [puedeAdjuntar]="true"
+      [puedeReemplazar]="estadoValidacion() !== 'APROBADO'"
+      [adjuntando]="adjuntando()"
+      (adjuntar)="adjuntarArchivo($event)"
+    />
   }
 
   <ion-button expand="block" fill="outline" (click)="alternarForm()" data-testid="alternar-form">
@@ -112,7 +118,7 @@
           (declarar)="registrar($event)"
         />
         <p class="cd-ayuda">
-          Declaras el tipo y, si vence, la fecha. Todavía no se sube el archivo: un administrador revisa tu expediente.
+          Declaras el tipo y, si vence, la fecha. Puedes adjuntar una foto o un PDF (máximo 10 MB); un administrador revisa tu expediente.
         </p>
       </ion-card-content>
     </ion-card>

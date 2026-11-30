@@ -10,10 +10,14 @@ function iso(diasDesdeHoy: number): string {
   return `${f.getFullYear()}-${mes}-${dia}`;
 }
 
-function montar(documentos: DocumentoVista[]): ComponentFixture<DocumentosListaComponent> {
+function montar(
+  documentos: DocumentoVista[],
+  inputs: { puedeAdjuntar?: boolean; puedeReemplazar?: boolean; adjuntando?: string | null } = {},
+): ComponentFixture<DocumentosListaComponent> {
   TestBed.configureTestingModule({ providers: [provideIonicAngular()] });
   const fixture = TestBed.createComponent(DocumentosListaComponent);
   fixture.componentRef.setInput('documentos', documentos);
+  for (const [clave, valor] of Object.entries(inputs)) fixture.componentRef.setInput(clave, valor);
   fixture.detectChanges();
   return fixture;
 }
@@ -76,5 +80,59 @@ describe('DocumentosListaComponent', () => {
     expect(t).toContain('Expide');
     expect(t).toContain('Vence');
     expect(t).not.toContain('2030-05-20');
+  });
+
+  describe('archivos', () => {
+    const pdf = () => new File(['x'], 'rut.pdf', { type: 'application/pdf' });
+    const selectores = (f: ComponentFixture<unknown>) => f.nativeElement.querySelectorAll('cd-selector-archivo');
+
+    it('dice si cada documento tiene archivo y no inventa nada si el dato no llega', () => {
+      const f = montar([
+        { id: 'a', titulo: 'RUT', tieneArchivo: true },
+        { id: 'b', titulo: 'Cédula', tieneArchivo: false },
+        { id: 'c', titulo: 'Otro' },
+      ]);
+
+      expect(texto(f, 'archivo-a')).toBe('Archivo cargado');
+      expect(texto(f, 'archivo-b')).toBe('Sin archivo');
+      expect(f.nativeElement.querySelector('[data-testid="archivo-c"]')).toBeNull();
+    });
+
+    it('ofrece «Adjuntar archivo» solo a los documentos sin archivo y solo si se puede', () => {
+      const docs = [{ id: 'a', titulo: 'RUT', tieneArchivo: true }, { id: 'b', titulo: 'Cédula', tieneArchivo: false }];
+
+      expect(selectores(montar(docs))).toHaveLength(0);
+      TestBed.resetTestingModule();
+      const f = montar(docs, { puedeAdjuntar: true });
+      expect(selectores(f)).toHaveLength(1);
+      expect(f.nativeElement.querySelector('[data-testid="documento-b"] cd-selector-archivo')).not.toBeNull();
+    });
+
+    it('con puedeReemplazar ofrece «Reemplazar archivo» en los que ya tienen', () => {
+      const f = montar([{ id: 'a', titulo: 'RUT', tieneArchivo: true }], { puedeAdjuntar: true, puedeReemplazar: true });
+
+      expect(selectores(f)).toHaveLength(1);
+      expect(f.nativeElement.textContent).toContain('Reemplazar archivo');
+    });
+
+    it('emite adjuntar con el id del documento y el archivo elegido', () => {
+      const f = montar([{ id: 'b', titulo: 'Cédula', tieneArchivo: false }], { puedeAdjuntar: true });
+      const emitidos: { id: string; archivo: File }[] = [];
+      f.componentInstance.adjuntar.subscribe((e) => emitidos.push(e));
+      const archivo = pdf();
+
+      const entrada = f.nativeElement.querySelector('input[type="file"]') as HTMLInputElement;
+      Object.defineProperty(entrada, 'files', { value: [archivo], configurable: true });
+      entrada.dispatchEvent(new Event('change'));
+
+      expect(emitidos).toEqual([{ id: 'b', archivo }]);
+    });
+
+    it('mientras sube ese documento muestra «Subiendo…» y bloquea el botón', () => {
+      const f = montar([{ id: 'b', titulo: 'Cédula', tieneArchivo: false }], { puedeAdjuntar: true, adjuntando: 'b' });
+
+      expect(f.nativeElement.textContent).toContain('Subiendo…');
+      expect((f.nativeElement.querySelector('[data-testid="archivo-elegir"]') as HTMLIonButtonElement).disabled).toBe(true);
+    });
   });
 });

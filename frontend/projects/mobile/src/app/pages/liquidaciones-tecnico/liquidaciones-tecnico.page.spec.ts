@@ -2,7 +2,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideIonicAngular } from '@ionic/angular';
-import { of, throwError } from 'rxjs';
+import { Observable, of, Subject, throwError } from 'rxjs';
+import { ApiHttpError } from '@core/alertas/api-http.error';
 import { DocumentoTecnico, LiquidacionResponse, TecnicoResponse } from '@core/models/common.models';
 import { LiquidacionApi } from '@core/service/liquidacion-api';
 import { TecnicosApi } from '@core/service/tecnicos-api';
@@ -29,13 +30,22 @@ function setup({
   falla = false,
   sinPerfil = false,
   documentos = [] as DocumentoTecnico[],
+  estadoTecnico = 'PENDIENTE' as TecnicoResponse['estadoValidacion'],
 } = {}) {
   const tecnicosApi = {
     getMiPerfil: vi.fn(() =>
-      sinPerfil ? of(undefined) : of({ id: 'T-1' } as TecnicoResponse),
+      sinPerfil ? of(undefined) : of({ id: 'T-1', estadoValidacion: estadoTecnico } as TecnicoResponse),
     ),
     getMisDocumentos: vi.fn(() => of(documentos)),
     subirDocumento: vi.fn(() => of(undefined)),
+    declararDocumento: vi.fn(
+      (): Observable<DocumentoTecnico> =>
+        of({ id: 'DOC-9', tipo: 'CEDULA', nombre: 'CEDULA', estadoValidacion: 'PENDIENTE', tieneArchivo: false }),
+    ),
+    subirArchivoDocumento: vi.fn(
+      (_id: string, _archivo: File): Observable<DocumentoTecnico> =>
+        of({ id: 'DOC-9', tipo: 'CEDULA', nombre: 'CEDULA', estadoValidacion: 'PENDIENTE', tieneArchivo: true }),
+    ),
   };
   const toast = { success: vi.fn(), info: vi.fn(), warning: vi.fn(), error: vi.fn() };
   const liquidacionApi = {
@@ -43,6 +53,9 @@ function setup({
       falla ? throwError(() => new Error('sin red')) : of(lista),
     ),
     subirComprobante: vi.fn(() => of(undefined)),
+    subirArchivoComprobante: vi.fn(
+      (_id: string, _archivo: File): Observable<LiquidacionResponse> => of(liquidacion({ tieneArchivo: true })),
+    ),
   };
 
   TestBed.configureTestingModule({
@@ -365,6 +378,103 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
       expect(fixture.componentInstance.mostrarFormulario()).toBe(true);
     });
 
+    describe('archivos', () => {
+      const pdf = () => new File(['x'], 'cedula.pdf', { type: 'application/pdf' });
+      const declaracion = (archivo?: File) => ({
+        tipo: 'CEDULA', fechaExpedicion: '2026-01-10', fechaVencimiento: '2030-01-10', archivo,
+      });
+
+      it('declara con archivo: crea el documento y le sube el archivo (sin pasar por el flujo antiguo)', () => {
+        const { fixture, tecnicosApi, toast } = setup();
+        const archivo = pdf();
+
+        fixture.componentInstance.declararDocumento(declaracion(archivo));
+
+        expect(tecnicosApi.declararDocumento).toHaveBeenCalledWith('T-1', 'CEDULA', '2026-01-10', '2030-01-10');
+        expect(tecnicosApi.subirArchivoDocumento).toHaveBeenCalledWith('DOC-9', archivo);
+        expect(tecnicosApi.subirDocumento).not.toHaveBeenCalled();
+        expect(toast.success).toHaveBeenCalledTimes(1);
+        expect(fixture.componentInstance.guardandoDocumento()).toBe(false);
+      });
+
+      it('si la subida falla el documento queda declarado sin archivo y se avisa (sin duplicarlo)', () => {
+        const { fixture, tecnicosApi, toast } = setup();
+        tecnicosApi.subirArchivoDocumento.mockReturnValue(throwError(() => new ApiHttpError('sin bucket', 503)));
+        fixture.componentInstance.mostrarFormulario.set(true);
+
+        fixture.componentInstance.declararDocumento(declaracion(pdf()));
+
+        expect(tecnicosApi.declararDocumento).toHaveBeenCalledTimes(1);
+        expect(toast.error).toHaveBeenCalledWith('Documento declarado, pero no se subió el archivo', expect.any(String));
+        expect(tecnicosApi.getMisDocumentos.mock.calls.length).toBeGreaterThan(1);
+        expect(fixture.componentInstance.mostrarFormulario()).toBe(false);
+        expect(fixture.componentInstance.guardandoDocumento()).toBe(false);
+      });
+
+      it('si no se pudo declarar no sube nada y deja el formulario abierto', () => {
+        const { fixture, tecnicosApi, toast } = setup();
+        tecnicosApi.declararDocumento.mockReturnValue(throwError(() => new Error('sin red')));
+        fixture.componentInstance.mostrarFormulario.set(true);
+
+        fixture.componentInstance.declararDocumento(declaracion(pdf()));
+
+        expect(tecnicosApi.subirArchivoDocumento).not.toHaveBeenCalled();
+        expect(toast.error).toHaveBeenCalledWith('No se pudo declarar el documento', expect.any(String));
+        expect(fixture.componentInstance.mostrarFormulario()).toBe(true);
+      });
+
+      it('«Adjuntar archivo» sube al documento elegido, recarga y avisa', () => {
+        const { fixture, tecnicosApi, toast } = setup();
+        const archivo = pdf();
+        const antes = tecnicosApi.getMisDocumentos.mock.calls.length;
+
+        fixture.componentInstance.adjuntarArchivoDocumento({ id: 'DOC-5', archivo });
+
+        expect(tecnicosApi.subirArchivoDocumento).toHaveBeenCalledWith('DOC-5', archivo);
+        expect(tecnicosApi.getMisDocumentos.mock.calls.length).toBeGreaterThan(antes);
+        expect(toast.success).toHaveBeenCalledWith('Archivo adjuntado', expect.any(String));
+        expect(fixture.componentInstance.adjuntandoDocumento()).toBeNull();
+      });
+
+      it('un segundo toque mientras sube no repite la petición; si falla avisa y libera', () => {
+        const { fixture, tecnicosApi, toast } = setup();
+        const pendiente = new Subject<DocumentoTecnico>();
+        tecnicosApi.subirArchivoDocumento.mockReturnValue(pendiente);
+
+        fixture.componentInstance.adjuntarArchivoDocumento({ id: 'DOC-5', archivo: pdf() });
+        fixture.componentInstance.adjuntarArchivoDocumento({ id: 'DOC-5', archivo: pdf() });
+        expect(tecnicosApi.subirArchivoDocumento).toHaveBeenCalledTimes(1);
+
+        pendiente.error(new ApiHttpError('ya aprobada', 409));
+        expect(toast.error).toHaveBeenCalledWith('No se pudo adjuntar el archivo', expect.any(String));
+        expect(fixture.componentInstance.adjuntandoDocumento()).toBeNull();
+      });
+
+      it('la lista dice qué documentos tienen archivo; con la cuenta aprobada ya no se reemplaza', () => {
+        const docs = [
+          { id: 'D1', tipo: 'CEDULA', nombre: 'c', estadoValidacion: 'PENDIENTE', tieneArchivo: true },
+          { id: 'D2', tipo: 'RUT', nombre: 'r', estadoValidacion: 'PENDIENTE', tieneArchivo: false },
+        ] as DocumentoTecnico[];
+        const pendiente = setup({ documentos: docs });
+        expect(texto(pendiente.fixture)).toContain('Archivo cargado');
+        expect(texto(pendiente.fixture)).toContain('Sin archivo');
+        expect(texto(pendiente.fixture)).toContain('Reemplazar archivo');
+        TestBed.resetTestingModule();
+
+        const aprobado = setup({ documentos: docs, estadoTecnico: 'APROBADO' });
+        expect(texto(aprobado.fixture)).not.toContain('Reemplazar archivo');
+        expect(texto(aprobado.fixture)).toContain('Adjuntar archivo');
+      });
+
+      it('ya no dice que el archivo no se sube', () => {
+        const { fixture } = setup();
+        fixture.componentInstance.mostrarFormulario.set(true);
+        fixture.detectChanges();
+
+        expect(texto(fixture)).not.toContain('Todavía no se sube el archivo');
+      });
+    });
+
     it('sin fecha de expedición no llama al backend', () => {
       const { fixture, tecnicosApi } = setup();
 
@@ -406,11 +516,12 @@ describe('enviar la referencia de la consignación', () => {
     expect(liquidacionApi.subirComprobante).not.toHaveBeenCalled();
   });
 
-  it('la envía, recarga y lo confirma', () => {
-    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion()] });
+  it('la envía, recarga y lo confirma (el comprobante ya estaba cargado)', () => {
+    const conArchivo = liquidacion({ tieneArchivo: true });
+    const { fixture, liquidacionApi, toast } = setup({ lista: [conArchivo] });
     fixture.componentInstance.escribirReferencia('L-1', ' TRX-123 ');
 
-    fixture.componentInstance.enviarReferencia(liquidacion());
+    fixture.componentInstance.enviarReferencia(conArchivo);
 
     expect(liquidacionApi.subirComprobante).toHaveBeenCalledWith('L-1', 'TRX-123', 'TRX-123');
     expect(liquidacionApi.getLiquidacionesPorTecnico).toHaveBeenCalledTimes(2);
@@ -418,11 +529,12 @@ describe('enviar la referencia de la consignación', () => {
   });
 
   it('si falla conserva lo escrito y avisa', () => {
-    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion()] });
+    const conArchivo = liquidacion({ tieneArchivo: true });
+    const { fixture, liquidacionApi, toast } = setup({ lista: [conArchivo] });
     liquidacionApi.subirComprobante.mockReturnValue(throwError(() => new Error('sin red')));
     fixture.componentInstance.escribirReferencia('L-1', 'TRX-9');
 
-    fixture.componentInstance.enviarReferencia(liquidacion());
+    fixture.componentInstance.enviarReferencia(conArchivo);
 
     expect(fixture.componentInstance.referenciaDe('L-1')).toBe('TRX-9');
     expect(toast.error).toHaveBeenCalled();
@@ -433,5 +545,118 @@ describe('enviar la referencia de la consignación', () => {
 
     expect(texto(fixture)).toContain('Envía el número de referencia');
     expect(texto(fixture)).not.toContain('en la web');
+  });
+});
+
+describe('consignación con archivo (comprobante + referencia)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const jpg = () => new File(['x'], 'consignacion.jpg', { type: 'image/jpeg' });
+  const nodo = (f: { nativeElement: HTMLElement }, id: string) =>
+    f.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('las pendientes y rechazadas ofrecen adjuntar el comprobante; las demás no', () => {
+    const { fixture } = setup({
+      lista: [liquidacion({ id: 'p' }), liquidacion({ id: 'r', estado: 'RECHAZADA' }), liquidacion({ id: 'v', estado: 'EN_VERIFICACION' })],
+    });
+
+    expect(nodo(fixture, 'comprobante-p')).not.toBeNull();
+    expect(nodo(fixture, 'comprobante-r')).not.toBeNull();
+    expect(nodo(fixture, 'comprobante-v')).toBeNull();
+  });
+
+  it('exige el archivo y la referencia: con uno solo no se envía nada', () => {
+    const { fixture, liquidacionApi } = setup({ lista: [liquidacion()] });
+
+    fixture.componentInstance.escribirReferencia('L-1', 'TRX-1');
+    fixture.componentInstance.enviarReferencia(liquidacion());
+    expect(liquidacionApi.subirArchivoComprobante).not.toHaveBeenCalled();
+    expect(liquidacionApi.subirComprobante).not.toHaveBeenCalled();
+
+    fixture.componentInstance.escribirReferencia('L-1', '');
+    fixture.componentInstance.elegirComprobante('L-1', jpg());
+    fixture.componentInstance.enviarReferencia(liquidacion());
+    expect(liquidacionApi.subirArchivoComprobante).not.toHaveBeenCalled();
+    expect(liquidacionApi.subirComprobante).not.toHaveBeenCalled();
+  });
+
+  it('sube primero el archivo y solo si sale bien envía la referencia', () => {
+    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion()] });
+    const archivo = jpg();
+    fixture.componentInstance.escribirReferencia('L-1', ' TRX-1 ');
+    fixture.componentInstance.elegirComprobante('L-1', archivo);
+
+    fixture.componentInstance.enviarReferencia(liquidacion());
+
+    expect(liquidacionApi.subirArchivoComprobante).toHaveBeenCalledWith('L-1', archivo);
+    expect(liquidacionApi.subirComprobante).toHaveBeenCalledWith('L-1', 'TRX-1', 'TRX-1');
+    expect(liquidacionApi.subirArchivoComprobante.mock.invocationCallOrder[0])
+      .toBeLessThan(liquidacionApi.subirComprobante.mock.invocationCallOrder[0]);
+    expect(toast.success).toHaveBeenCalled();
+    expect(fixture.componentInstance.archivoDe('L-1')).toBeNull();
+    expect(fixture.componentInstance.enviando()).toBeNull();
+  });
+
+  it('si el archivo falla no se envía la referencia y se conserva todo para reintentar', () => {
+    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion()] });
+    liquidacionApi.subirArchivoComprobante.mockReturnValue(throwError(() => new ApiHttpError('sin bucket', 503)));
+    const archivo = jpg();
+    fixture.componentInstance.escribirReferencia('L-1', 'TRX-1');
+    fixture.componentInstance.elegirComprobante('L-1', archivo);
+
+    fixture.componentInstance.enviarReferencia(liquidacion());
+
+    expect(liquidacionApi.subirComprobante).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('No pudimos subir el comprobante', expect.any(String));
+    expect(fixture.componentInstance.referenciaDe('L-1')).toBe('TRX-1');
+    expect(fixture.componentInstance.archivoDe('L-1')).toBe(archivo);
+    expect(fixture.componentInstance.enviando()).toBeNull();
+  });
+
+  it('si el archivo sube y la referencia falla, recarga y el reintento envía solo la referencia', () => {
+    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion()] });
+    liquidacionApi.subirComprobante.mockReturnValueOnce(throwError(() => new Error('sin red')));
+    fixture.componentInstance.escribirReferencia('L-1', 'TRX-1');
+    fixture.componentInstance.elegirComprobante('L-1', jpg());
+    const cargasAntes = liquidacionApi.getLiquidacionesPorTecnico.mock.calls.length;
+
+    fixture.componentInstance.enviarReferencia(liquidacion());
+
+    expect(toast.error).toHaveBeenCalledWith('No pudimos enviar la referencia', expect.any(String));
+    expect(liquidacionApi.getLiquidacionesPorTecnico.mock.calls.length).toBeGreaterThan(cargasAntes);
+    expect(fixture.componentInstance.archivoDe('L-1')).toBeNull();
+    expect(fixture.componentInstance.referenciaDe('L-1')).toBe('TRX-1');
+
+    // La liquidación recargada ya trae el archivo: el reintento no lo sube otra vez.
+    fixture.componentInstance.enviarReferencia(liquidacion({ tieneArchivo: true }));
+    expect(liquidacionApi.subirArchivoComprobante).toHaveBeenCalledTimes(1);
+    expect(liquidacionApi.subirComprobante).toHaveBeenCalledTimes(2);
+  });
+
+  it('un doble toque no repite la secuencia', () => {
+    const { fixture, liquidacionApi } = setup({ lista: [liquidacion()] });
+    const pendiente = new Subject<LiquidacionResponse>();
+    liquidacionApi.subirArchivoComprobante.mockReturnValue(pendiente);
+    fixture.componentInstance.escribirReferencia('L-1', 'TRX-1');
+    fixture.componentInstance.elegirComprobante('L-1', jpg());
+
+    fixture.componentInstance.enviarReferencia(liquidacion());
+    fixture.componentInstance.enviarReferencia(liquidacion());
+
+    expect(liquidacionApi.subirArchivoComprobante).toHaveBeenCalledTimes(1);
+  });
+
+  it('el botón se habilita solo con archivo (elegido o ya cargado) y referencia', () => {
+    const { fixture } = setup({ lista: [liquidacion()] });
+    const c = fixture.componentInstance;
+
+    expect(c.puedeEnviar(liquidacion())).toBe(false);
+    c.escribirReferencia('L-1', 'TRX-1');
+    expect(c.puedeEnviar(liquidacion())).toBe(false);
+    expect(c.puedeEnviar(liquidacion({ tieneArchivo: true }))).toBe(true);
+    c.elegirComprobante('L-1', jpg());
+    expect(c.puedeEnviar(liquidacion())).toBe(true);
+    c.quitarComprobante('L-1');
+    expect(c.puedeEnviar(liquidacion())).toBe(false);
   });
 });

@@ -87,6 +87,8 @@ export interface DocumentoTecnico {
   estadoValidacion: EstadoValidacion;
   observaciones?: string;
   semaforo?: 'VERDE' | 'AMARILLO' | 'ROJO';
+  /** Tiene archivo en el bucket; se abre con un enlace temporal. */
+  tieneArchivo?: boolean;
 }
 
 export interface Point {
@@ -266,6 +268,8 @@ export interface DocumentoProveedorResponse {
   id: number;
   tipo: string;
   fechaVencimiento?: string;
+  /** Tiene archivo en el bucket; se abre con un enlace temporal. */
+  tieneArchivo?: boolean;
 }
 
 export interface ProveedorResponse {
@@ -551,6 +555,8 @@ export interface LiquidacionResponse {
   referenciaBancaria?: string;
   referenciaPago?: string;
   fechaCreacion?: string;
+  /** Tiene foto o PDF del comprobante en el bucket. */
+  tieneArchivo?: boolean;
 }
 
 export interface DisputaResponse {

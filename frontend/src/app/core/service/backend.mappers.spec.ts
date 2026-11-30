@@ -342,4 +342,22 @@ describe('backend.mappers — contratos existentes', () => {
     };
     expect(aTarifaEstimadaResponse(tarifa)).toEqual(tarifa);
   });
+
+  it('conserva tieneArchivo en documentos de técnico y liquidaciones (ausente = sin archivo)', () => {
+    const doc: DocumentoTecnicoApiResponse = {
+      id: 1, tecnicoId: { valor: 't1' }, tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: null, vigente: true,
+    };
+    expect(aDocumentoTecnico({ ...doc, tieneArchivo: true }).tieneArchivo).toBe(true);
+    expect(aDocumentoTecnico({ ...doc, tieneArchivo: false }).tieneArchivo).toBe(false);
+    expect(aDocumentoTecnico(doc).tieneArchivo).toBe(false);
+
+    const liq: LiquidacionApiResponse = {
+      id: 'l1', otId: 'ot1', tecnicoId: 't1', montoCobrado: 100000, medioPago: 'EFECTIVO',
+      porcentajeComision: 0.15, valorComision: 15000, estado: 'EN_VERIFICACION',
+      comprobanteUrl: 'REF-1', motivoRechazo: null, creadaEn: '2026-01-01T00:00:00',
+      verificadaEn: null, tecnicoNombre: null,
+    };
+    expect(aLiquidacionResponse({ ...liq, tieneArchivo: true }).tieneArchivo).toBe(true);
+    expect(aLiquidacionResponse(liq).tieneArchivo).toBe(false);
+  });
 });

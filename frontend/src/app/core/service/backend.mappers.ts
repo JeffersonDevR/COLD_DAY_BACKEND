@@ -136,6 +136,7 @@ export function aDocumentoTecnico(dto: DocumentoTecnicoApiResponse): DocumentoTe
     // no una validación por documento; se aproxima con el semáforo.
     estadoValidacion: dto.vigente ? 'APROBADO' : 'RECHAZADO',
     semaforo: dto.vigente ? 'VERDE' : 'ROJO',
+    tieneArchivo: dto.tieneArchivo ?? false,
   };
 }
 
@@ -406,6 +407,7 @@ export function aLiquidacionResponse(dto: LiquidacionApiResponse): LiquidacionRe
     fechaCreacion: dto.creadaEn,
     fechaVerificacion: dto.verificadaEn ?? undefined,
     tecnicoNombre: dto.tecnicoNombre ?? undefined,
+    tieneArchivo: dto.tieneArchivo ?? false,
     // Pendiente(backend): LiquidacionApiResponse no expone referencias de pago.
   };
 }

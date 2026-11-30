@@ -8,6 +8,7 @@ import { avisarErrorAccion } from '../../core/alertas/mensaje-error';
 import { IncumplimientoInsumo, ProveedorResponse } from '../../core/models/common.models';
 import { CargaError } from '../../shared/carga-error/carga-error';
 import { DocumentoProveedorApiResponse } from '../../core/models/backend.dto';
+import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
 import { AuthService } from '../../core/service/auth.service';
 import { crearExpedientes } from '../../core/service/expedientes';
 
@@ -47,9 +48,16 @@ export class ProveedoresAdminPage {
     (id) => this.proveedoresApi.getDocumentos(id),
   );
 
+  /** Abre el archivo de un documento con un enlace temporal (se pide al hacer clic, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => this.toast.error('No se pudo abrir el archivo', mensaje));
+
   readonly proveedores = signal<ProveedorResponse[]>([]);
   /** Bandeja de trabajo: un proveedor ya aprobado no tiene nada por decidir, así que sale de la lista. */
   readonly pendientes = computed(() => this.proveedores().filter((p) => p.estadoValidacion !== 'APROBADO'));
+  /** Cuentas ya habilitadas: no tienen nada por decidir, pero Recursos Humanos puede consultar sus documentos. */
+  readonly aprobados = computed(() => this.proveedores().filter((p) => p.estadoValidacion === 'APROBADO'));
+  readonly vista = signal<'PENDIENTES' | 'APROBADOS'>('PENDIENTES');
+  readonly visibles = computed(() => (this.vista() === 'PENDIENTES' ? this.pendientes() : this.aprobados()));
   readonly proveedorARechazar = signal<ProveedorResponse | null>(null);
   readonly motivoCtrl = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5)] });
 
@@ -110,6 +118,18 @@ export class ProveedoresAdminPage {
         this.errorCarga.set(true);
       },
     });
+  }
+
+  /** Los expedientes de los aprobados se piden al abrir esa vista, no antes. */
+  cambiarVista(vista: 'PENDIENTES' | 'APROBADOS'): void {
+    this.vista.set(vista);
+    if (vista === 'APROBADOS') {
+      this.aprobados().forEach((p) => this.expedientes.cargar(p.id));
+    }
+  }
+
+  verArchivo(prov: ProveedorResponse, doc: DocumentoProveedorApiResponse): void {
+    this.archivos.abrir(`doc-${doc.id}`, () => this.proveedoresApi.getArchivoDocumento(prov.id, doc.id));
   }
 
   aprobar(prov: ProveedorResponse): void {

@@ -34,6 +34,7 @@ function setup(opciones: { validarError?: unknown; proveedores?: ProveedorRespon
   };
   const proveedoresApi = {
     getDocumentos: opciones.getDocumentos ?? vi.fn(() => of([])),
+    getArchivoDocumento: vi.fn(() => of({ url: 'https://bucket.test/b.png?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' })),
     getIncumplimientos: opciones.getIncumplimientos ?? vi.fn(() => of([])),
     validarDocumentacion: vi.fn(() =>
       opciones.validarError ? throwError(() => opciones.validarError) : of(undefined)
@@ -75,6 +76,94 @@ describe('ProveedoresAdminPage', () => {
     expect(getDocumentos).toHaveBeenCalledWith('PROV-1');
     expect(texto).toContain('CAMARA COMERCIO');
     expect(texto).toContain('Vence: 2027-03-01');
+  });
+
+  describe('filtro de cuentas aprobadas', () => {
+    const botonVista = (fixture: { nativeElement: HTMLElement }, vista: string) =>
+      fixture.nativeElement.querySelector<HTMLButtonElement>(`button[data-vista="${vista}"]`)!;
+
+    it('ofrece Pendientes y Aprobados con aria-pressed; arranca en Pendientes', () => {
+      const { fixture } = setup();
+
+      expect(botonVista(fixture, 'PENDIENTES').getAttribute('aria-pressed')).toBe('true');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('por defecto no muestra a los aprobados', () => {
+      const { fixture } = setup({ proveedores: [proveedor, proveedorAprobado] });
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Insumos del Norte SAS');
+      expect(texto).not.toContain('Repuestos El Frío SAS');
+    });
+
+    it('en Aprobados lista sus documentos con «Ver archivo» y sin acciones de validar', () => {
+      const getDocumentos = vi.fn(() => of([{ id: 8, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: true }]));
+      const { fixture } = setup({ proveedores: [proveedor, proveedorAprobado], getDocumentos });
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Repuestos El Frío SAS');
+      expect(texto).not.toContain('Insumos del Norte SAS');
+      expect(getDocumentos).toHaveBeenCalledWith('PROV-2');
+      expect(fixture.nativeElement.querySelectorAll('button[data-ver-archivo]').length).toBe(1);
+      expect(textosDeBotones(fixture)).not.toContain('Aprobar');
+      expect(textosDeBotones(fixture)).not.toContain('Rechazar');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('dice cuando todavía no hay aprobados', () => {
+      const { fixture } = setup();
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Todavía no hay proveedores aprobados.');
+    });
+  });
+
+  it('ofrece «Ver archivo» solo en los documentos con archivo y «Sin archivo» en el resto', () => {
+    const getDocumentos = vi.fn(() => of([
+      { id: 3, tipo: 'CAMARA_COMERCIO', fechaVencimiento: '2027-03-01', tieneArchivo: true },
+      { id: 4, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: false },
+      { id: 5, tipo: 'NIT', fechaVencimiento: null }, // respuesta antigua sin el campo
+    ]));
+    const { fixture } = setup({ getDocumentos });
+
+    const botones = Array.from<HTMLButtonElement>(fixture.nativeElement.querySelectorAll('button[data-ver-archivo]'));
+    expect(botones.map((b) => b.textContent?.trim())).toEqual(['Ver archivo']);
+    expect(botones[0].getAttribute('aria-label')).toBe('Ver archivo de CAMARA COMERCIO');
+    expect((fixture.nativeElement.textContent.match(/Sin archivo/g) ?? []).length).toBe(2);
+  });
+
+  it('«Ver archivo» pide el enlace del documento del proveedor y lo abre en otra pestaña', () => {
+    const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const getDocumentos = vi.fn(() => of([{ id: 3, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: true }]));
+    const { fixture, proveedoresApi } = setup({ getDocumentos });
+
+    fixture.nativeElement.querySelector('button[data-ver-archivo]').click();
+
+    expect(proveedoresApi.getArchivoDocumento).toHaveBeenCalledWith('PROV-1', 3);
+    expect(abrir).toHaveBeenCalledTimes(1);
+    expect(ventana.location.href).toBe('https://bucket.test/b.png?X-Amz-Expires=300');
+    abrir.mockRestore();
+  });
+
+  it('si el enlace no llega, cierra la pestaña en blanco y avisa', () => {
+    const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const getDocumentos = vi.fn(() => of([{ id: 3, tipo: 'RUT', fechaVencimiento: null, tieneArchivo: true }]));
+    const { fixture, proveedoresApi, toast } = setup({ getDocumentos });
+    proveedoresApi.getArchivoDocumento.mockReturnValue(throwError(() => new Error('502')));
+
+    fixture.nativeElement.querySelector('button[data-ver-archivo]').click();
+
+    expect(ventana.close).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+    abrir.mockRestore();
   });
 
   it('distingue sin documentos de un fallo al cargarlos', () => {

@@ -20,6 +20,7 @@ import {
 } from '../models/common.models';
 import {
   DocumentoTecnicoApiResponse,
+  EnlaceArchivoApiResponse,
   OfertaOtApiResponse,
   OfertaOtConResumen,
   OtApiResponse,
@@ -140,6 +141,18 @@ export class TecnicosApi {
     return this.http
       .get<DocumentoTecnicoApiResponse[]>(this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos`))
       .pipe(map((list) => list.map(aDocumentoTecnico)));
+  }
+
+  /**
+   * GET /api/tecnicos/{id}/documentos/{docId}/archivo → enlace temporal (5 min) al archivo de un
+   * documento. Lo pide quien valida documentación; el enlace no se guarda.
+   */
+  getArchivoDocumento(tecnicoId: string, documentoId: string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos/${documentoId}/archivo`));
   }
 
   /**
@@ -428,6 +441,49 @@ export class TecnicosApi {
         fechaVencimiento,
       })
       .pipe(map(() => undefined));
+  }
+
+  /**
+   * POST /api/tecnicos/{id}/documentos: declara un documento y devuelve el creado (con su id),
+   * que hace falta para adjuntarle el archivo. `subirDocumento` descarta la respuesta.
+   */
+  declararDocumento(
+    tecnicoId: string,
+    tipo: TipoDocumentoTecnico,
+    fechaExpedicion: string,
+    fechaVencimiento?: string,
+  ): Observable<DocumentoTecnicoResponse> {
+    if (this.apiConfig.useMocks()) {
+      this.mockDb.subirDocumentoTecnico(tecnicoId, tipo, '', fechaExpedicion, fechaVencimiento);
+      return of<DocumentoTecnicoResponse>({
+        id: `DOC-${Date.now()}`, tipo, nombre: tipo, fechaExpedicion, fechaVencimiento,
+        estadoValidacion: 'PENDIENTE', semaforo: 'AMARILLO', tieneArchivo: false,
+      }).pipe(delay(300));
+    }
+    return this.http
+      .post<DocumentoTecnicoApiResponse>(this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos`), {
+        tipo,
+        fechaExpedicion,
+        fechaVencimiento,
+      })
+      .pipe(map(aDocumentoTecnico));
+  }
+
+  /**
+   * POST /api/tecnicos/me/documentos/{id}/archivo (multipart, parte `archivo`): adjunta o reemplaza el
+   * archivo de un documento propio. El Content-Type lo fija el navegador (con su boundary): no se pone a mano.
+   */
+  subirArchivoDocumento(documentoId: string, archivo: File): Observable<DocumentoTecnicoResponse> {
+    if (this.apiConfig.useMocks()) {
+      return of<DocumentoTecnicoResponse>({
+        id: documentoId, tipo: 'OTRO', nombre: archivo.name, estadoValidacion: 'PENDIENTE', tieneArchivo: true,
+      }).pipe(delay(300));
+    }
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo);
+    return this.http
+      .post<DocumentoTecnicoApiResponse>(this.apiConfig.url(`/tecnicos/me/documentos/${documentoId}/archivo`), cuerpo)
+      .pipe(map(aDocumentoTecnico));
   }
 
   /**
