@@ -29,6 +29,12 @@ public class DocumentoTecnicoRepositoryAdapter implements DocumentoTecnicoReposi
 
 
 
+    @Transactional(readOnly = true)
+    @Override
+    public java.util.Optional<DocumentoTecnico> buscarPorId(Long id) {
+        return repository.findById(id).map(DocumentoTecnicoJpaEntity::toDomain);
+    }
+
     @Override
     @Transactional
     public DocumentoTecnico save(DocumentoTecnico documento) {

@@ -2,6 +2,7 @@ package com.sena.cold_day.core.modules.tecnicos.infrastructure.persistence;
 
 import com.sena.cold_day.core.modules.tecnicos.domain.entities.DocumentoTecnico;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
+import com.sena.cold_day.core.shared.domain.ArchivoAdjunto;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,6 +42,15 @@ public class DocumentoTecnicoJpaEntity {
     @Column(name = "fecha_vencimiento")
     private java.time.LocalDate fechaVencimiento;
 
+    @Column(name = "archivo_clave", length = 300)
+    private String archivoClave;
+
+    @Column(name = "archivo_tipo", length = 50)
+    private String archivoTipo;
+
+    @Column(name = "archivo_cargado_en")
+    private java.time.Instant archivoCargadoEn;
+
     public static DocumentoTecnicoJpaEntity fromDomain(DocumentoTecnico documento) {
         DocumentoTecnicoJpaEntity target = new DocumentoTecnicoJpaEntity();
         target.id = documento.getId();
@@ -48,10 +58,17 @@ public class DocumentoTecnicoJpaEntity {
         target.tipo = documento.getTipo();
         target.fechaExpedicion = documento.getFechaExpedicion();
         target.fechaVencimiento = documento.getFechaVencimiento();
+        if (documento.getArchivo() != null) {
+            target.archivoClave = documento.getArchivo().clave();
+            target.archivoTipo = documento.getArchivo().tipoContenido();
+            target.archivoCargadoEn = documento.getArchivo().cargadoEn();
+        }
         return target;
     }
 
     public DocumentoTecnico toDomain() {
-        return new DocumentoTecnico(id, TecnicoId.desde(tecnicoId), tipo, fechaExpedicion, fechaVencimiento);
+        ArchivoAdjunto archivo = archivoClave == null ? null
+                : new ArchivoAdjunto(archivoClave, archivoTipo, archivoCargadoEn);
+        return new DocumentoTecnico(id, TecnicoId.desde(tecnicoId), tipo, fechaExpedicion, fechaVencimiento, archivo);
     }
 }

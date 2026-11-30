@@ -28,6 +28,12 @@ public class DocumentoProveedorRepositoryAdapter implements DocumentoProveedorRe
 
     @Override
     @Transactional(readOnly = true)
+    public java.util.Optional<DocumentoProveedor> buscarPorId(Long id) {
+        return repository.findById(id).map(DocumentoProveedorJpaEntity::toDomain);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<DocumentoProveedor> buscarPorProveedor(ProveedorId proveedorId) {
         return repository.findByProveedorIdOrderByIdAsc(proveedorId.valor()).stream()
                 .map(DocumentoProveedorJpaEntity::toDomain)

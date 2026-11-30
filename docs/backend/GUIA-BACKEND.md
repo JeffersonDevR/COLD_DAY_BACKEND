@@ -35,6 +35,14 @@ Módulos: `ot`, `proveedores`, `usuarios`, `tecnicos`, `administracion`, `maps`,
 - No loguear tokens, contraseñas ni correos completos a INFO. `logToken` debe estar en `false` en prod.
 - El seeder `DevDataSeeder` es **solo dev** (`app.seed.enabled`). Contraseña demo en `app.seed.demo-password`; en prod debe estar apagado.
 
+### Archivos en el bucket
+
+- Puerto `AlmacenArchivos` (`shared/domain`) con adaptador S3 (`shared/infrastructure/storage`). Variables `STORAGE_ENDPOINT/REGION/BUCKET/ACCESS_KEY/SECRET_KEY`, solo por entorno (ver `backend/.env.example`). Sin ellas la app arranca y las rutas de archivo responden 503.
+- Subida multipart (`archivo`), validada por `ValidadorArchivo` (JPG/PNG/PDF por contenido, máx. 10 MB). La clave la genera el servidor (`GestorArchivos`) y **nunca** sale en una respuesta: las listas solo exponen `tieneArchivo`.
+- Lectura: `GestorArchivos.enlace` devuelve `{url, venceEn}` con vigencia de 5 minutos; no se guarda ni se loguea.
+- Reemplazar guarda un objeto nuevo; el anterior no se borra (pendiente definir política de retención). Comprueba el estado **antes** de guardar para no dejar huérfanos.
+- Pruebas: `AlmacenArchivosEnMemoria` (`src/test/.../support`) sustituye al bucket; nunca toca la red.
+
 ## 3. Errores y contrato de API
 
 - **BE-E1** *(automática)* Prohibido devolver `getMessage()` de excepciones de infraestructura al cliente. Solo excepciones de dominio con mensaje pensado para el usuario. El detalle técnico se loguea.
@@ -47,7 +55,7 @@ Módulos: `ot`, `proveedores`, `usuarios`, `tecnicos`, `administracion`, `maps`,
 - **BE-P1** *(automática)* Prohibido listar tablas completas desde un caso de uso (`findAll()`, `listarTodas()`, `findByActivoTrue()` sin límite). Toda lista de admin/métricas pagina o limita. Hoy hay 13 usos: es la deuda de mayor impacto (TB-01).
 - `@Transactional` en el caso de uso; `readOnly = true` en consultas.
 - Escrituras concurrentes (p. ej. "el primer técnico que acepta toma la OT"): **UPDATE condicional que devuelve filas afectadas**; 0 filas ⇒ excepción de dominio. No uses leer-modificar-guardar sin bloqueo.
-- **Flyway:** `V{n}__descripcion.sql`, **append-only** (el CI lo comprueba), `IF NOT EXISTS`/`DO $$` para idempotencia. Última: V23; la siguiente V24. `ddl-auto=validate` siempre. **BE-D1** *(automática)*.
+- **Flyway:** `V{n}__descripcion.sql`, **append-only** (el CI lo comprueba), `IF NOT EXISTS`/`DO $$` para idempotencia. Última: V25; la siguiente V26. `ddl-auto=validate` siempre. **BE-D1** *(automática)*.
 - Índices para toda consulta nueva por columna no PK (GiST para geografía). Sin N+1: usa carga en lote (`NombresOtResolver`).
 - **BE-J1** *(automática)* Cada `@Scheduled` debe ser seguro con 2 instancias (`@SchedulerLock` con ShedLock) o estar documentado "1 instancia" en `render.yaml`. Hoy hay 7 sin bloqueo (TB-03).
 

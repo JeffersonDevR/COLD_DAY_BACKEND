@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 import com.sena.cold_day.core.modules.administracion.domain.aggregates.Liquidacion;
+import com.sena.cold_day.core.shared.domain.ArchivoAdjunto;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.EstadoLiquidacion;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.LiquidacionId;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.MedioPago;
@@ -18,6 +19,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -75,6 +77,20 @@ public class LiquidacionJpaEntity {
     @Column(name = "verificada_en")
     private Instant verificadaEn;
 
+    @Column(name = "archivo_clave", length = 300)
+    private String archivoClave;
+
+    @Column(name = "archivo_tipo", length = 50)
+    private String archivoTipo;
+
+    @Column(name = "archivo_cargado_en")
+    private Instant archivoCargadoEn;
+
+    /** Bloqueo optimista: una escritura con datos viejos falla (409) en lugar de pisar a otra. */
+    @Version
+    @Column(name = "version")
+    private Long version;
+
     public static LiquidacionJpaEntity fromDomain(Liquidacion source) {
         LiquidacionJpaEntity target = new LiquidacionJpaEntity();
         target.id = source.getId() == null ? null : source.getId().valor();
@@ -95,6 +111,10 @@ public class LiquidacionJpaEntity {
         this.motivoRechazo = source.getMotivoRechazo();
         this.creadaEn = source.getCreadaEn();
         this.verificadaEn = source.getVerificadaEn();
+        ArchivoAdjunto archivo = source.getArchivo();
+        this.archivoClave = archivo == null ? null : archivo.clave();
+        this.archivoTipo = archivo == null ? null : archivo.tipoContenido();
+        this.archivoCargadoEn = archivo == null ? null : archivo.cargadoEn();
     }
 
     public Liquidacion toDomain() {
@@ -102,6 +122,7 @@ public class LiquidacionJpaEntity {
                 otId == null ? null : OtId.desde(otId),
                 tecnicoId == null ? null : TecnicoId.desde(tecnicoId),
                 montoCobrado, medioPago, porcentajeComision, valorComision, estado,
-                comprobanteUrl, motivoRechazo, creadaEn, verificadaEn);
+                comprobanteUrl, motivoRechazo, creadaEn, verificadaEn,
+                archivoClave == null ? null : new ArchivoAdjunto(archivoClave, archivoTipo, archivoCargadoEn));
     }
 }

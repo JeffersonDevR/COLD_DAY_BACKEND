@@ -8,6 +8,7 @@ import com.sena.cold_day.core.modules.administracion.domain.valueobjects.EstadoL
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.LiquidacionId;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.MedioPago;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
+import com.sena.cold_day.core.shared.domain.ArchivoAdjunto;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
 
 /**
@@ -31,6 +32,7 @@ public class Liquidacion {
     private String motivoRechazo;
     private Instant creadaEn;
     private Instant verificadaEn;
+    private ArchivoAdjunto archivo;
 
     private Liquidacion() {
     }
@@ -79,6 +81,15 @@ public class Liquidacion {
             BigDecimal montoCobrado, MedioPago medioPago, BigDecimal porcentajeComision,
             BigDecimal valorComision, EstadoLiquidacion estado, String comprobanteUrl,
             String motivoRechazo, Instant creadaEn, Instant verificadaEn) {
+        return reconstituir(id, otId, tecnicoId, montoCobrado, medioPago, porcentajeComision, valorComision,
+                estado, comprobanteUrl, motivoRechazo, creadaEn, verificadaEn, null);
+    }
+
+    @SuppressWarnings("java:S107") // Rehidratacion de persistencia: requiere el estado completo del agregado.
+    public static Liquidacion reconstituir(LiquidacionId id, OtId otId, TecnicoId tecnicoId,
+            BigDecimal montoCobrado, MedioPago medioPago, BigDecimal porcentajeComision,
+            BigDecimal valorComision, EstadoLiquidacion estado, String comprobanteUrl,
+            String motivoRechazo, Instant creadaEn, Instant verificadaEn, ArchivoAdjunto archivo) {
         Liquidacion liquidacion = new Liquidacion();
         liquidacion.id = id;
         liquidacion.otId = otId;
@@ -92,7 +103,39 @@ public class Liquidacion {
         liquidacion.motivoRechazo = motivoRechazo;
         liquidacion.creadaEn = creadaEn;
         liquidacion.verificadaEn = verificadaEn;
+        liquidacion.archivo = archivo;
         return liquidacion;
+    }
+
+    /** El archivo del comprobante solo se adjunta/reemplaza en PENDIENTE_CONSIGNACION o RECHAZADA. */
+    public boolean admiteArchivo() {
+        return estado == EstadoLiquidacion.PENDIENTE_CONSIGNACION || estado == EstadoLiquidacion.RECHAZADA;
+    }
+
+    /** Adjunta o reemplaza el archivo del comprobante: solo si {@link #admiteArchivo()}. */
+    public void adjuntarArchivo(ArchivoAdjunto nuevo) {
+        if (nuevo == null) {
+            throw new IllegalArgumentException("El archivo es requerido");
+        }
+        exigirAdmiteArchivo();
+        this.archivo = nuevo;
+    }
+
+    /** Llamar antes de guardar el archivo en el bucket para no dejar objetos huerfanos. */
+    public void exigirAdmiteArchivo() {
+        if (!admiteArchivo()) {
+            throw new IllegalStateException(
+                    "Solo se puede adjuntar el archivo en PENDIENTE_CONSIGNACION o RECHAZADA, estado actual: "
+                            + estado);
+        }
+    }
+
+    public boolean tieneArchivo() {
+        return archivo != null;
+    }
+
+    public ArchivoAdjunto getArchivo() {
+        return archivo;
     }
 
     /**

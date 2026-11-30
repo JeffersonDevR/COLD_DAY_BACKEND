@@ -19,6 +19,13 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+
+import com.sena.cold_day.core.shared.domain.AlmacenFallidoException;
+import com.sena.cold_day.core.shared.domain.ArchivoInvalidoException;
+import com.sena.cold_day.core.shared.domain.ArchivoNoEncontradoException;
+import com.sena.cold_day.core.shared.domain.ArchivoNoReemplazableException;
+import com.sena.cold_day.core.shared.domain.AlmacenNoConfiguradoException;
 
 import jakarta.persistence.OptimisticLockException;
 
@@ -54,6 +61,41 @@ public class GlobalControllerAdvice {
             "La operacion excedio el tiempo de espera. Reintente la operacion.";
 
     private static final String RETRY_AFTER_SEGUNDOS = "5";
+
+    /** Archivo vacio, de otro formato o demasiado grande: 400 con el mensaje pensado para el usuario. */
+    @ExceptionHandler(ArchivoInvalidoException.class)
+    ResponseEntity<ApiError> handleArchivoInvalido(ArchivoInvalidoException exception) {
+        return errorUsuario(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+    }
+
+    @ExceptionHandler(ArchivoNoEncontradoException.class)
+    ResponseEntity<ApiError> handleArchivoNoEncontrado(ArchivoNoEncontradoException exception) {
+        return errorUsuario(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+    }
+
+    @ExceptionHandler(ArchivoNoReemplazableException.class)
+    ResponseEntity<ApiError> handleArchivoNoReemplazable(ArchivoNoReemplazableException exception) {
+        return errorUsuario(HttpStatus.CONFLICT, exception.getMessage(), exception);
+    }
+
+    /** Spring corta antes de que el validador vea el archivo: mismo 400 y mismo mensaje. */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    ResponseEntity<ApiError> handleArchivoDemasiadoGrande(MaxUploadSizeExceededException exception) {
+        return errorUsuario(HttpStatus.BAD_REQUEST, "El archivo supera 10 MB", exception);
+    }
+
+    /** Bucket sin variables de entorno: 503 y el resto de la app sigue funcionando. */
+    @ExceptionHandler(AlmacenNoConfiguradoException.class)
+    ResponseEntity<ApiError> handleAlmacenNoConfigurado(AlmacenNoConfiguradoException exception) {
+        return error(HttpStatus.SERVICE_UNAVAILABLE,
+                "Los archivos no estan disponibles por ahora. Intenta mas tarde.", exception);
+    }
+
+    /** El bucket fallo: 502 con mensaje generico, el detalle del SDK solo va al log. */
+    @ExceptionHandler(AlmacenFallidoException.class)
+    ResponseEntity<ApiError> handleAlmacenFallido(AlmacenFallidoException exception) {
+        return error(HttpStatus.BAD_GATEWAY, "No pudimos acceder a los archivos. Intenta de nuevo.", exception);
+    }
 
     /**
      * Bloqueo optimista perdido: dos transacciones leyeron la misma fila con
@@ -120,6 +162,12 @@ public class GlobalControllerAdvice {
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
                 .header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SEGUNDOS)
                 .body(cuerpo(HttpStatus.SERVICE_UNAVAILABLE, MENSAJE_CAPACIDAD));
+    }
+
+    /** Rechazo del usuario (no es un fallo del servidor): WARN de una linea, sin traza ni nivel ERROR. */
+    private ResponseEntity<ApiError> errorUsuario(HttpStatus status, String message, Exception exception) {
+        log.warn("Solicitud rechazada con HTTP {}: {}", status.value(), message);
+        return ResponseEntity.status(status).body(cuerpo(status, message));
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, String message, Exception exception) {
