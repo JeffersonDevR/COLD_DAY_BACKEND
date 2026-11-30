@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.sena.cold_day.core.modules.tecnicos.application.usecases.AdjuntarArchivoDocumentoTecnicoUseCase;
 import com.sena.cold_day.core.modules.tecnicos.application.usecases.ObtenerArchivoDocumentoTecnicoUseCase;
+import com.sena.cold_day.core.modules.tecnicos.application.usecases.ObtenerMiArchivoDocumentoTecnicoUseCase;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
 import com.sena.cold_day.core.modules.tecnicos.infrastructure.api.responses.DocumentoTecnicoApiResponse;
 import com.sena.cold_day.core.shared.domain.EnlaceArchivo;
@@ -26,12 +27,15 @@ public class TecnicoArchivoController {
 
     private final AdjuntarArchivoDocumentoTecnicoUseCase adjuntar;
     private final ObtenerArchivoDocumentoTecnicoUseCase obtener;
+    private final ObtenerMiArchivoDocumentoTecnicoUseCase obtenerMio;
     private final ValidadorArchivo validador;
 
     public TecnicoArchivoController(AdjuntarArchivoDocumentoTecnicoUseCase adjuntar,
-            ObtenerArchivoDocumentoTecnicoUseCase obtener, ValidadorArchivo validador) {
+            ObtenerArchivoDocumentoTecnicoUseCase obtener, ObtenerMiArchivoDocumentoTecnicoUseCase obtenerMio,
+            ValidadorArchivo validador) {
         this.adjuntar = adjuntar;
         this.obtener = obtener;
+        this.obtenerMio = obtenerMio;
         this.validador = validador;
     }
 
@@ -41,6 +45,13 @@ public class TecnicoArchivoController {
             @PathVariable Long docId, @RequestPart("archivo") MultipartFile archivo) {
         return DocumentoTecnicoApiResponse.from(
                 adjuntar.adjuntar(principal.usuarioId(), docId, validador.validar(archivo)));
+    }
+
+    /** El tecnico abre el archivo de su propio documento. Se declara antes que la ruta por id: «me» gana. */
+    @GetMapping("/me/documentos/{docId}/archivo")
+    @PreAuthorize("hasRole('TECNICO')")
+    public EnlaceArchivo verMio(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable Long docId) {
+        return obtenerMio.obtener(principal.usuarioId(), docId);
     }
 
     @GetMapping("/{id}/documentos/{docId}/archivo")

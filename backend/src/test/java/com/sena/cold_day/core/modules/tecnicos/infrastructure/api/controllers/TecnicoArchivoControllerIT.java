@@ -223,4 +223,67 @@ class TecnicoArchivoControllerIT {
                 .andReturn().getResponse().getContentAsString();
         assertThat(cuerpoLectura).doesNotContain("detalle-sdk");
     }
+
+    @Test
+    void elTecnicoAbreSuPropioArchivoConUnEnlaceDeCincoMinutos() throws Exception {
+        String[] t = tecnicoConDocumento("111", "a@example.com");
+        subir(t, tecnico(t));
+        String ruta = "/api/tecnicos/me/documentos/" + t[2] + "/archivo";
+
+        String json = mockMvc.perform(get(ruta).header("Authorization", "Bearer " + tecnico(t)))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+
+        JsonNode enlace = objectMapper.readTree(json);
+        assertThat(enlace.get("url").asText()).contains("X-Amz-Expires=300");
+        assertThat(enlace.get("venceEn").asText()).isNotBlank();
+    }
+
+    @Test
+    void abrirElPropioArchivoRequiereSesionYRolTecnico() throws Exception {
+        String[] t = tecnicoConDocumento("111", "a@example.com");
+        subir(t, tecnico(t));
+        String ruta = "/api/tecnicos/me/documentos/" + t[2] + "/archivo";
+
+        mockMvc.perform(get(ruta)).andExpect(status().isUnauthorized());
+        for (String token : new String[] { rrhh(), admin(),
+                tokenIssuer.emitir(new UsuarioId(997L), Rol.CLIENTE, 0).valor() }) {
+            mockMvc.perform(get(ruta).header("Authorization", "Bearer " + token)).andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void sinArchivoODeOtroTecnicoONoExistenteResponde404() throws Exception {
+        String[] a = tecnicoConDocumento("111", "a@example.com");
+        String[] b = tecnicoConDocumento("222", "b@example.com");
+        subir(a, tecnico(a));
+
+        // El documento de A sin archivo propio de B: 404, sin revelar que existe.
+        mockMvc.perform(get("/api/tecnicos/me/documentos/" + a[2] + "/archivo")
+                .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
+        // Un documento propio pero sin archivo.
+        mockMvc.perform(get("/api/tecnicos/me/documentos/" + b[2] + "/archivo")
+                .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/tecnicos/me/documentos/987654/archivo")
+                .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void abrirElPropioArchivoSinPerfilActivoResponde404() throws Exception {
+        String sinPerfil = tokenIssuer.emitir(new UsuarioId(424242L), Rol.TECNICO, 0).valor();
+        mockMvc.perform(get("/api/tecnicos/me/documentos/1/archivo").header("Authorization", "Bearer " + sinPerfil))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void siElBucketFallaAbrirElPropioArchivoResponde502SinDetalleDelSdk() throws Exception {
+        String[] t = tecnicoConDocumento("111", "a@example.com");
+        subir(t, tecnico(t));
+        almacen.fallando(true);
+
+        String cuerpo = mockMvc.perform(get("/api/tecnicos/me/documentos/" + t[2] + "/archivo")
+                .header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isBadGateway())
+                .andReturn().getResponse().getContentAsString();
+
+        assertThat(cuerpo).doesNotContain("detalle-sdk");
+    }
 }

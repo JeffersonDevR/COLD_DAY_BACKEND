@@ -622,4 +622,17 @@ describe('TecnicosApi', () => {
     const archivo = new File(['x'], 'cedula.pdf', { type: 'application/pdf' });
     expect(await firstValueFrom(api.subirArchivoDocumento('9', archivo))).toMatchObject({ id: '9', tieneArchivo: true });
   });
+
+  it('getMiArchivoDocumento pide el enlace temporal del archivo de un documento propio', async () => {
+    const promise = firstValueFrom(api.getMiArchivoDocumento('9'));
+    const req = http.expectOne('/api/tecnicos/me/documentos/9/archivo');
+    expect(req.request.method).toBe('GET');
+    req.flush({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect((await promise).url).toContain('X-Amz-Expires=300');
+  });
+
+  it('getMiArchivoDocumento falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getMiArchivoDocumento('9'))).rejects.toThrow();
+  });
 });

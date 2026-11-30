@@ -118,6 +118,18 @@ export class ProveedoresApi {
   }
 
   /**
+   * GET /api/proveedores/me/documentos/{docId}/archivo → enlace temporal (5 min) al archivo de un
+   * documento **propio**. 404 si es de otro, no existe o no tiene archivo; el enlace no se guarda.
+   */
+  getMiArchivoDocumento(documentoId: number | string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/proveedores/me/documentos/${documentoId}/archivo`));
+  }
+
+  /**
    * POST /api/proveedores/me/documentos/{id}/archivo (multipart, parte `archivo`): adjunta o reemplaza
    * el archivo de un documento propio. El Content-Type lo fija el navegador (con su boundary).
    */

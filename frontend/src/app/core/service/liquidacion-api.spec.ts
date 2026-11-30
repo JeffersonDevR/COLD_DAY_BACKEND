@@ -134,4 +134,17 @@ describe('LiquidacionApi', () => {
     const archivo = new File(['x'], 'consignacion.jpg', { type: 'image/jpeg' });
     expect(await firstValueFrom(api.subirArchivoComprobante(id, archivo))).toMatchObject({ id, tieneArchivo: true });
   });
+
+  it('getMiArchivoComprobante pide el enlace temporal del comprobante de una liquidación propia', async () => {
+    const promise = firstValueFrom(api.getMiArchivoComprobante('l1'));
+    const req = http.expectOne('/api/liquidaciones/l1/comprobante/archivo');
+    expect(req.request.method).toBe('GET');
+    req.flush({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect((await promise).url).toContain('X-Amz-Expires=300');
+  });
+
+  it('getMiArchivoComprobante falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getMiArchivoComprobante('l1'))).rejects.toThrow();
+  });
 });

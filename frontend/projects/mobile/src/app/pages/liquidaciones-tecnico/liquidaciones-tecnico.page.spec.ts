@@ -42,6 +42,9 @@ function setup({
       (): Observable<DocumentoTecnico> =>
         of({ id: 'DOC-9', tipo: 'CEDULA', nombre: 'CEDULA', estadoValidacion: 'PENDIENTE', tieneArchivo: false }),
     ),
+    getMiArchivoDocumento: vi.fn(
+      (_id: string) => of({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' }),
+    ),
     subirArchivoDocumento: vi.fn(
       (_id: string, _archivo: File): Observable<DocumentoTecnico> =>
         of({ id: 'DOC-9', tipo: 'CEDULA', nombre: 'CEDULA', estadoValidacion: 'PENDIENTE', tieneArchivo: true }),
@@ -53,6 +56,9 @@ function setup({
       falla ? throwError(() => new Error('sin red')) : of(lista),
     ),
     subirComprobante: vi.fn(() => of(undefined)),
+    getMiArchivoComprobante: vi.fn(
+      (_id: string) => of({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' }),
+    ),
     subirArchivoComprobante: vi.fn(
       (_id: string, _archivo: File): Observable<LiquidacionResponse> => of(liquidacion({ tieneArchivo: true })),
     ),
@@ -658,5 +664,75 @@ describe('consignación con archivo (comprobante + referencia)', () => {
     expect(c.puedeEnviar(liquidacion())).toBe(true);
     c.quitarComprobante('L-1');
     expect(c.puedeEnviar(liquidacion())).toBe(false);
+  });
+});
+
+describe('abrir los propios archivos (documentos y comprobante)', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const ventanaFalsa = () => ({ location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() });
+  const docConArchivo = { id: 'D1', tipo: 'CEDULA', nombre: 'c', estadoValidacion: 'PENDIENTE', tieneArchivo: true } as DocumentoTecnico;
+  const docSinArchivo = { id: 'D2', tipo: 'RUT', nombre: 'r', estadoValidacion: 'PENDIENTE', tieneArchivo: false } as DocumentoTecnico;
+
+  it('«Ver archivo» abre el documento propio en otra pestaña y solo aparece en los que tienen archivo', () => {
+    const ventana = ventanaFalsa();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const { fixture, tecnicosApi } = setup({ documentos: [docConArchivo, docSinArchivo] });
+
+    const botones = fixture.nativeElement.querySelectorAll('[data-ver-archivo]') as NodeListOf<HTMLElement>;
+    expect(botones).toHaveLength(1);
+    botones[0].click();
+
+    expect(tecnicosApi.getMiArchivoDocumento).toHaveBeenCalledWith('D1');
+    expect(ventana.location.href).toBe('https://bucket.test/a.pdf?X-Amz-Expires=300');
+    abrir.mockRestore();
+  });
+
+  it('si el enlace del documento no llega, cierra la pestaña y avisa', () => {
+    const ventana = ventanaFalsa();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const { fixture, tecnicosApi, toast } = setup({ documentos: [docConArchivo] });
+    tecnicosApi.getMiArchivoDocumento.mockReturnValue(throwError(() => new ApiHttpError('no existe', 404)));
+
+    (fixture.nativeElement.querySelector('[data-ver-archivo]') as HTMLElement).click();
+
+    expect(ventana.close).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+    abrir.mockRestore();
+  });
+
+  it('«Ver comprobante» aparece en toda liquidación con archivo (también en verificación o aprobada) y lo abre', () => {
+    const ventana = ventanaFalsa();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const { fixture, liquidacionApi } = setup({
+      lista: [
+        liquidacion({ id: 'a', estado: 'EN_VERIFICACION', tieneArchivo: true }),
+        liquidacion({ id: 'b', estado: 'APROBADA', tieneArchivo: true }),
+        liquidacion({ id: 'c', estado: 'PENDIENTE_CONSIGNACION', tieneArchivo: false }),
+      ],
+    });
+    const nodo = (id: string) => fixture.nativeElement.querySelector(`[data-testid="ver-comprobante-${id}"]`) as HTMLElement | null;
+
+    expect(nodo('a')).not.toBeNull();
+    expect(nodo('b')).not.toBeNull();
+    expect(nodo('c')).toBeNull();
+    nodo('a')!.click();
+
+    expect(liquidacionApi.getMiArchivoComprobante).toHaveBeenCalledWith('a');
+    expect(ventana.location.href).toBe('https://bucket.test/c.jpg?X-Amz-Expires=300');
+    abrir.mockRestore();
+  });
+
+  it('si el enlace del comprobante no llega, avisa y cierra la pestaña', () => {
+    const ventana = ventanaFalsa();
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    const { fixture, liquidacionApi, toast } = setup({ lista: [liquidacion({ id: 'a', estado: 'EN_VERIFICACION', tieneArchivo: true })] });
+    liquidacionApi.getMiArchivoComprobante.mockReturnValue(throwError(() => new ApiHttpError('no existe', 404)));
+
+    (fixture.nativeElement.querySelector('[data-testid="ver-comprobante-a"]') as HTMLElement).click();
+
+    expect(ventana.close).toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+    abrir.mockRestore();
   });
 });

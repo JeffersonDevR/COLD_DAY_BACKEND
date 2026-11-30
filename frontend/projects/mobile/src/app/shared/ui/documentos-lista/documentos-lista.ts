@@ -4,6 +4,7 @@ import {
   etiquetaVigencia,
   vigenciaDocumento,
 } from '@core/service/documentos-vigencia';
+import { IonButton } from '@ionic/angular';
 import { SelectorArchivoComponent } from '../selector-archivo/selector-archivo';
 
 /** Un documento listo para pintar: lo arman la pantalla del técnico y la del proveedor. */
@@ -49,7 +50,7 @@ function fechaLegible(iso: string): string {
 @Component({
   selector: 'cd-documentos-lista',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SelectorArchivoComponent],
+  imports: [IonButton, SelectorArchivoComponent],
   template: `
     @for (doc of filas(); track doc.id) {
       <article class="cd-card cd-liq" [attr.data-testid]="'documento-' + doc.id">
@@ -87,6 +88,18 @@ function fechaLegible(iso: string): string {
         @if (doc.observaciones) {
           <p class="cd-liq__meta">{{ doc.observaciones }}</p>
         }
+        @if (puedeVer() && doc.tieneArchivo) {
+          <ion-button
+            fill="outline"
+            size="small"
+            data-ver-archivo
+            [disabled]="viendo().has(doc.id)"
+            [attr.aria-label]="'Ver archivo de ' + doc.titulo"
+            (click)="ver.emit(doc.id)"
+          >
+            Ver archivo
+          </ion-button>
+        }
         @if (puedeAdjuntar() && (!doc.tieneArchivo || puedeReemplazar())) {
           <cd-selector-archivo
             [etiqueta]="adjuntando() === doc.id ? 'Subiendo…' : (doc.tieneArchivo ? 'Reemplazar archivo' : 'Adjuntar archivo')"
@@ -108,7 +121,13 @@ export class DocumentosListaComponent {
   /** Id del documento que se está subiendo: bloquea los selectores y dice «Subiendo…». */
   readonly adjuntando = input<string | null>(null);
 
+  /** Muestra «Ver archivo» en los documentos que tienen archivo (abre un enlace temporal). */
+  readonly puedeVer = input(false);
+  /** Ids de los documentos cuyo enlace está en camino: bloquean su botón (evita el doble toque). */
+  readonly viendo = input<ReadonlySet<string>>(new Set<string>());
+
   readonly adjuntar = output<{ id: string; archivo: File }>();
+  readonly ver = output<string>();
 
   protected readonly filas = computed<FilaDocumento[]>(() =>
     this.documentos().map((doc) => ({ ...doc, vigencia: vigenciaDocumento(doc.vencimiento) })),

@@ -194,4 +194,52 @@ class ComprobanteArchivoControllerIT {
         mockMvc.perform(get(verRuta(l)).header("Authorization", "Bearer " + token(999L, Rol.ADMINISTRADOR)))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void elTecnicoAsignadoAbreSuPropioComprobanteConUnEnlaceDeCincoMinutos() throws Exception {
+        UUID tecnico = tecnico();
+        Liquidacion l = liquidacion(tecnico);
+        String t = "Bearer " + tokenTecnico(tecnico);
+        mockMvc.perform(multipart(subirRuta(l)).file(jpg()).header("Authorization", t)).andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(l)).header("Authorization", t)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.url").value(containsString("X-Amz-Expires=300")))
+                .andExpect(jsonPath("$.venceEn").isNotEmpty());
+    }
+
+    @Test
+    void abrirElPropioComprobanteRequiereSesionYRolTecnico() throws Exception {
+        UUID tecnico = tecnico();
+        Liquidacion l = liquidacion(tecnico);
+        mockMvc.perform(multipart(subirRuta(l)).file(jpg()).header("Authorization", "Bearer " + tokenTecnico(tecnico)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(l))).andExpect(status().isUnauthorized());
+        for (Rol r : new Rol[] { Rol.CLIENTE, Rol.CONTABLE, Rol.RECURSOS_HUMANOS, Rol.PROVEEDOR }) {
+            mockMvc.perform(get(subirRuta(l)).header("Authorization", "Bearer " + token(501L, r)))
+                    .andExpect(status().isForbidden());
+        }
+    }
+
+    @Test
+    void otroTecnicoNoPuedeAbrirElComprobanteAjeno() throws Exception {
+        UUID duenio = tecnico();
+        Liquidacion l = liquidacion(duenio);
+        mockMvc.perform(multipart(subirRuta(l)).file(jpg()).header("Authorization", "Bearer " + tokenTecnico(duenio)))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(subirRuta(l)).header("Authorization", "Bearer " + tokenTecnico(tecnico())))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void sinArchivoOLiquidacionInexistenteResponde404() throws Exception {
+        UUID tecnico = tecnico();
+        Liquidacion sinArchivo = liquidacion(tecnico);
+        String t = "Bearer " + tokenTecnico(tecnico);
+
+        mockMvc.perform(get(subirRuta(sinArchivo)).header("Authorization", t)).andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/liquidaciones/" + UUID.randomUUID() + "/comprobante/archivo").header("Authorization", t))
+                .andExpect(status().isNotFound());
+    }
 }

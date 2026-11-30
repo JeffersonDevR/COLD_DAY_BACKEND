@@ -23,6 +23,7 @@ import {
   estadoValidacionLabel,
   medioPagoLabel,
 } from '@core/ui/labels';
+import { crearAbridorArchivos } from '@core/ui/abrir-archivo';
 import { MobileToastService } from '../../core/toast.service';
 import { DocumentoFormComponent, DeclaracionDocumento, OpcionTipoDocumento } from '../../shared/ui/documento-form/documento-form';
 import { DocumentoVista, DocumentosListaComponent } from '../../shared/ui/documentos-lista/documentos-lista';
@@ -97,6 +98,10 @@ export class LiquidacionesTecnicoPage implements OnInit {
   ).map((valor) => ({ valor, etiqueta: documentoLabel(valor) }));
 
   private readonly tecnicoId = signal<string | null>(null);
+  /** Abren el archivo propio con un enlace temporal (se pide al tocar, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => void this.toast.error('No se pudo abrir el archivo', mensaje));
+  readonly comprobantesAbiertos = crearAbridorArchivos((mensaje) => void this.toast.error('No se pudo abrir el archivo', mensaje));
+
   /** Estado de validación de la cuenta: con la cuenta aprobada ya no se reemplazan archivos. */
   readonly estadoCuenta = signal<string | undefined>(undefined);
   /** Id del documento al que se está subiendo un archivo (bloquea dobles toques). */
@@ -256,6 +261,14 @@ export class LiquidacionesTecnicoPage implements OnInit {
     this.guardandoDocumento.set(false);
     this.mostrarFormulario.set(false);
     this.cargarDocumentos();
+  }
+
+  verArchivo(id: string): void {
+    this.archivos.abrir(id, () => this.tecnicosApi.getMiArchivoDocumento(id));
+  }
+
+  verComprobante(liq: LiquidacionResponse): void {
+    this.comprobantesAbiertos.abrir(liq.id, () => this.liquidacionApi.getMiArchivoComprobante(liq.id));
   }
 
   /** Adjunta (o reemplaza) el archivo de un documento que ya está en la lista. */
