@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Observable, of } from 'rxjs';
 import {
   IonButton,
   IonCard,
@@ -26,6 +27,7 @@ import { MobileToastService } from '../../core/toast.service';
 import { DocumentoFormComponent, DeclaracionDocumento, OpcionTipoDocumento } from '../../shared/ui/documento-form/documento-form';
 import { DocumentoVista, DocumentosListaComponent } from '../../shared/ui/documentos-lista/documentos-lista';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state';
+import { SelectorArchivoComponent } from '../../shared/ui/selector-archivo/selector-archivo';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { PageComponent } from '../../shared/ui/page/page';
@@ -36,9 +38,8 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
  *
  * Lee `GET /api/tecnicos/me/liquidaciones` (el backend resuelve el técnico del
  * JWT, así que no se envía ningún id). Es de solo lectura a propósito: el
- * número de referencia de la consignación se envía desde aquí; la foto llegará con
- * carga; la app sirve para que el técnico sepa cuánto debe y en qué estado está
- * cada servicio.
+ * número de referencia de la consignación se envía desde aquí junto con su comprobante;
+ * la app sirve para que el técnico sepa cuánto debe y en qué estado está cada servicio.
  *
  * Los documentos de validación viven acá junto a la plata (petición del dueño
  * 2026-11-23): el perfil queda para identidad y especialidades. Los documentos
@@ -46,8 +47,10 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
  * plegable; lo urgente de cada bloque (deuda por consignar, documentos vencidos)
  * se avisa arriba, fuera del plegable.
  *
- * El técnico declara sus documentos desde la app (tipo y fechas, como en la web):
- * el backend no recibe el archivo.
+ * El técnico declara sus documentos desde la app (tipo, fechas y, si quiere, el archivo
+ * JPG, PNG o PDF) y puede adjuntarlo o reemplazarlo después. La consignación se envía con
+ * el comprobante (foto o PDF) **y** la referencia: primero se sube el archivo y solo si sale
+ * bien se envía la referencia.
  *
  * El endpoint ya devuelve `otCodigo`, así que la lista se lee sin mostrar UUID.
  */
@@ -64,6 +67,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
     PageComponent,
     DocumentoFormComponent,
     DocumentosListaComponent,
+    SelectorArchivoComponent,
     IonRefresher,
     IonRefresherContent,
     IonToolbar,
@@ -93,6 +97,12 @@ export class LiquidacionesTecnicoPage implements OnInit {
   ).map((valor) => ({ valor, etiqueta: documentoLabel(valor) }));
 
   private readonly tecnicoId = signal<string | null>(null);
+  /** Estado de validación de la cuenta: con la cuenta aprobada ya no se reemplazan archivos. */
+  readonly estadoCuenta = signal<string | undefined>(undefined);
+  /** Id del documento al que se está subiendo un archivo (bloquea dobles toques). */
+  readonly adjuntandoDocumento = signal<string | null>(null);
+  /** Comprobante elegido por liquidación, todavía sin subir. */
+  private readonly comprobantes = signal<Record<string, File>>({});
   readonly mostrarFormulario = signal(false);
   readonly guardandoDocumento = signal(false);
   readonly liquidacionesAbiertas = signal(false);
@@ -116,6 +126,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
       estadoTexto: estadoValidacionLabel(documento.estadoValidacion),
       estadoTono: this.tonoDocumento(documento) as DocumentoVista['estadoTono'],
       observaciones: documento.observaciones,
+      tieneArchivo: !!documento.tieneArchivo,
     })),
   );
 
@@ -182,7 +193,11 @@ export class LiquidacionesTecnicoPage implements OnInit {
     if (this.guardandoDocumento()) return;
 
     this.guardandoDocumento.set(true);
-    // El backend guarda tipo y fechas; el archivo no viaja (cadena vacía).
+    if (declaracion.archivo) {
+      this.declararConArchivo(tecnicoId, declaracion, declaracion.archivo);
+      return;
+    }
+    // Sin archivo: el flujo de siempre (tipo y fechas; el archivo se adjunta después desde la lista).
     this.tecnicosApi
       .subirDocumento(
         tecnicoId,
@@ -205,6 +220,61 @@ export class LiquidacionesTecnicoPage implements OnInit {
       });
   }
 
+  /**
+   * Crea el documento y luego sube el archivo. Si el archivo falla, el documento ya existe:
+   * queda «Sin archivo» y se adjunta desde la lista (no se vuelve a declarar).
+   */
+  private declararConArchivo(tecnicoId: string, declaracion: DeclaracionDocumento, archivo: File): void {
+    this.tecnicosApi
+      .declararDocumento(
+        tecnicoId,
+        declaracion.tipo as TipoDocumentoTecnico,
+        declaracion.fechaExpedicion as string,
+        declaracion.fechaVencimiento,
+      )
+      .subscribe({
+        next: (documento) => {
+          this.tecnicosApi.subirArchivoDocumento(documento.id, archivo).subscribe({
+            next: () => {
+              this.terminarDeclaracion();
+              void this.toast.success('Documento declarado', 'Subimos tu archivo. Un administrador va a revisar tu expediente.');
+            },
+            error: (err: Error) => {
+              this.terminarDeclaracion();
+              void avisarErrorAccion(this.toast, 'Documento declarado, pero no se subió el archivo', err);
+            },
+          });
+        },
+        error: (err: Error) => {
+          this.guardandoDocumento.set(false);
+          void avisarErrorAccion(this.toast, 'No se pudo declarar el documento', err);
+        },
+      });
+  }
+
+  private terminarDeclaracion(): void {
+    this.guardandoDocumento.set(false);
+    this.mostrarFormulario.set(false);
+    this.cargarDocumentos();
+  }
+
+  /** Adjunta (o reemplaza) el archivo de un documento que ya está en la lista. */
+  adjuntarArchivoDocumento(evento: { id: string; archivo: File }): void {
+    if (this.adjuntandoDocumento() !== null) return;
+    this.adjuntandoDocumento.set(evento.id);
+    this.tecnicosApi.subirArchivoDocumento(evento.id, evento.archivo).subscribe({
+      next: () => {
+        this.adjuntandoDocumento.set(null);
+        this.cargarDocumentos();
+        void this.toast.success('Archivo adjuntado', 'Un administrador lo va a revisar.');
+      },
+      error: (err: Error) => {
+        this.adjuntandoDocumento.set(null);
+        void avisarErrorAccion(this.toast, 'No se pudo adjuntar el archivo', err);
+      },
+    });
+  }
+
   referenciaDe(id: string): string {
     return this.referencias()[id] ?? '';
   }
@@ -218,19 +288,59 @@ export class LiquidacionesTecnicoPage implements OnInit {
     return liq.estado === 'PENDIENTE_CONSIGNACION' || liq.estado === 'RECHAZADA';
   }
 
+  /** Comprobante elegido para esa liquidación y todavía sin subir. */
+  archivoDe(id: string): File | null {
+    return this.comprobantes()[id] ?? null;
+  }
+
+  elegirComprobante(id: string, archivo: File): void {
+    this.comprobantes.update((actuales) => ({ ...actuales, [id]: archivo }));
+  }
+
+  quitarComprobante(id: string): void {
+    this.comprobantes.update(({ [id]: _quitado, ...resto }) => resto);
+  }
+
+  /** Hace falta el comprobante (elegido ahora o ya cargado antes) **y** la referencia. */
+  puedeEnviar(liq: LiquidacionResponse): boolean {
+    return !!this.referenciaDe(liq.id).trim() && (!!this.archivoDe(liq.id) || !!liq.tieneArchivo);
+  }
+
+  /**
+   * Primero el archivo y solo si sale bien la referencia. Si el archivo sube y la referencia falla,
+   * se recarga: la liquidación ya trae `tieneArchivo` y el reintento envía solo la referencia.
+   */
   enviarReferencia(liq: LiquidacionResponse): void {
     const referencia = this.referenciaDe(liq.id).trim();
-    if (!referencia || this.enviando()) return;
+    if (!this.puedeEnviar(liq) || this.enviando()) return;
+    const archivo = this.archivoDe(liq.id);
     this.enviando.set(liq.id);
+    const subida$: Observable<unknown> = archivo
+      ? this.liquidacionApi.subirArchivoComprobante(liq.id, archivo)
+      : of(null);
+    subida$.subscribe({
+      next: () => {
+        if (archivo) this.quitarComprobante(liq.id);
+        this.enviarReferenciaYa(liq, referencia);
+      },
+      error: (err: Error) => {
+        this.enviando.set(null);
+        void avisarErrorAccion(this.toast, 'No pudimos subir el comprobante', err);
+      },
+    });
+  }
+
+  private enviarReferenciaYa(liq: LiquidacionResponse, referencia: string): void {
     this.liquidacionApi.subirComprobante(liq.id, referencia, referencia).subscribe({
       next: () => {
         this.enviando.set(null);
         this.escribirReferencia(liq.id, '');
         this.cargar();
-        void this.toast.success('Referencia enviada', 'Un administrador la va a verificar.');
+        void this.toast.success('Consignación enviada', 'Un administrador la va a verificar.');
       },
       error: (err: Error) => {
         this.enviando.set(null);
+        this.cargar();
         void avisarErrorAccion(this.toast, 'No pudimos enviar la referencia', err);
       },
     });
@@ -262,6 +372,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
           return;
         }
         this.tecnicoId.set(tecnico.id);
+        this.estadoCuenta.set(tecnico.estadoValidacion);
         this.liquidacionApi.getLiquidacionesPorTecnico(tecnico.id).subscribe({
           next: (lista) => {
             this.liquidaciones.set(lista);
