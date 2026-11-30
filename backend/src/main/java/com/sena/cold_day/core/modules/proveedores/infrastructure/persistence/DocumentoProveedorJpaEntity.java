@@ -5,6 +5,7 @@ import java.util.UUID;
 
 import com.sena.cold_day.core.modules.proveedores.domain.entities.DocumentoProveedor;
 import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.ProveedorId;
+import com.sena.cold_day.core.shared.domain.ArchivoAdjunto;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -39,16 +40,32 @@ public class DocumentoProveedorJpaEntity {
     @Column(name = "fecha_vencimiento")
     private LocalDate fechaVencimiento;
 
+    @Column(name = "archivo_clave", length = 300)
+    private String archivoClave;
+
+    @Column(name = "archivo_tipo", length = 50)
+    private String archivoTipo;
+
+    @Column(name = "archivo_cargado_en")
+    private java.time.Instant archivoCargadoEn;
+
     public static DocumentoProveedorJpaEntity fromDomain(DocumentoProveedor documento) {
         DocumentoProveedorJpaEntity target = new DocumentoProveedorJpaEntity();
         target.id = documento.id();
         target.proveedorId = documento.proveedorId().valor();
         target.tipo = documento.tipo();
         target.fechaVencimiento = documento.fechaVencimiento();
+        if (documento.archivo() != null) {
+            target.archivoClave = documento.archivo().clave();
+            target.archivoTipo = documento.archivo().tipoContenido();
+            target.archivoCargadoEn = documento.archivo().cargadoEn();
+        }
         return target;
     }
 
     public DocumentoProveedor toDomain() {
-        return new DocumentoProveedor(id, ProveedorId.desde(proveedorId), tipo, fechaVencimiento);
+        ArchivoAdjunto archivo = archivoClave == null ? null
+                : new ArchivoAdjunto(archivoClave, archivoTipo, archivoCargadoEn);
+        return new DocumentoProveedor(id, ProveedorId.desde(proveedorId), tipo, fechaVencimiento, archivo);
     }
 }

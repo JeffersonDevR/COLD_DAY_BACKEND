@@ -7,5 +7,7 @@ import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.ProveedorI
 
 public interface DocumentoProveedorRepository {
     DocumentoProveedor save(DocumentoProveedor documento);
+    java.util.Optional<DocumentoProveedor> buscarPorId(Long id);
+
     List<DocumentoProveedor> buscarPorProveedor(ProveedorId proveedorId);
 }

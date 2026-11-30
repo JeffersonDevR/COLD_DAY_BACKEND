@@ -13,5 +13,8 @@ public interface DocumentoTecnicoRepository {
     @Transactional(readOnly = true)
     List<DocumentoTecnico> buscarPorTecnico(TecnicoId tecnicoId);
 
+    @Transactional(readOnly = true)
+    java.util.Optional<DocumentoTecnico> buscarPorId(Long id);
+
     DocumentoTecnico save(DocumentoTecnico documento);
 }
