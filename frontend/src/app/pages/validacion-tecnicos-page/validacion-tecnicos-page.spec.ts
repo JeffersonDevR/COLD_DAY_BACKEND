@@ -91,6 +91,56 @@ describe('ValidacionTecnicosPage', () => {
     expect(setup().fixture.nativeElement.textContent).toContain('Volver a la Torre de Control');
   });
 
+  describe('filtro de cuentas aprobadas', () => {
+    const aprobado: TecnicoResponse = {
+      ...tecnico, id: 'TEC-2', nombre: 'Ana Gómez', nombreCompleto: 'Ana Gómez', estadoValidacion: 'APROBADO',
+    };
+    const botonVista = (fixture: { nativeElement: HTMLElement }, vista: string) =>
+      fixture.nativeElement.querySelector<HTMLButtonElement>(`button[data-vista="${vista}"]`)!;
+
+    it('ofrece Pendientes y Aprobados con aria-pressed; arranca en Pendientes', () => {
+      const { fixture } = setup();
+
+      expect(botonVista(fixture, 'PENDIENTES').getAttribute('aria-pressed')).toBe('true');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('false');
+    });
+
+    it('por defecto no muestra a los aprobados', () => {
+      const { fixture } = setup(undefined, vi.fn(() => of([tecnico, aprobado])));
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Juan Pérez');
+      expect(texto).not.toContain('Ana Gómez');
+    });
+
+    it('en Aprobados lista sus documentos con «Ver archivo» y sin acciones de validar', () => {
+      const docs = [{ id: 'DOC-7', tipo: 'CEDULA' as const, nombre: 'c', estadoValidacion: 'APROBADO' as const, tieneArchivo: true }];
+      const getDocumentos = vi.fn(() => of(docs));
+      const { fixture } = setup(undefined, vi.fn(() => of([tecnico, aprobado])), undefined, getDocumentos);
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      const texto = fixture.nativeElement.textContent as string;
+      expect(texto).toContain('Ana Gómez');
+      expect(texto).not.toContain('Juan Pérez');
+      expect(getDocumentos).toHaveBeenCalledWith('TEC-2');
+      expect(fixture.nativeElement.querySelectorAll('button[data-ver-archivo]').length).toBe(1);
+      expect(texto).not.toContain('Aprobar y Habilitar');
+      expect(texto).not.toContain('Rechazar');
+      expect(botonVista(fixture, 'APROBADOS').getAttribute('aria-pressed')).toBe('true');
+    });
+
+    it('dice cuando todavía no hay aprobados', () => {
+      const { fixture } = setup();
+
+      botonVista(fixture, 'APROBADOS').click();
+      fixture.detectChanges();
+
+      expect(fixture.nativeElement.textContent).toContain('Todavía no hay técnicos aprobados.');
+    });
+  });
+
   describe('documentos declarados', () => {
     const conFechas = {
       id: 'DOC-9', tipo: 'RUT' as const, nombre: 'RUT', estadoValidacion: 'APROBADO' as const,

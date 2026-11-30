@@ -51,6 +51,10 @@ export class ValidacionTecnicosPage {
   readonly expedientes = crearExpedientes<DocumentoTecnico>((id) => this.tecnicosApi.getDocumentos(id));
   /** Bandeja de trabajo: un técnico ya aprobado no tiene nada por decidir, así que sale de la lista. */
   readonly pendientes = computed(() => this.tecnicos().filter((t) => t.estadoValidacion !== 'APROBADO'));
+  /** Cuentas ya habilitadas: no tienen nada por decidir, pero Recursos Humanos puede consultar sus documentos. */
+  readonly aprobados = computed(() => this.tecnicos().filter((t) => t.estadoValidacion === 'APROBADO'));
+  readonly vista = signal<'PENDIENTES' | 'APROBADOS'>('PENDIENTES');
+  readonly visibles = computed(() => (this.vista() === 'PENDIENTES' ? this.pendientes() : this.aprobados()));
   readonly tecnicoARechazar = signal<TecnicoResponse | null>(null);
   readonly motivoCtrl = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(5)] });
 
@@ -89,6 +93,14 @@ export class ValidacionTecnicosPage {
       }),
       finalize(() => this.cargando.set(false)),
     );
+  }
+
+  /** Los expedientes de los aprobados se piden al abrir esa vista, no antes. */
+  cambiarVista(vista: 'PENDIENTES' | 'APROBADOS'): void {
+    this.vista.set(vista);
+    if (vista === 'APROBADOS') {
+      this.aprobados().forEach((t) => this.expedientes.cargar(t.id));
+    }
   }
 
   verArchivo(tec: TecnicoResponse, doc: DocumentoTecnico): void {
