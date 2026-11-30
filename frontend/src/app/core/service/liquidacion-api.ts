@@ -8,13 +8,14 @@ import {
 } from '../models/common.models';
 import {
   ComprobanteApiRequest,
+  EnlaceArchivoApiResponse,
   LiquidacionApiResponse,
   RechazoLiquidacionApiRequest,
   RegistrarPagoApiRequest,
 } from '../models/backend.dto';
 import { environment } from '../environment/environment';
 import { aLiquidacionResponse } from './backend.mappers';
-import { Observable, of } from 'rxjs';
+import { Observable, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 
 @Injectable({
@@ -46,6 +47,18 @@ export class LiquidacionApi {
     return this.http
       .get<LiquidacionApiResponse[]>(this.apiConfig.url('/admin/liquidaciones/pendientes'))
       .pipe(map(list => list.map(aLiquidacionResponse)));
+  }
+
+  /**
+   * GET /api/admin/liquidaciones/{id}/comprobante/archivo → enlace temporal (5 min) a la foto o PDF
+   * de la consignación. Lo pide Contabilidad; el enlace no se guarda.
+   */
+  getArchivoComprobante(liquidacionId: string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/admin/liquidaciones/${liquidacionId}/comprobante/archivo`));
   }
 
   getTodasLiquidaciones(): Observable<LiquidacionResponse[]> {

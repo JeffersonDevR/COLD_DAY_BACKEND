@@ -20,6 +20,7 @@ import {
 } from '../models/common.models';
 import {
   DocumentoTecnicoApiResponse,
+  EnlaceArchivoApiResponse,
   OfertaOtApiResponse,
   OfertaOtConResumen,
   OtApiResponse,
@@ -140,6 +141,18 @@ export class TecnicosApi {
     return this.http
       .get<DocumentoTecnicoApiResponse[]>(this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos`))
       .pipe(map((list) => list.map(aDocumentoTecnico)));
+  }
+
+  /**
+   * GET /api/tecnicos/{id}/documentos/{docId}/archivo → enlace temporal (5 min) al archivo de un
+   * documento. Lo pide quien valida documentación; el enlace no se guarda.
+   */
+  getArchivoDocumento(tecnicoId: string, documentoId: string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos/${documentoId}/archivo`));
   }
 
   /**

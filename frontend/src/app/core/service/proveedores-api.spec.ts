@@ -320,4 +320,16 @@ describe('ProveedoresApi', () => {
     req.flush([fila]);
     expect(await promise).toEqual([fila]);
   });
+
+  it('getArchivoDocumento pide el enlace temporal del archivo de un documento de proveedor', async () => {
+    const promise = firstValueFrom(api.getArchivoDocumento('p1', 3));
+    http.expectOne('/api/proveedores/p1/documentos/3/archivo')
+      .flush({ url: 'https://bucket.test/b.png?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect((await promise).url).toContain('X-Amz-Expires=300');
+  });
+
+  it('getArchivoDocumento falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getArchivoDocumento('p1', 3))).rejects.toThrow();
+  });
 });

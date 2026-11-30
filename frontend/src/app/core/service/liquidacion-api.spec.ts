@@ -101,4 +101,16 @@ describe('LiquidacionApi', () => {
     expect(liq.comision).toBe(15000);
     expect(liq.estado).toBe('PENDIENTE_CONSIGNACION');
   });
+
+  it('getArchivoComprobante pide el enlace temporal del comprobante de una liquidación', async () => {
+    const promise = firstValueFrom(api.getArchivoComprobante('l1'));
+    http.expectOne('/api/admin/liquidaciones/l1/comprobante/archivo')
+      .flush({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect((await promise).venceEn).toBe('2026-11-30T10:05:00Z');
+  });
+
+  it('getArchivoComprobante falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getArchivoComprobante('l1'))).rejects.toThrow();
+  });
 });

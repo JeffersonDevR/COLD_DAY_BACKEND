@@ -582,4 +582,16 @@ describe('TecnicosApi', () => {
     expect(mockDb.solicitudesProveedor()[0].estado).toBe('REEMPLAZADA');
     expect(mockDb.incumplimientos()[0].etaMinutos).toBe(30);
   });
+
+  it('getArchivoDocumento pide el enlace temporal del archivo de un documento', async () => {
+    const promise = firstValueFrom(api.getArchivoDocumento('t1', '7'));
+    http.expectOne('/api/tecnicos/t1/documentos/7/archivo')
+      .flush({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect(await promise).toEqual({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+  });
+
+  it('getArchivoDocumento falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getArchivoDocumento('t1', '7'))).rejects.toThrow();
+  });
 });

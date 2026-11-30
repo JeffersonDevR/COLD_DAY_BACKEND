@@ -12,6 +12,7 @@ import {
 } from '../models/common.models';
 import {
   DocumentoProveedorApiResponse,
+  EnlaceArchivoApiResponse,
   OfertaInsumoApiResponse,
   AceptarInsumoApiRequest,
   ProveedorApiRequest,
@@ -25,7 +26,7 @@ import {
   aProveedorResponse,
   aSolicitudInsumoResponse,
 } from './backend.mappers';
-import { Observable, defer, of } from 'rxjs';
+import { Observable, defer, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs/operators';
 
 /**
@@ -143,6 +144,18 @@ export class ProveedoresApi {
    * que un administrador lo revise antes de aprobar o rechazar su validacion.
    * El mock responde lo que tenga guardado para ese id.
    */
+  /**
+   * GET /api/proveedores/{id}/documentos/{docId}/archivo → enlace temporal (5 min) al archivo de un
+   * documento del proveedor. Lo pide quien valida documentación; el enlace no se guarda.
+   */
+  getArchivoDocumento(proveedorId: string, documentoId: number | string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/proveedores/${proveedorId}/documentos/${documentoId}/archivo`));
+  }
+
   getDocumentos(proveedorId: string): Observable<DocumentoProveedorApiResponse[]> {
     if (this.apiConfig.useMocks()) {
       const documentos = this.mockDb.documentosDe(proveedorId)
