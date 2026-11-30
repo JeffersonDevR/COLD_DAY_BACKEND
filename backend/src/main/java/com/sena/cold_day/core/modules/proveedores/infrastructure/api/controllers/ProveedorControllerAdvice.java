@@ -30,7 +30,7 @@ import com.sena.cold_day.core.shared.errors.ApiError;
  * use case is {@code @Transactional}, the violation rolls the whole unit back:
  * no supplier account is half-created.
  */
-@RestControllerAdvice(assignableTypes = ProveedorController.class)
+@RestControllerAdvice(assignableTypes = { ProveedorController.class, ProveedorArchivoController.class })
 // Must outrank the global fallback for its own controller: both map
 // DataIntegrityViolationException, and equal @Order resolution is arbitrary.
 @Order(Ordered.HIGHEST_PRECEDENCE)
