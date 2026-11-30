@@ -26,7 +26,7 @@ import com.sena.cold_day.core.modules.usuarios.domain.exception.HabeasDataRequer
 import com.sena.cold_day.core.modules.usuarios.domain.exception.PerfilNoAdquiribleException;
 import com.sena.cold_day.core.modules.usuarios.domain.exception.UsuarioNoEncontradoException;
 
-@RestControllerAdvice(assignableTypes = TecnicoController.class)
+@RestControllerAdvice(assignableTypes = { TecnicoController.class, TecnicoArchivoController.class })
 // Must outrank the global fallback for its own controller: both map
 // DataIntegrityViolationException, and equal @Order resolution is arbitrary.
 @Order(Ordered.HIGHEST_PRECEDENCE)

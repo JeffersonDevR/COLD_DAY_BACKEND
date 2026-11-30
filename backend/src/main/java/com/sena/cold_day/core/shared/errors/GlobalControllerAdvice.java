@@ -23,6 +23,8 @@ import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 import com.sena.cold_day.core.shared.domain.AlmacenFallidoException;
 import com.sena.cold_day.core.shared.domain.ArchivoInvalidoException;
+import com.sena.cold_day.core.shared.domain.ArchivoNoEncontradoException;
+import com.sena.cold_day.core.shared.domain.ArchivoNoReemplazableException;
 import com.sena.cold_day.core.shared.domain.AlmacenNoConfiguradoException;
 
 import jakarta.persistence.OptimisticLockException;
@@ -64,6 +66,16 @@ public class GlobalControllerAdvice {
     @ExceptionHandler(ArchivoInvalidoException.class)
     ResponseEntity<ApiError> handleArchivoInvalido(ArchivoInvalidoException exception) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+    }
+
+    @ExceptionHandler(ArchivoNoEncontradoException.class)
+    ResponseEntity<ApiError> handleArchivoNoEncontrado(ArchivoNoEncontradoException exception) {
+        return error(HttpStatus.NOT_FOUND, exception.getMessage(), exception);
+    }
+
+    @ExceptionHandler(ArchivoNoReemplazableException.class)
+    ResponseEntity<ApiError> handleArchivoNoReemplazable(ArchivoNoReemplazableException exception) {
+        return error(HttpStatus.CONFLICT, exception.getMessage(), exception);
     }
 
     /** Spring corta antes de que el validador vea el archivo: mismo 400 y mismo mensaje. */
