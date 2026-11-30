@@ -113,7 +113,7 @@
                   <td class="p-3">$ {{ liq.montoServicio.toLocaleString('es-CO') }}</td>
                   <td class="p-3 font-extrabold text-sky-600">$ {{ liq.comision.toLocaleString('es-CO') }}</td>
                   <td class="p-3">
-                    @if (liq.referenciaPago || liq.comprobanteUrl) {
+                    @if (liq.referenciaPago || liq.comprobanteUrl || liq.tieneArchivo) {
                       <div class="space-y-0.5">
                         @if (liq.referenciaPago) {
                           <span class="font-mono font-bold text-slate-800 dark:text-slate-200">{{ liq.referenciaPago }}</span>
@@ -126,6 +126,18 @@
                           } @else if (comprobante !== liq.referenciaPago) {
                             <span class="block font-mono font-bold">Referencia: {{ comprobante }}</span>
                           }
+                        }
+                        @if (liq.tieneArchivo) {
+                          <button
+                            type="button"
+                            data-ver-comprobante
+                            class="px-2.5 py-1 rounded-md border border-sky-300 text-sky-800 text-xs font-semibold hover:bg-sky-50 disabled:opacity-40"
+                            [attr.aria-label]="'Ver comprobante de ' + (liq.otCodigo || 'la consignación')"
+                            [disabled]="archivos.abriendo().has('liq-' + liq.id)"
+                            (click)="verComprobante(liq)"
+                          >
+                            Ver comprobante
+                          </button>
                         }
                       </div>
                     } @else {

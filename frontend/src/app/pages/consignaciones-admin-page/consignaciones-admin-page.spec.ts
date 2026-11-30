@@ -51,6 +51,7 @@ function setup(
         liquidacion({ id: 'L2', estado: 'APROBADA', comision: 5000 }),
       ]),
     ),
+    getArchivoComprobante: vi.fn(() => of({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' })),
     aprobarLiquidacion: vi.fn(() => of(undefined)),
     rechazarLiquidacion: vi.fn(() => of(undefined)),
   };
@@ -95,6 +96,73 @@ describe('ConsignacionesAdminPage', () => {
     expect(texto).toContain('OT-2026-0004');
     expect(texto).not.toContain('L1');
     expect(texto).not.toContain('OT-1');
+  });
+
+  describe('comprobante de la consignación', () => {
+    const una = (overrides: Partial<LiquidacionResponse>) => vi.fn(() => of([liquidacion(overrides)]));
+    const botones = (fixture: { nativeElement: HTMLElement }) =>
+      Array.from(fixture.nativeElement.querySelectorAll<HTMLButtonElement>('button[data-ver-comprobante]'));
+
+    it('ofrece «Ver comprobante» junto a la referencia cuando hay archivo', () => {
+      const { fixture } = setup(una({ tieneArchivo: true, comprobanteUrl: 'REF-123' }));
+
+      expect(botones(fixture).map((b) => b.textContent?.trim())).toEqual(['Ver comprobante']);
+      expect(botones(fixture)[0].getAttribute('aria-label')).toBe('Ver comprobante de OT-2026-0004');
+      expect(fixture.nativeElement.textContent).toContain('Referencia: REF-123');
+    });
+
+    it('ofrece «Ver comprobante» aunque aún no haya referencia', () => {
+      const { fixture } = setup(una({ tieneArchivo: true, comprobanteUrl: undefined }));
+
+      expect(botones(fixture).length).toBe(1);
+      expect(fixture.nativeElement.textContent).not.toContain('Sin comprobante subido');
+    });
+
+    it('sin archivo solo muestra la referencia y no ofrece el botón', () => {
+      const { fixture } = setup(una({ tieneArchivo: false, comprobanteUrl: 'REF-123' }));
+
+      expect(botones(fixture).length).toBe(0);
+      expect(fixture.nativeElement.textContent).toContain('Referencia: REF-123');
+    });
+
+    it('sin archivo ni referencia dice «Sin comprobante subido» (también con respuesta antigua)', () => {
+      const { fixture } = setup(una({ comprobanteUrl: undefined }));
+
+      expect(botones(fixture).length).toBe(0);
+      expect(fixture.nativeElement.textContent).toContain('Sin comprobante subido');
+    });
+
+    it('un recibo heredado que es una URL sigue abriéndose como enlace', () => {
+      const { fixture } = setup(una({ comprobanteUrl: 'https://recibos.test/r1.pdf' }));
+
+      expect(fixture.nativeElement.textContent).toContain('Ver Recibo Bancario');
+    });
+
+    it('«Ver comprobante» pide el enlace de esa liquidación y lo abre en otra pestaña', () => {
+      const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const { fixture, liquidacionApi } = setup(una({ tieneArchivo: true, comprobanteUrl: 'REF-123' }));
+
+      botones(fixture)[0].click();
+
+      expect(liquidacionApi.getArchivoComprobante).toHaveBeenCalledWith('L1');
+      expect(abrir).toHaveBeenCalledTimes(1);
+      expect(ventana.location.href).toBe('https://bucket.test/c.jpg?X-Amz-Expires=300');
+      abrir.mockRestore();
+    });
+
+    it('si el enlace no llega, cierra la pestaña en blanco y avisa', () => {
+      const ventana = { location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() };
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const { fixture, liquidacionApi, toast } = setup(una({ tieneArchivo: true, comprobanteUrl: 'REF-123' }));
+      liquidacionApi.getArchivoComprobante.mockReturnValue(throwError(() => new Error('502')));
+
+      botones(fixture)[0].click();
+
+      expect(ventana.close).toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+      abrir.mockRestore();
+    });
   });
 
   it('no reporta 0 técnicos bloqueados cuando el listado de técnicos no carga', () => {

@@ -7,6 +7,7 @@ import { TecnicosApi } from '../../core/service/tecnicos-api';
 import { refrescarConActividadAdmin } from '../../core/service/admin-actividad-refresco';
 import { SseService, TipoActividadAdmin } from '../../core/service/sse.service';
 import { ToastService } from '../../core/alertas/toast.service';
+import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
 import { avisarErrorAccion } from '../../core/alertas/mensaje-error';
 import { LiquidacionResponse, TecnicoResponse } from '../../core/models/common.models';
 import { environment } from '../../core/environment/environment';
@@ -36,6 +37,9 @@ export class ConsignacionesAdminPage {
 
   /** Comisión de la plataforma (15%), alineada al backend. */
   readonly comisionPorcentaje = Math.round(environment.commissionRate * 100);
+
+  /** Abre el comprobante con un enlace temporal (se pide al hacer clic, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => this.toast.error('No se pudo abrir el archivo', mensaje));
 
   readonly liquidaciones = signal<LiquidacionResponse[]>([]);
   readonly tecnicos = signal<TecnicoResponse[]>([]);
@@ -115,6 +119,10 @@ export class ConsignacionesAdminPage {
       }),
     );
     return forkJoin([liquidaciones$, tecnicos$]);
+  }
+
+  verComprobante(liq: LiquidacionResponse): void {
+    this.archivos.abrir(`liq-${liq.id}`, () => this.liquidacionApi.getArchivoComprobante(liq.id));
   }
 
   aprobar(liq: LiquidacionResponse): void {
