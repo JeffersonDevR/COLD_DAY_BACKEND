@@ -98,6 +98,9 @@
     <cd-documentos-lista
       [documentos]="documentosVista()"
       [puedeAdjuntar]="true"
+      [puedeVer]="true"
+      [viendo]="archivos.abriendo()"
+      (ver)="verArchivo($event)"
       [puedeReemplazar]="estadoValidacion() !== 'APROBADO'"
       [adjuntando]="adjuntando()"
       (adjuntar)="adjuntarArchivo($event)"

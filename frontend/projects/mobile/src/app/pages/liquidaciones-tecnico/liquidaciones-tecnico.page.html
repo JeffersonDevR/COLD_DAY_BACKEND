@@ -63,6 +63,9 @@
       <cd-documentos-lista
         [documentos]="documentosVista()"
         [puedeAdjuntar]="true"
+        [puedeVer]="true"
+        [viendo]="archivos.abriendo()"
+        (ver)="verArchivo($event)"
         [puedeReemplazar]="estadoCuenta() !== 'APROBADO'"
         [adjuntando]="adjuntandoDocumento()"
         (adjuntar)="adjuntarArchivoDocumento($event)"
@@ -168,6 +171,19 @@
             <p class="cd-alerta__texto" [attr.data-testid]="'motivo-' + liq.id">
               Motivo del rechazo: {{ liq.motivoRechazo }}
             </p>
+          }
+
+          @if (liq.tieneArchivo) {
+            <ion-button
+              fill="outline"
+              size="small"
+              [disabled]="comprobantesAbiertos.abriendo().has(liq.id)"
+              [attr.aria-label]="'Ver comprobante de ' + (liq.otCodigo ?? 'la consignación')"
+              (click)="verComprobante(liq)"
+              [attr.data-testid]="'ver-comprobante-' + liq.id"
+            >
+              Ver comprobante
+            </ion-button>
           }
 
           @if (pideReferencia(liq)) {

@@ -351,4 +351,17 @@ describe('ProveedoresApi', () => {
     const documento = await firstValueFrom(api.registrarDocumento('RUT'));
     expect(await firstValueFrom(api.subirArchivoDocumento(documento.id, archivo))).toMatchObject({ id: documento.id, tieneArchivo: true });
   });
+
+  it('getMiArchivoDocumento pide el enlace temporal del archivo de un documento propio', async () => {
+    const promise = firstValueFrom(api.getMiArchivoDocumento(3));
+    const req = http.expectOne('/api/proveedores/me/documentos/3/archivo');
+    expect(req.request.method).toBe('GET');
+    req.flush({ url: 'https://bucket.test/b.png?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
+    expect((await promise).venceEn).toBe('2026-11-30T10:05:00Z');
+  });
+
+  it('getMiArchivoDocumento falla de forma controlada en modo demo (sin archivos)', async () => {
+    config.setUseMocks(true);
+    await expect(firstValueFrom(api.getMiArchivoDocumento(3))).rejects.toThrow();
+  });
 });

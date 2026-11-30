@@ -23,6 +23,9 @@ function setup({
     completarMiPerfil: vi.fn((r: string, n: string) => of({ ...perfil, razonSocial: r, nit: n })),
     getMisDocumentos: vi.fn(() => of(documentos)),
     registrarDocumento: vi.fn(() => of({ id: 1, tipo: 'RUT' })),
+    getMiArchivoDocumento: vi.fn(
+      (_id: number | string) => of({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' }),
+    ),
     subirArchivoDocumento: vi.fn(
       (_id: number, _archivo: File): Observable<DocumentoProveedorResponse> => of({ id: 1, tipo: 'RUT', tieneArchivo: true }),
     ),
@@ -311,6 +314,44 @@ describe('Documentos: deslizar para recargar', () => {
       fixture.detectChanges();
 
       expect(texto(fixture)).not.toContain('Todavía no se sube el archivo');
+    });
+  });
+
+  describe('abrir el propio archivo', () => {
+    const ventanaFalsa = () => ({ location: { href: 'about:blank' }, opener: {} as unknown, close: vi.fn() });
+    const botonVer = (f: ComponentFixture<DocumentosProveedorPage>) =>
+      f.nativeElement.querySelector('[data-ver-archivo]') as HTMLElement | null;
+
+    it('«Ver archivo» pide el enlace del documento y lo abre en otra pestaña', () => {
+      const ventana = ventanaFalsa();
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const { fixture, api } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: true }] });
+
+      botonVer(fixture)!.click();
+
+      expect(api.getMiArchivoDocumento).toHaveBeenCalledWith('5');
+      expect(abrir).toHaveBeenCalledTimes(1);
+      expect(ventana.location.href).toBe('https://bucket.test/a.pdf?X-Amz-Expires=300');
+      abrir.mockRestore();
+    });
+
+    it('un documento sin archivo no ofrece «Ver archivo»', () => {
+      const { fixture } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: false }] });
+
+      expect(botonVer(fixture)).toBeNull();
+    });
+
+    it('si el enlace no llega, cierra la pestaña en blanco y avisa', () => {
+      const ventana = ventanaFalsa();
+      const abrir = vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+      const { fixture, api, toast } = setup({ documentos: [{ id: 5, tipo: 'RUT', tieneArchivo: true }] });
+      api.getMiArchivoDocumento.mockReturnValue(throwError(() => new ApiHttpError('no existe', 404)));
+
+      botonVer(fixture)!.click();
+
+      expect(ventana.close).toHaveBeenCalled();
+      expect(toast.error).toHaveBeenCalledWith('No se pudo abrir el archivo', 'No pudimos abrir el archivo. Inténtalo de nuevo.');
+      abrir.mockRestore();
     });
   });
 });

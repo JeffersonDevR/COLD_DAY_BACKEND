@@ -81,6 +81,18 @@ export class LiquidacionApi {
   }
 
   /**
+   * GET /api/liquidaciones/{id}/comprobante/archivo → enlace temporal (5 min) al comprobante de una
+   * consignación **propia** (técnico asignado). 404 si no tiene archivo; el enlace no se guarda.
+   */
+  getMiArchivoComprobante(liquidacionId: string): Observable<EnlaceArchivoApiResponse> {
+    if (this.apiConfig.useMocks()) {
+      return throwError(() => new Error('Sin archivos en modo demo'));
+    }
+    return this.http.get<EnlaceArchivoApiResponse>(
+      this.apiConfig.url(`/liquidaciones/${liquidacionId}/comprobante/archivo`));
+  }
+
+  /**
    * POST /api/liquidaciones/{id}/comprobante/archivo (multipart, parte `archivo`): foto o PDF de la
    * consignación. Se sube **antes** de enviar la referencia; el Content-Type lo fija el navegador.
    */

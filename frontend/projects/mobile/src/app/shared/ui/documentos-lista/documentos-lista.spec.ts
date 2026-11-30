@@ -12,7 +12,10 @@ function iso(diasDesdeHoy: number): string {
 
 function montar(
   documentos: DocumentoVista[],
-  inputs: { puedeAdjuntar?: boolean; puedeReemplazar?: boolean; adjuntando?: string | null } = {},
+  inputs: {
+    puedeAdjuntar?: boolean; puedeReemplazar?: boolean; adjuntando?: string | null;
+    puedeVer?: boolean; viendo?: ReadonlySet<string>;
+  } = {},
 ): ComponentFixture<DocumentosListaComponent> {
   TestBed.configureTestingModule({ providers: [provideIonicAngular()] });
   const fixture = TestBed.createComponent(DocumentosListaComponent);
@@ -133,6 +136,42 @@ describe('DocumentosListaComponent', () => {
 
       expect(f.nativeElement.textContent).toContain('Subiendo…');
       expect((f.nativeElement.querySelector('[data-testid="archivo-elegir"]') as HTMLIonButtonElement).disabled).toBe(true);
+    });
+  });
+
+  describe('abrir el propio archivo', () => {
+    const botones = (f: ComponentFixture<unknown>) =>
+      Array.from(f.nativeElement.querySelectorAll('button[data-ver-archivo], ion-button[data-ver-archivo]')) as HTMLElement[];
+
+    it('ofrece «Ver archivo» solo en los documentos con archivo y solo si se puede', () => {
+      const docs = [
+        { id: 'a', titulo: 'RUT', tieneArchivo: true },
+        { id: 'b', titulo: 'Cédula', tieneArchivo: false },
+        { id: 'c', titulo: 'Otro' },
+      ];
+      expect(botones(montar(docs))).toHaveLength(0);
+      TestBed.resetTestingModule();
+
+      const f = montar(docs, { puedeVer: true });
+      expect(botones(f)).toHaveLength(1);
+      expect(botones(f)[0].getAttribute('aria-label')).toBe('Ver archivo de RUT');
+      expect(f.nativeElement.querySelector('[data-testid="documento-a"] [data-ver-archivo]')).not.toBeNull();
+    });
+
+    it('emite ver con el id del documento', () => {
+      const f = montar([{ id: 'a', titulo: 'RUT', tieneArchivo: true }], { puedeVer: true });
+      const emitidos: string[] = [];
+      f.componentInstance.ver.subscribe((id) => emitidos.push(id));
+
+      botones(f)[0].click();
+
+      expect(emitidos).toEqual(['a']);
+    });
+
+    it('mientras llega el enlace de ese documento bloquea el botón', () => {
+      const f = montar([{ id: 'a', titulo: 'RUT', tieneArchivo: true }], { puedeVer: true, viendo: new Set(['a']) });
+
+      expect((botones(f)[0] as HTMLIonButtonElement).disabled).toBe(true);
     });
   });
 });

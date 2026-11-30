@@ -23,6 +23,7 @@ import {
 import { ResumenVigencia, resumenVigencia } from '@core/service/documentos-vigencia';
 import { ProveedorRegistroService } from '@core/service/proveedor-registro.service';
 import { ProveedoresApi } from '@core/service/proveedores-api';
+import { crearAbridorArchivos } from '@core/ui/abrir-archivo';
 import { documentoLabel } from '@core/ui/labels';
 import { MobileToastService } from '../../core/toast.service';
 import { DeclaracionDocumento, DocumentoFormComponent, OpcionTipoDocumento } from '../../shared/ui/documento-form/documento-form';
@@ -73,6 +74,9 @@ export class DocumentosProveedorPage implements OnInit {
   readonly cargando = signal(true);
   readonly mostrarForm = signal(false);
   readonly guardando = signal(false);
+  /** Abre el archivo propio con un enlace temporal (se pide al tocar, nunca se guarda). */
+  readonly archivos = crearAbridorArchivos((mensaje) => void this.toast.error('No se pudo abrir el archivo', mensaje));
+
   /** Id del documento al que se está subiendo un archivo (bloquea dobles toques). */
   readonly adjuntando = signal<string | null>(null);
 
@@ -213,6 +217,10 @@ export class DocumentosProveedorPage implements OnInit {
     this.guardando.set(false);
     this.mostrarForm.set(false);
     this.cargar();
+  }
+
+  verArchivo(id: string): void {
+    this.archivos.abrir(id, () => this.proveedoresApi.getMiArchivoDocumento(id));
   }
 
   /** Adjunta (o reemplaza) el archivo de un documento que ya está en la lista. */
