@@ -1,35 +1,31 @@
-# iOS: compilar e instalar con cuenta gratuita de Apple
+# iOS en un Mac con Xcode 15.2 (rama `ios/capacitor-6`)
 
-Estado al 2026-11-30: la plataforma `frontend/ios` está generada (Capacitor 8, Swift Package Manager). **No se ha compilado todavía en Xcode.** Publicar en la App Store sigue pendiente de validar con el jefe.
+Estado al 2026-11-30: proyecto generado con Capacitor 6.2 y CocoaPods. **No se ha compilado todavía en Xcode.**
 
-## Límites de la cuenta gratuita (Personal Team)
+## Esta rama NO se fusiona con `main`
 
-- Solo se instala desde Xcode en tu propio iPhone (cable o red local). No hay TestFlight, App Store ni IPA para repartir.
-- La firma vence a los 7 días: se vuelve a instalar desde Xcode.
-- Máximo 3 apps instaladas así por dispositivo.
-- **No hay notificaciones push** (APNs exige la cuenta de pago). La app solo registra push en Android (`soportaPush` en `core/push.ts`).
+`main` usa Capacitor 8. Aquí se bajó a Capacitor 6 y se quitó `frontend/android`: Capacitor 6 se queda en API 34 y Google Play exige una más reciente. Los APK se generan solo desde `main`. Para traer cambios nuevos: `git merge main` en esta rama y revisar `package.json` y `package-lock.json`.
+
+## Límites
+
+- Xcode 15.2 solo instala en iPhone con iOS 17.2 o anterior (o en el simulador).
+- Cuenta gratuita: se instala desde Xcode en tu iPhone, la firma vence a los 7 días, máximo 3 apps, sin TestFlight y **sin notificaciones push**.
 
 ## En el Mac
 
-Requisitos: Xcode 26 o superior y Node 22 o superior.
+Requisitos: macOS 13.5 o 14, Xcode 15.2, Node 20.19+ o 22.12+, CocoaPods (`brew install cocoapods`).
 
-1. Clona el repo y copia a mano `frontend/.env` (no está en git). Necesita `MOBILE_API_ORIGIN` (solo el host) y la key de Maps.
+1. Clona la rama en una carpeta nueva (no reutilices la copia que tenía Capacitor 8) y copia a mano `frontend/.env`.
 2. Desde `frontend/`: `npm install`
-3. `npm run mobile:ios` (compila la app y la copia a `ios/`).
-4. `npx cap open ios`
+3. `npm run mobile:ios` (compila, copia a `ios/` y ejecuta `pod install`).
+4. `npx cap open ios`, o abre `frontend/ios/App/App.xcworkspace`. **No** abras `App.xcodeproj`: sin el workspace faltan los Pods.
 5. Xcode > Settings > Accounts: agrega tu Apple ID.
-6. Target **App** > Signing & Capabilities: marca *Automatically manage signing* y elige tu *Personal Team*. Si el Bundle Identifier `com.coldday.app` no está disponible, cámbialo solo en Xcode (por ejemplo `com.coldday.app.dev`) y no lo subas.
-7. En el iPhone: Ajustes > Privacidad y seguridad > Modo de desarrollador.
-8. Elige tu iPhone arriba en Xcode y pulsa Run. La primera vez: Ajustes > General > VPN y gestión de dispositivos > confía en tu certificado.
+6. Target **App** > Signing & Capabilities: *Automatically manage signing* y tu *Personal Team*. Si `com.coldday.app` no está disponible, cámbialo.
+7. Elige el simulador o tu iPhone y pulsa Run. En el iPhone, confía en el certificado en Ajustes > General > VPN y gestión de dispositivos.
 
-Para probar sin iPhone ni firma, elige un simulador.
+Si Xcode arrastra restos de la versión anterior: Product > Clean Build Folder.
 
 ## Antes de probar contra producción
 
-- Agrega `capacitor://localhost` a `CORS_ALLOWED_ORIGINS` del backend (sin quitar los valores actuales). El 2026-11-30 producción respondía 403 a ese origen, así que en iPhone no funcionaría ni el inicio de sesión.
+- Agrega `capacitor://localhost` a `CORS_ALLOWED_ORIGINS` del backend (sin quitar los valores actuales).
 - Si el mapa no carga, revisa las restricciones por referente de la key de Maps.
-
-## Pendiente
-
-- Revisar en iPhone: áreas seguras, teclado, navegación atrás, mapas, cámara, GPS y SSE en segundo plano.
-- Con cuenta de pago: capacidad de push, clave APNs, Firebase para iOS (`GoogleService-Info.plist` y token FCM), plataforma `IOS` al registrar el dispositivo, TestFlight y ficha de la App Store.
