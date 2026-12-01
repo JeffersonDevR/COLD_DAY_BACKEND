@@ -28,5 +28,5 @@ public interface TecnicoDisponibilidadRepository {
      * freshness window has a single source of truth in the domain.
      */
     List<TecnicoCercano> buscarDisponiblesEnRadio(Point centro, double radioKm,
-            Set<CategoriaServicio> categorias, Instant desde);
+            Set<CategoriaServicio> categorias, Instant desde, Long excluirUsuarioId);
 }

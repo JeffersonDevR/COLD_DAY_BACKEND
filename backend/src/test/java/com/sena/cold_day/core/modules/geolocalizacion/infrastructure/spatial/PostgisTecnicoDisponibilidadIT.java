@@ -79,7 +79,7 @@ class PostgisTecnicoDisponibilidadIT {
                 Set.of(CategoriaServicio.REFRIGERACION)); // ~44 km, fuera
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         SoftAssertions.assertSoftly(softly -> {
             softly.assertThat(resultados).hasSize(2);
@@ -101,10 +101,24 @@ class PostgisTecnicoDisponibilidadIT {
                 Set.of(CategoriaServicio.REFRIGERACION));
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         assertThat(resultados).hasSize(1);
         assertThat(resultados.get(0).tecnicoId().valor()).isEqualTo(disponible);
+    }
+
+    @Test
+    void excluyeAlUsuarioIndicado() {
+        UUID propio = persistirTecnico(4.61, -74.0, EstadoValidacion.APROBADO, EstadoOperativo.DISPONIBLE,
+                Set.of(CategoriaServicio.REFRIGERACION));
+        UUID ajeno = persistirTecnico(4.62, -74.0, EstadoValidacion.APROBADO, EstadoOperativo.DISPONIBLE,
+                Set.of(CategoriaServicio.REFRIGERACION));
+        Long usuarioPropio = tecnicoRepository.findById(propio).orElseThrow().getUsuarioId();
+
+        var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), usuarioPropio);
+
+        assertThat(resultados).extracting(TecnicoCercano::tecnicoId).containsExactly(new TecnicoId(ajeno));
     }
 
     @Test
@@ -115,7 +129,7 @@ class PostgisTecnicoDisponibilidadIT {
                 Set.of(CategoriaServicio.ELECTRICIDAD));
 
         var soloElectricidad = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.ELECTRICIDAD), marcaDeVigencia());
+                Set.of(CategoriaServicio.ELECTRICIDAD), marcaDeVigencia(), null);
 
         assertThat(soloElectricidad).extracting(TecnicoCercano::tecnicoId)
                 .containsExactly(new TecnicoId(electrico));
@@ -132,7 +146,7 @@ class PostgisTecnicoDisponibilidadIT {
         persistirTecnicoConTracking(4.62, -74.0, false, Instant.now());
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         assertThat(resultados).extracting(TecnicoCercano::tecnicoId)
                 .containsExactly(new TecnicoId(compartiendo));
@@ -151,7 +165,7 @@ class PostgisTecnicoDisponibilidadIT {
         persistirTecnicoConTracking(4.63, -74.0, true, null);
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         assertThat(resultados).extracting(TecnicoCercano::tecnicoId)
                 .containsExactly(new TecnicoId(vigente));
@@ -165,7 +179,7 @@ class PostgisTecnicoDisponibilidadIT {
         persistirTecnicoConTracking(4.62, -74.0, true, Instant.now().minusSeconds(180));
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         assertThat(resultados).extracting(TecnicoCercano::tecnicoId)
                 .containsExactly(new TecnicoId(haceUnMinuto));
@@ -185,7 +199,7 @@ class PostgisTecnicoDisponibilidadIT {
         }
 
         var resultados = disponibilidad.buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia());
+                Set.of(CategoriaServicio.REFRIGERACION), marcaDeVigencia(), null);
 
         assertThat(resultados).extracting(TecnicoCercano::tecnicoId)
                 .containsExactly(new TecnicoId(alDia), new TecnicoId(yaPago));

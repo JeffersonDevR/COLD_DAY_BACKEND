@@ -24,6 +24,9 @@ public interface ClienteRepository {
 
     List<Cliente> findByActivoTrue();
 
+    /** Usuario que es cliente de esa orden; vacio si la orden no existe. */
+    Optional<Long> usuarioIdDelClienteDeOt(java.util.UUID otId);
+
     void deleteAll();
 
 

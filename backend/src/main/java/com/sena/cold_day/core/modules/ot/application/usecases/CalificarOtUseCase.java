@@ -5,6 +5,7 @@ import java.time.Clock;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sena.cold_day.core.modules.tecnicos.domain.repository.TecnicoRepository;
 import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.ot.application.dto.OtResponse;
@@ -22,11 +23,14 @@ public class CalificarOtUseCase {
     private final ClienteRepository clienteRepository;
     private final OtRepository otRepository;
     private final Clock clock;
+    private final TecnicoRepository tecnicoRepository;
 
-    public CalificarOtUseCase(ClienteRepository clienteRepository, OtRepository otRepository, Clock clock) {
+    public CalificarOtUseCase(ClienteRepository clienteRepository, OtRepository otRepository, Clock clock,
+            TecnicoRepository tecnicoRepository) {
         this.clienteRepository = clienteRepository;
         this.otRepository = otRepository;
         this.clock = clock;
+        this.tecnicoRepository = tecnicoRepository;
     }
 
     @Transactional
@@ -36,6 +40,12 @@ public class CalificarOtUseCase {
                         "No existe un perfil de cliente para el usuario: " + usuarioId.valor()));
         Ot ot = otRepository.buscarPorId(otId).orElseThrow(() -> new OtNoEncontradoException(otId));
         if (!cliente.getId().equals(ot.getClienteId())) {
+            throw new OtAccesoNoPermitidoException(otId);
+        }
+        // Quien atendio la orden no puede calificarse, aunque tambien sea su cliente.
+        if (tecnicoRepository.findByUsuarioId(usuarioId.valor())
+                .filter(tecnico -> tecnico.getId().equals(ot.getTecnicoId()))
+                .isPresent()) {
             throw new OtAccesoNoPermitidoException(otId);
         }
         ot.calificar(estrellas, comentario, clock.instant());

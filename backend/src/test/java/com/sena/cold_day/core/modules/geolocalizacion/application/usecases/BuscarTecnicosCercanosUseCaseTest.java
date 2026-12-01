@@ -59,26 +59,34 @@ class BuscarTecnicosCercanosUseCaseTest {
      * stored since {@code ahora - UBICACION_VIGENCIA}, never for any position.
      */
     @Test
+    void pasaElUsuarioAExcluir() {
+        useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(), 7L);
+
+        verify(disponibilidadRepository).buscarDisponiblesEnRadio(new Point(7.8, -72.5), 5.0, Set.of(),
+                Tecnico.desdeVigenciaUbicacion(AHORA), 7L);
+    }
+
+    @Test
     void buscaConLaMarcaDeVigenciaDelDominio() {
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of());
 
-        useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(CategoriaServicio.REFRIGERACION));
+        useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(CategoriaServicio.REFRIGERACION), null);
 
         verify(disponibilidadRepository).buscarDisponiblesEnRadio(new Point(7.8, -72.5), 5.0,
-                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA));
+                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA), null);
     }
 
     @Test
     void buscarEnrichesAvailableTechniciansWithContactData() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 2.5)));
         // El enriquecimiento va por lote: una query de perfiles y otra de usuarios.
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of(tecnico(tecnicoId, 7L)));
         when(usuarioRepository.buscarPorIds(any())).thenReturn(List.of(usuario(7L, "Luis")));
 
-        var response = useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(CategoriaServicio.REFRIGERACION));
+        var response = useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(CategoriaServicio.REFRIGERACION), null);
 
         assertThat(response).hasSize(1);
         assertThat(response.get(0).nombre()).isEqualTo("Luis");
@@ -90,12 +98,12 @@ class BuscarTecnicosCercanosUseCaseTest {
     @Test
     void buscarFallsBackToAPlaceholderNameWhenTheUsuarioIsMissing() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 1.0)));
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of(tecnico(tecnicoId, 7L)));
         when(usuarioRepository.buscarPorIds(any())).thenReturn(List.of());
 
-        var response = useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of());
+        var response = useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(), null);
 
         assertThat(response).hasSize(1);
         assertThat(response.get(0).nombre()).isEqualTo("Técnico");
@@ -105,11 +113,11 @@ class BuscarTecnicosCercanosUseCaseTest {
     @Test
     void buscarSkipsProjectionsWithoutAnActiveTechnician() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 1.0)));
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of());
 
-        assertThat(useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of())).isEmpty();
+        assertThat(useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(), null)).isEmpty();
     }
 
     private Tecnico tecnico(TecnicoId id, Long usuarioId) {

@@ -1,5 +1,6 @@
 package com.sena.cold_day.core.modules.ot.application.usecases;
 
+import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
 import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoBloqueadoPorLiquidacionException;
 import java.time.Clock;
@@ -61,14 +62,16 @@ public class AceptarOfertaUseCase {
     private final int maxAuxiliares;
     private final AceptarOfertaUseCase self;
     private final LiquidacionRepository liquidaciones;
+    private final ClienteRepository clientes;
 
     public AceptarOfertaUseCase(OfertaOtRepository ofertaRepository, OtRepository otRepository,
             OtEstadoHistorialRepository historialRepository, TecnicoRepository tecnicoRepository,
             ApplicationEventPublisher events, Clock clock,
             @Value("${app.auxiliares.max:10}") int maxAuxiliares,
             @Lazy AceptarOfertaUseCase self,
-            LiquidacionRepository liquidaciones) {
+            LiquidacionRepository liquidaciones, ClienteRepository clientes) {
         this.liquidaciones = liquidaciones;
+        this.clientes = clientes;
         this.ofertaRepository = ofertaRepository;
         this.otRepository = otRepository;
         this.historialRepository = historialRepository;
@@ -113,6 +116,14 @@ public class AceptarOfertaUseCase {
         }
 
         OtId otId = oferta.getOtId();
+        // Nadie acepta su propia orden (la oferta pudo crearse antes de excluirlo del despacho).
+        if (clientes.findByUsuarioId(usuarioId)
+                .filter(propio -> otRepository.buscarPorId(otId)
+                        .map(ot -> propio.getId().equals(ot.getClienteId()))
+                        .orElse(false))
+                .isPresent()) {
+            throw new OfertaNoDisponibleException(ofertaId);
+        }
         // AD2: the count rides the single conditional UPDATE; there is no post-bulk write.
         int asignadas = otRepository.intentarAsignar(otId, tecnico.getId(), ahora, oferta.getRadioKm(),
                 auxiliaresRequeridos);

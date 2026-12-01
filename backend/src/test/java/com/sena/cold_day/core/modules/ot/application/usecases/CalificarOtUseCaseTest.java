@@ -15,6 +15,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import com.sena.cold_day.core.modules.ot.domain.exception.OtAccesoNoPermitidoException;
+import com.sena.cold_day.core.modules.tecnicos.domain.aggregates.Tecnico;
+import com.sena.cold_day.core.modules.tecnicos.domain.repository.TecnicoRepository;
 import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
@@ -40,6 +43,8 @@ class CalificarOtUseCaseTest {
     @Mock ClienteRepository clienteRepository;
     @Mock OtRepository otRepository;
     @Mock Cliente cliente;
+    @Mock TecnicoRepository tecnicoRepository;
+    @Mock Tecnico tecnicoPropio;
 
     /**
      * Rating only applies to a FINALIZADA order that somebody actually served,
@@ -59,7 +64,7 @@ class CalificarOtUseCaseTest {
         when(otRepository.save(ot)).thenReturn(ot);
 
         var resultado = new CalificarOtUseCase(clienteRepository, otRepository,
-                Clock.fixed(AHORA.plusSeconds(200), ZoneOffset.UTC)).calificar(usuarioId, ot.getId(), 5, "Excelente");
+                Clock.fixed(AHORA.plusSeconds(200), ZoneOffset.UTC), tecnicoRepository).calificar(usuarioId, ot.getId(), 5, "Excelente");
 
         assertThat(resultado.estado()).isEqualTo(EstadoOt.FINALIZADA);
         assertThat(resultado.calificacionEstrellas()).isEqualTo(5);
@@ -67,6 +72,24 @@ class CalificarOtUseCaseTest {
         assertThat(resultado.calificacionEn()).isEqualTo(AHORA.plusSeconds(200));
         // The rating is about a person, so it freezes whoever served the order.
         assertThat(ot.getCalificacionTecnicoId()).isEqualTo(TECNICO);
+    }
+
+    @Test
+    void noPuedeCalificarseASiMismo() {
+        UsuarioId usuarioId = new UsuarioId(9L);
+        Ot ot = otFinalizada();
+        when(clienteRepository.findByUsuarioId(usuarioId)).thenReturn(Optional.of(cliente));
+        when(cliente.getId()).thenReturn(ot.getClienteId());
+        when(otRepository.buscarPorId(ot.getId())).thenReturn(Optional.of(ot));
+        when(tecnicoRepository.findByUsuarioId(9L)).thenReturn(Optional.of(tecnicoPropio));
+        when(tecnicoPropio.getId()).thenReturn(TECNICO);
+        var useCase = new CalificarOtUseCase(clienteRepository, otRepository,
+                Clock.fixed(AHORA.plusSeconds(200), ZoneOffset.UTC), tecnicoRepository);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> useCase.calificar(usuarioId, ot.getId(), 5, "Excelente"))
+                .isInstanceOf(OtAccesoNoPermitidoException.class);
+
+        org.mockito.Mockito.verify(otRepository, org.mockito.Mockito.never()).save(ot);
     }
 
     private Ot otFinalizada() {

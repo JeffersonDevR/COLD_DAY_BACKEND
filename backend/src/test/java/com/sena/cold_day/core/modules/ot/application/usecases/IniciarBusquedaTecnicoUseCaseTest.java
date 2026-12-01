@@ -5,6 +5,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyDouble;
 import static org.mockito.ArgumentMatchers.anySet;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -15,6 +17,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +28,8 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.context.ApplicationEventPublisher;
 
+import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
+import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
 import com.sena.cold_day.core.modules.geolocalizacion.domain.repository.TecnicoDisponibilidadRepository;
 import com.sena.cold_day.core.modules.geolocalizacion.domain.valueobjects.TecnicoCercano;
@@ -40,6 +45,7 @@ import com.sena.cold_day.core.modules.ot.domain.valueobjects.OfertaEstado;
 import com.sena.cold_day.core.modules.tecnicos.domain.aggregates.Tecnico;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
+import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 import com.sena.cold_day.core.shared.domain.Point;
 
 /**
@@ -60,6 +66,7 @@ class IniciarBusquedaTecnicoUseCaseTest {
     @Mock TecnicoDisponibilidadRepository disponibilidadRepository;
     @Mock NotificacionPushPort notificacionPush;
     @Mock ApplicationEventPublisher events;
+    @Mock ClienteRepository clienteRepository;
 
     private IniciarBusquedaTecnicoUseCase useCase;
 
@@ -67,7 +74,20 @@ class IniciarBusquedaTecnicoUseCaseTest {
     void setUp() {
         Clock clock = Clock.fixed(AHORA, ZoneOffset.UTC);
         useCase = new IniciarBusquedaTecnicoUseCase(otRepository, ofertaRepository,
-                disponibilidadRepository, notificacionPush, events, clock);
+                disponibilidadRepository, clienteRepository, notificacionPush, events, clock);
+        Cliente cliente = mock(Cliente.class);
+        lenient().when(cliente.getUsuarioId()).thenReturn(new UsuarioId(7L));
+        lenient().when(clienteRepository.buscarPorId(any())).thenReturn(Optional.of(cliente));
+    }
+
+    @Test
+    void excluyeDelDespachoAlUsuarioQuePidio() {
+        cuandoHayDisponibles();
+        cuandoElOtSeGuarda();
+
+        useCase.iniciar(otSolicitada());
+
+        verify(disponibilidadRepository).buscarDisponiblesEnRadio(any(), anyDouble(), anySet(), any(), eq(7L));
     }
 
     @Test
@@ -98,7 +118,7 @@ class IniciarBusquedaTecnicoUseCaseTest {
         });
 
         verify(disponibilidadRepository).buscarDisponiblesEnRadio(BOGOTA, 10.0,
-                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA));
+                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA), 7L);
         verify(notificacionPush, times(2)).notificarOferta(any(TecnicoId.class), any(OfertaOt.class), eq(resultado));
         verify(otRepository).save(ot);
     }
@@ -170,7 +190,7 @@ class IniciarBusquedaTecnicoUseCaseTest {
     }
 
     private void cuandoHayDisponibles(TecnicoCercano... cercanos) {
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), anySet(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), anySet(), any(), any()))
                 .thenReturn(List.of(cercanos));
     }
 

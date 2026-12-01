@@ -23,6 +23,12 @@ public class ClienteRepositoryAdapter implements ClienteRepository {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Optional<Long> usuarioIdDelClienteDeOt(java.util.UUID otId) {
+        return repository.usuarioIdDelClienteDeOt(otId);
+    }
+
+    @Override
     @Transactional
     public Cliente save(Cliente cliente) {
         return repository.saveAndFlush(ClienteJpaEntity.fromDomain(cliente)).toDomain();

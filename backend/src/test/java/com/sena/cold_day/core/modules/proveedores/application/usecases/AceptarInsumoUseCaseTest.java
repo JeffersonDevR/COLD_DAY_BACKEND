@@ -64,13 +64,33 @@ class AceptarInsumoUseCaseTest {
     @Mock OfertaInsumoRepository ofertaRepository;
     @Mock ProveedorRepository proveedorRepository;
     @Mock NotificacionInsumoPort notificacion;
+    @Mock PartesDeLaOrden partes;
 
     private AceptarInsumoUseCase useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new AceptarInsumoUseCase(requerimientoRepository, ofertaRepository, proveedorRepository,
-                new CalculadoraEtaInsumo(30.0, 240), notificacion, Clock.fixed(AHORA, ZoneOffset.UTC));
+                new CalculadoraEtaInsumo(30.0, 240), notificacion, Clock.fixed(AHORA, ZoneOffset.UTC), partes);
+    }
+
+    @Test
+    void unaParteDeLaOrdenNoPuedeAceptarSusRepuestos() {
+        Proveedor proveedor = proveedorActivo();
+        RequerimientoInsumo solicitado = requerimientoSolicitado();
+        OfertaInsumo oferta = OfertaInsumo.crear(solicitado.getId(), proveedor.getId(), AHORA, EXPIRA);
+        when(proveedorRepository.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.of(proveedor));
+        when(ofertaRepository.buscarPorId(oferta.getId())).thenReturn(Optional.of(oferta));
+        when(requerimientoRepository.buscarPorId(solicitado.getId())).thenReturn(Optional.of(solicitado));
+        when(partes.usuarios(solicitado.getOtId(), solicitado.getTecnicoId()))
+                .thenReturn(java.util.Set.of(USUARIO_ID));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                () -> useCase.aceptar(new UsuarioId(USUARIO_ID), oferta.getId(), ETA_MINUTOS))
+                .isInstanceOf(com.sena.cold_day.core.modules.proveedores.domain.exception.OfertaInsumoNoDisponibleException.class);
+
+        org.mockito.Mockito.verify(requerimientoRepository, org.mockito.Mockito.never())
+                .intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null);
     }
 
     @Test

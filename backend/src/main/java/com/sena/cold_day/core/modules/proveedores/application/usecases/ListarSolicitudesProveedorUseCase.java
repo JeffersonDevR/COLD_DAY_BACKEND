@@ -42,14 +42,16 @@ public class ListarSolicitudesProveedorUseCase {
     private final RequerimientoInsumoRepository requerimientoRepository;
     private final ProveedorRepository proveedorRepository;
     private final Clock clock;
+    private final PartesDeLaOrden partes;
 
     public ListarSolicitudesProveedorUseCase(OfertaInsumoRepository ofertaRepository,
             RequerimientoInsumoRepository requerimientoRepository, ProveedorRepository proveedorRepository,
-            Clock clock) {
+            Clock clock, PartesDeLaOrden partes) {
         this.ofertaRepository = ofertaRepository;
         this.requerimientoRepository = requerimientoRepository;
         this.proveedorRepository = proveedorRepository;
         this.clock = clock;
+        this.partes = partes;
     }
 
     @Transactional(readOnly = true)
@@ -61,6 +63,9 @@ public class ListarSolicitudesProveedorUseCase {
                 .filter(oferta -> oferta.getEstado() == OfertaInsumoEstado.ACEPTADA || oferta.estaVigente(ahora))
                 .flatMap(oferta -> requerimientoRepository.buscarPorId(oferta.getRequerimientoId())
                         .filter(requerimiento -> estaEnCurso(oferta, requerimiento))
+                        .filter(requerimiento -> !partes
+                                .usuarios(requerimiento.getOtId(), requerimiento.getTecnicoId())
+                                .contains(usuarioId.valor()))
                         .map(requerimiento -> new SolicitudProveedor(oferta, requerimiento))
                         .stream())
                 .toList();
