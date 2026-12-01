@@ -98,6 +98,29 @@ describe('ConsignacionesAdminPage', () => {
     expect(texto).not.toContain('OT-1');
   });
 
+  describe('acciones según el estado', () => {
+    const textos = (estado: LiquidacionResponse['estado']) => {
+      const { fixture } = setup(vi.fn(() => of([liquidacion({ estado })])));
+      const botones: NodeListOf<HTMLButtonElement> = fixture.nativeElement.querySelectorAll('tbody button');
+      return {
+        botones: Array.from(botones).map((b) => b.textContent?.trim()),
+        fila: (fixture.nativeElement.querySelector('tbody tr') as HTMLElement).textContent ?? '',
+      };
+    };
+
+    it('en verificación ofrece aprobar y rechazar', () => {
+      expect(textos('EN_VERIFICACION').botones).toEqual(['Aprobar & Desbloquear', 'Rechazar']);
+    });
+
+    it('pendiente de consignación no ofrece acciones: el backend respondería 409', () => {
+      const { botones, fila } = textos('PENDIENTE_CONSIGNACION');
+
+      expect(botones).toEqual([]);
+      expect(fila).toContain('Esperando comprobante del técnico');
+      expect(fila).not.toContain('Rechazado');
+    });
+  });
+
   describe('comprobante de la consignación', () => {
     const una = (overrides: Partial<LiquidacionResponse>) => vi.fn(() => of([liquidacion(overrides)]));
     const botones = (fixture: { nativeElement: HTMLElement }) =>
