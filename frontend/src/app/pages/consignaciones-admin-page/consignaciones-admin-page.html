@@ -160,7 +160,7 @@
                     </span>
                   </td>
                   <td class="p-3 text-right">
-                    @if (liq.estado === 'EN_VERIFICACION' || liq.estado === 'PENDIENTE_CONSIGNACION') {
+                    @if (liq.estado === 'EN_VERIFICACION') {
                       <div class="inline-flex items-center gap-1.5">
                         <button
                           type="button"
@@ -182,6 +182,8 @@
                         <i class="pi pi-check-circle text-xs" style="font-size: 14px; width:14px; height:14px;"></i>
                         Conciliado
                       </span>
+                    } @else if (liq.estado === 'PENDIENTE_CONSIGNACION') {
+                      <span class="text-slate-700 text-xs">Esperando comprobante del técnico</span>
                     } @else {
                       <span class="text-rose-600 font-bold text-xs">Rechazado</span>
                     }
