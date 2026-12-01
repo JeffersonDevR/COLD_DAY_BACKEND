@@ -60,7 +60,7 @@ public class FirebaseFcmSender implements FcmSender {
                     return;
                 }
                 // Sin el token ni el cuerpo: no se loguean datos del usuario.
-                log.warn("Fallo el envio push: {}", describirFallo(error));
+                log.warn("Fallo el envio push canal={}: {}", canal.id(), describirFallo(error));
             }
         }, MoreExecutors.directExecutor());
     }
