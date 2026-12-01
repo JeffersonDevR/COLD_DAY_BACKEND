@@ -49,6 +49,7 @@ public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilida
               AND t.estado_validacion = 'APROBADO'
               AND t.estado_operativo = 'DISPONIBLE'
               AND t.tracking_activo = true
+              AND t.usuario_id <> :excluirUsuarioId
               AND t.latitud IS NOT NULL
               AND t.longitud IS NOT NULL
               AND t.ubicacion_actualizada_en IS NOT NULL
@@ -77,7 +78,7 @@ public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilida
     @Transactional(readOnly = true)
     @SuppressWarnings("unchecked")
     public List<TecnicoCercano> buscarDisponiblesEnRadio(Point centro, double radioKm,
-            Set<CategoriaServicio> categorias, Instant desde) {
+            Set<CategoriaServicio> categorias, Instant desde, Long excluirUsuarioId) {
         if (centro == null) {
             throw new IllegalArgumentException("El centro de busqueda es requerido");
         }
@@ -92,6 +93,8 @@ public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilida
                 .setParameter("lon", centro.longitud())
                 .setParameter("radioMetros", radioKm * METROS_POR_KM)
                 .setParameter("desde", desde)
+                // Los ids de usuario son positivos: -1 no excluye a nadie.
+                .setParameter("excluirUsuarioId", excluirUsuarioId == null ? -1L : excluirUsuarioId)
                 .getResultList();
         if (filas.isEmpty()) {
             return List.of();

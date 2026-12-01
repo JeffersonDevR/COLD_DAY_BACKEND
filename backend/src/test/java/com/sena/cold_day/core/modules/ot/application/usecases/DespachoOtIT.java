@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
+
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
@@ -20,6 +22,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
+import com.sena.cold_day.core.modules.clientes.infrastructure.repository.ClienteRepositoryAdapter;
 import com.sena.cold_day.core.modules.geolocalizacion.infrastructure.spatial.PostgisTecnicoDisponibilidadAdapter;
 import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
 import com.sena.cold_day.core.modules.ot.domain.entities.OfertaOt;
@@ -58,7 +61,7 @@ import com.sena.cold_day.support.FkFixtures;
 @Import({IniciarBusquedaTecnicoUseCase.class, EscalarRadioUseCase.class,
         OtRepositoryAdapter.class, OtEstadoHistorialRepositoryAdapter.class,
         OfertaOtRepositoryAdapter.class, PostgisTecnicoDisponibilidadAdapter.class,
-        LoggingNotificacionPushAdapter.class, DespachoOtIT.ClockDePrueba.class})
+        LoggingNotificacionPushAdapter.class, ClienteRepositoryAdapter.class, DespachoOtIT.ClockDePrueba.class})
 class DespachoOtIT {
 
     FkFixtures fx;
@@ -86,6 +89,7 @@ class DespachoOtIT {
     @Autowired SpringDataOtEstadoHistorialRepository springDataHistorial;
     @Autowired SpringDataTecnicoRepository tecnicoRepository;
     @Autowired SpringDataUsuarioRepository usuarioRepository;
+    @Autowired JdbcTemplate jdbcPropio;
 
     @Test
     void initialSearchCreatesOnePendingSixtySecondOfferPerEligibleTechnician() {
@@ -156,6 +160,21 @@ class DespachoOtIT {
                         .OtEstadoHistorialJpaEntity::getEstadoDestino)
                 .containsExactly(EstadoOt.SOLICITADA, EstadoOt.BUSCANDO_TECNICO,
                         EstadoOt.SIN_TECNICOS_DISPONIBLES);
+    }
+
+    @Test
+    void elUnicoTecnicoEsElSolicitante_noHayOfertas() {
+        UUID tecnicoId = persistirTecnico(4.61, -74.0, EstadoValidacion.APROBADO, EstadoOperativo.DISPONIBLE,
+                Set.of(CategoriaServicio.REFRIGERACION));
+        UUID clienteId = UUID.randomUUID();
+        jdbcPropio.update("INSERT INTO clientes (id, usuario_id, tipo, activo) VALUES (?, ?, 'B2C', true)",
+                clienteId, tecnicoRepository.findById(tecnicoId).orElseThrow().getUsuarioId());
+        Ot ot = Ot.crear(new ClienteId(clienteId), CategoriaServicio.REFRIGERACION, "No enciende", List.of(),
+                "Calle 1", BOGOTA, AHORA);
+
+        Ot resultado = iniciarBusqueda.iniciar(ot);
+
+        assertThat(ofertaRepository.listarPendientesPorOt(resultado.getId())).isEmpty();
     }
 
     private Ot otSolicitada() {

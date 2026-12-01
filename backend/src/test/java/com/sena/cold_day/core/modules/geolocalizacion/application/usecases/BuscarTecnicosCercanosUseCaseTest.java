@@ -60,19 +60,19 @@ class BuscarTecnicosCercanosUseCaseTest {
      */
     @Test
     void buscaConLaMarcaDeVigenciaDelDominio() {
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of());
 
         useCase.buscar(new Point(7.8, -72.5), 5.0, Set.of(CategoriaServicio.REFRIGERACION));
 
         verify(disponibilidadRepository).buscarDisponiblesEnRadio(new Point(7.8, -72.5), 5.0,
-                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA));
+                Set.of(CategoriaServicio.REFRIGERACION), Tecnico.desdeVigenciaUbicacion(AHORA), null);
     }
 
     @Test
     void buscarEnrichesAvailableTechniciansWithContactData() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 2.5)));
         // El enriquecimiento va por lote: una query de perfiles y otra de usuarios.
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of(tecnico(tecnicoId, 7L)));
@@ -90,7 +90,7 @@ class BuscarTecnicosCercanosUseCaseTest {
     @Test
     void buscarFallsBackToAPlaceholderNameWhenTheUsuarioIsMissing() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 1.0)));
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of(tecnico(tecnicoId, 7L)));
         when(usuarioRepository.buscarPorIds(any())).thenReturn(List.of());
@@ -105,7 +105,7 @@ class BuscarTecnicosCercanosUseCaseTest {
     @Test
     void buscarSkipsProjectionsWithoutAnActiveTechnician() {
         TecnicoId tecnicoId = TecnicoId.nueva();
-        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any()))
+        when(disponibilidadRepository.buscarDisponiblesEnRadio(any(), anyDouble(), any(), any(), any()))
                 .thenReturn(List.of(new TecnicoCercano(tecnicoId, 1.0)));
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of());
 

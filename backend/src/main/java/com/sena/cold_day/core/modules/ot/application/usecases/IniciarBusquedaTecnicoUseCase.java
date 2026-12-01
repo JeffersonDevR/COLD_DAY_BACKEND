@@ -10,6 +10,8 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sena.cold_day.core.modules.clientes.domain.exception.ClienteNoEncontradoException;
+import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.geolocalizacion.domain.repository.TecnicoDisponibilidadRepository;
 import com.sena.cold_day.core.modules.geolocalizacion.domain.valueobjects.TecnicoCercano;
 import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
@@ -41,16 +43,19 @@ public class IniciarBusquedaTecnicoUseCase {
     private final OtRepository otRepository;
     private final OfertaOtRepository ofertaRepository;
     private final TecnicoDisponibilidadRepository disponibilidadRepository;
+    private final ClienteRepository clienteRepository;
     private final NotificacionPushPort notificacionPush;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public IniciarBusquedaTecnicoUseCase(OtRepository otRepository, OfertaOtRepository ofertaRepository,
-            TecnicoDisponibilidadRepository disponibilidadRepository, NotificacionPushPort notificacionPush,
+            TecnicoDisponibilidadRepository disponibilidadRepository, ClienteRepository clienteRepository,
+            NotificacionPushPort notificacionPush,
             ApplicationEventPublisher events, Clock clock) {
         this.otRepository = otRepository;
         this.ofertaRepository = ofertaRepository;
         this.disponibilidadRepository = disponibilidadRepository;
+        this.clienteRepository = clienteRepository;
         this.notificacionPush = notificacionPush;
         this.events = events;
         this.clock = clock;
@@ -79,9 +84,15 @@ public class IniciarBusquedaTecnicoUseCase {
     }
 
     private int ejecutarOferta(Ot ot, double radioKm, Instant ahora) {
+        // Nadie recibe su propia orden, aunque tenga perfil de cliente y de tecnico.
+        // Sin cliente no se despacha: seria ofrecer a ciegas.
+        Long solicitante = clienteRepository.buscarPorId(ot.getClienteId())
+                .orElseThrow(() -> new ClienteNoEncontradoException(
+                        "No existe el cliente de la orden: " + ot.getId().valor()))
+                .getUsuarioId().valor();
         List<TecnicoCercano> disponibles = disponibilidadRepository.buscarDisponiblesEnRadio(
                 ot.getUbicacion(), radioKm, Set.of(ot.getCategoriaServicio()),
-                Tecnico.desdeVigenciaUbicacion(ahora));
+                Tecnico.desdeVigenciaUbicacion(ahora), solicitante);
         for (TecnicoCercano cercano : disponibles) {
             OfertaOt oferta = OfertaOt.crear(ot.getId(), cercano.tecnicoId(), radioKm, ahora,
                     ahora.plus(VENTANA_BUSQUEDA));

@@ -57,7 +57,7 @@ public class BuscarTecnicosCercanosUseCase {
         // comes from the aggregate, never from a local literal.
         Instant desde = Tecnico.desdeVigenciaUbicacion(clock.instant());
         List<TecnicoCercano> cercanos = disponibilidadRepository
-                .buscarDisponiblesEnRadio(centro, radioKm, categorias, desde);
+                .buscarDisponiblesEnRadio(centro, radioKm, categorias, desde, null);
         if (cercanos.isEmpty()) {
             return List.of();
         }
