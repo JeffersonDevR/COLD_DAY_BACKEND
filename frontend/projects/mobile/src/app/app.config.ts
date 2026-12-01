@@ -20,6 +20,8 @@ import { provideAvisoSesion } from './core/toast.service';
 import { visibilidadMovil } from './core/app-visibility';
 import { TOKEN_PERSISTENCIA } from '@core/service/token-persistencia';
 import { PreferencesTokenPersistence } from './core/token-preferences';
+import { GeolocationService } from '@core/service/geolocation.service';
+import { MobileGeolocationService } from './core/geolocation-native';
 
 /**
  * Providers de la app móvil.
@@ -43,6 +45,8 @@ export const appConfig: ApplicationConfig = {
     { provide: VISIBILITY_SOURCE, useFactory: visibilidadMovil },
     // Espejo del token en Preferences: la sesión sobrevive a la limpieza del WebView.
     { provide: TOKEN_PERSISTENCIA, useClass: PreferencesTokenPersistence },
+    // Un solo camino de ubicación: el reporte del técnico y las lecturas puntuales usan el plugin nativo.
+    { provide: GeolocationService, useExisting: MobileGeolocationService },
     provideColombianLocale(),
     provideAvisoSesion(),
     // Enlaces profundos: no-op mientras DEEP_LINKS.habilitado sea false (la app

@@ -72,38 +72,6 @@ const CATEGORIAS: readonly {
   },
 ];
 
-/** Contrato mínimo de la Web Speech API: solo lo que usa el dictado. */
-interface ResultadoVoz {
-  readonly results: ArrayLike<ArrayLike<{ readonly transcript: string }>>;
-}
-
-interface ReconocimientoVoz {
-  lang: string;
-  interimResults: boolean;
-  continuous: boolean;
-  onresult: ((evento: ResultadoVoz) => void) | null;
-  onerror: (() => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-}
-
-type ConstructorReconocimientoVoz = new () => ReconocimientoVoz;
-
-function obtenerReconocimientoVoz(): ConstructorReconocimientoVoz | null {
-  if (typeof window === 'undefined') return null;
-  const ventana = window as unknown as {
-    SpeechRecognition?: ConstructorReconocimientoVoz;
-    webkitSpeechRecognition?: ConstructorReconocimientoVoz;
-  };
-  return ventana.SpeechRecognition ?? ventana.webkitSpeechRecognition ?? null;
-}
-
-function extraerTranscripcion(evento: ResultadoVoz): string {
-  const alternativa = evento.results[0]?.[0];
-  return alternativa ? alternativa.transcript.trim() : '';
-}
-
 const TIPOS_CLIENTE: readonly { valor: TipoCliente; etiqueta: string }[] = [
   { valor: 'B2C', etiqueta: 'Persona (B2C)' },
   { valor: 'B2B', etiqueta: 'Empresa (B2B)' },
@@ -309,20 +277,6 @@ const MSG_FALTA_UBICACION =
         <fieldset class="cd-bloque">
           <legend class="cd-bloque__titulo">2. Describe la falla o ruido extraño</legend>
 
-          <div class="cd-bloque__accion">
-            <ion-button
-              size="small"
-              fill="outline"
-              type="button"
-              data-testid="dictar-falla"
-              [disabled]="!dictadoDisponible()"
-              (click)="dictarFalla()"
-            >
-              <ion-icon slot="start" name="mic-outline" aria-hidden="true"></ion-icon>
-              {{ dictando() ? 'Escuchando…' : 'Dictar por voz' }}
-            </ion-button>
-          </div>
-
           <ion-list lines="none" class="cd-form">
             <ion-item>
               <ion-textarea
@@ -524,7 +478,6 @@ export class SolicitarServicioPage {
   protected readonly loading = signal(false);
   protected readonly geocodificando = signal(false);
   protected readonly ubicando = signal(false);
-  protected readonly dictando = signal(false);
 
   /** Pasos del flujo: 1 ubicación, 2 especialidad y falla, 3 revisión. */
   protected readonly paso = signal<1 | 2 | 3>(1);
@@ -629,44 +582,6 @@ export class SolicitarServicioPage {
   protected setCategoria(categoria: CategoriaServicio): void {
     this.categoria.set(categoria);
     this.guardarBorrador();
-  }
-
-  /** El dictado usa la Web Speech API del WebView; si no existe, el botón se deshabilita. */
-  protected readonly dictadoDisponible = signal(obtenerReconocimientoVoz() !== null);
-
-  private reconocimiento: ReconocimientoVoz | null = null;
-
-  protected dictarFalla(): void {
-    const Ctor = obtenerReconocimientoVoz();
-    if (!Ctor) return;
-    if (this.dictando()) {
-      this.reconocimiento?.stop();
-      this.dictando.set(false);
-      return;
-    }
-
-    const reconocimiento = new Ctor();
-    reconocimiento.lang = 'es-CO';
-    reconocimiento.interimResults = false;
-    reconocimiento.continuous = false;
-    reconocimiento.onresult = (evento) => {
-      const texto = extraerTranscripcion(evento);
-      if (!texto) return;
-      const actual = this.solicitudForm.controls.descripcionFalla.value;
-      const siguiente = actual ? `${actual.trim()} ${texto}`.trim() : texto;
-      this.solicitudForm.controls.descripcionFalla.setValue(siguiente);
-      this.solicitudForm.controls.descripcionFalla.markAsTouched();
-      this.guardarBorrador();
-    };
-    reconocimiento.onerror = () => {
-      this.dictando.set(false);
-      void this.toast.error('No pudimos dictar', 'Prueba de nuevo o escribe la falla.');
-    };
-    reconocimiento.onend = () => this.dictando.set(false);
-
-    this.reconocimiento = reconocimiento;
-    this.dictando.set(true);
-    reconocimiento.start();
   }
 
   protected setTipoCliente(tipo: TipoCliente): void {

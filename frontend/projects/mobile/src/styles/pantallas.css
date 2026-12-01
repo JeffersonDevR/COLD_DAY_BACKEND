@@ -398,12 +398,6 @@ button.cd-ot.cd-ot--compacta {
   overflow-wrap: anywhere;
 }
 
-.cd-bloque__accion {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 0.35rem;
-}
-
 /* A5 — indicador de pasos y resumen de la revisión. */
 .cd-paso__contador {
   padding-right: 0.35rem;
