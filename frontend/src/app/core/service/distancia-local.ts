@@ -1,10 +1,10 @@
 import { Point } from '../models/common.models';
 
 /**
- * Distancia y ETA calculadas en el navegador (haversine), sin llamar a Google.
+ * Distancia y ETA calculadas en el navegador (haversine), sin llamar a Mapbox.
  *
  * El seguimiento del cliente sondea la posición del técnico cada 15 s. Pedirle
- * la distancia a Distance Matrix en cada tick quemaba cuota de Google (4
+ * la distancia a Distance Matrix en cada tick quemaba cuota de Mapbox (4
  * llamadas por minuto y por cliente que miraba la pantalla). Con este cálculo
  * local la ruta se estima en el cliente y el tick no cuesta nada.
  */

@@ -1,4 +1,4 @@
-import { GOOGLE_MAPS_API_KEY } from './maps-key';
+import { MAPBOX_TOKEN } from './maps-key';
 import { API_ORIGIN } from './api-origin';
 
 export const environment = {
@@ -26,13 +26,13 @@ export const environment = {
    */
   backendUrl: 'http://localhost:8090',
   /**
-   * Browser key de Google Maps Platform (flujo build-time).
-   * NO se versiona: se inyecta en build desde GOOGLE_MAPS_API_KEY
+   * Token PUBLICO de Mapbox (pk.*, flujo build-time).
+   * NO se versiona: se inyecta en build desde MAPBOX_BROWSER_TOKEN
    * (frontend/.env o variable de entorno) vía scripts/generate-maps-key.mjs,
    * que genera src/app/core/environment/maps-key.ts (gitignored).
-   * Si queda vacía, el loader intenta /api/config/maps (solo con SSR).
+   * Si queda vacío, el mapa usa el que publica el backend en /api/config/maps.
    */
-  googleMapsApiKey: GOOGLE_MAPS_API_KEY,
+  mapboxToken: MAPBOX_TOKEN,
   useMocks: false, // Producción: siempre API REST del backend
   appName: 'COLD DAY S.A.S.',
   city: 'Cúcuta, Colombia',

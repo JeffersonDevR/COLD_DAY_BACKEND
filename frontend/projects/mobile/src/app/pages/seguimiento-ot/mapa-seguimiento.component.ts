@@ -25,7 +25,7 @@ import { Point } from '@core/models/common.models';
  * A6 — Mapa de seguimiento (WebView).
  *
  * No conoce al proveedor de mapas: dibuja a través del motor `MAPA_MOTOR`
- * (Google hoy; el backend elige el proveedor con `GET /api/config/maps`). El mapa dibuja UN par de
+ * (Mapbox; el backend elige el proveedor con `GET /api/config/maps`). El mapa dibuja UN par de
  * marcadores (técnico y punto de servicio) y UNA polilínea entre ambos: la
  * geometría real por calles si llegó por `rutaCodificada`, si no la recta.
  *
@@ -169,7 +169,7 @@ export class MapaSeguimientoComponent {
 
     // Crea el mapa cuando el loader termina y el canvas existe; después lo
     // sincroniza con cada sondeo (posición, geometría). La app es zoneless:
-    // Google toca el DOM por su cuenta sin pasar por el scheduler.
+    // Mapbox toca el DOM por su cuenta sin pasar por el scheduler.
     effect(() => {
       if (!this.motor.listo()) return;
       const el = this.mapaEl()?.nativeElement;

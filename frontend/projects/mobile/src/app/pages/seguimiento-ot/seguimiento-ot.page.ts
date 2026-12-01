@@ -428,7 +428,7 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
 
   /**
    * Distancia y ETA en el navegador (haversine, 25 km/h). El poll de 15 s NO
-   * puede pedir la distancia a Google en cada tick: quemaba cuota.
+   * puede pedir la distancia a Mapbox en cada tick: quemaba cuota.
    */
   private recalcularDistancia(): void {
     const origen = this.tecnicoUbicacion();

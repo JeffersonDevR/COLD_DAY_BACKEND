@@ -17,13 +17,13 @@ import { ApiConfig } from './api.config';
  * `app.maps.*` en el backend, no una fuente paralela.
  */
 
-/** Centro del mapa (misma forma que `google.maps.LatLngLiteral`). */
+/** Centro del mapa (`lat` y `lng`). */
 export interface MapaCentro {
   lat: number;
   lng: number;
 }
 
-/** Límites del mapa (misma forma que `google.maps.LatLngBoundsLiteral`). */
+/** Límites del mapa (norte, sur, este y oeste). */
 export interface MapaBounds {
   north: number;
   south: number;
@@ -44,7 +44,7 @@ export interface MapaConfig {
 /** Respuesta del backend; cada bloque puede venir incompleto o ausente. */
 interface ConfigMapaApiResponse {
   apiKey?: string | null;
-  /** Motor de mapa a usar (`google`, `mapbox`…). Si falta, se usa Google. */
+  /** Motor de mapa a usar (`mapbox`). Si falta, se usa Mapbox. */
   proveedor?: string | null;
   centro?: Partial<MapaCentro>;
   bounds?: Partial<MapaBounds>;
@@ -90,13 +90,13 @@ export class MapaConfigService {
   readonly radioPasoKm = computed(() => this.config().radioPasoKm);
 
   /**
-   * Browser key de Google Maps, si el backend la publica. Es la única credencial
-   * que el front puede leer (viene restringida por HTTP referrer).
+   * Token público de Mapbox (pk.*), si el backend lo publica. Es la única credencial
+   * que el front puede leer (viene restringida por URL).
    */
   readonly apiKey = signal<string>('');
 
-  /** Proveedor de mapas que publica el backend; `google` mientras no diga otro. */
-  readonly proveedor = signal<string>('google');
+  /** Proveedor de mapas que publica el backend; `mapbox` mientras no diga otro. */
+  readonly proveedor = signal<string>('mapbox');
 
   /**
    * Pide la configuración al backend UNA sola vez (las llamadas siguientes

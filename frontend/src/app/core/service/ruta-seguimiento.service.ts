@@ -38,7 +38,7 @@ export interface ContextoRuta {
  *
  * The tracking screen polls the technician position every 15 s. Asking the
  * backend for a Directions route on every tick would be 4 paid requests per
- * minute per client watching the screen, and Google does not change its answer
+ * minute per client watching the screen, and Mapbox does not change its answer
  * in 15 s for a technician who has barely moved. So a request is only sent when
  * ALL of these hold:
  *
@@ -48,7 +48,7 @@ export interface ContextoRuta {
  *   technician moved more than 200 m since the last requested position.
  *
  * A request that ends without geometry (404/502/503 → `null`) still counts as a
- * request: otherwise a Google outage would turn every tick into a paid attempt.
+ * request: otherwise a Mapbox outage would turn every tick into a paid attempt.
  *
  * The decoded route lives here (`rutaCodificada`) so the page only forwards it
  * to the map; the in-flight request dies with `detener()`.
@@ -86,7 +86,7 @@ export class RutaSeguimientoService {
       .ruta(origen, destino)
       .pipe(finalize(() => (this.enVuelo = false)))
       .subscribe({
-        // `polyline === ""` means Google answered without geometry: the map
+        // `polyline === ""` means Mapbox answered without geometry: the map
         // falls back to the straight line instead of drawing nothing.
         next: (ruta) => this.rutaCodificada.set(ruta?.polyline || null),
         error: () => this.rutaCodificada.set(null),
