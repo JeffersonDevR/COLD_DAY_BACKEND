@@ -52,12 +52,13 @@ public class BuscarTecnicosCercanosUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<TecnicoCercanoResponse> buscar(Point centro, double radioKm, Set<CategoriaServicio> categorias) {
+    public List<TecnicoCercanoResponse> buscar(Point centro, double radioKm, Set<CategoriaServicio> categorias,
+            Long excluirUsuarioId) {
         // The radar only lists technicians whose position is fresh: the window
         // comes from the aggregate, never from a local literal.
         Instant desde = Tecnico.desdeVigenciaUbicacion(clock.instant());
         List<TecnicoCercano> cercanos = disponibilidadRepository
-                .buscarDisponiblesEnRadio(centro, radioKm, categorias, desde, null);
+                .buscarDisponiblesEnRadio(centro, radioKm, categorias, desde, excluirUsuarioId);
         if (cercanos.isEmpty()) {
             return List.of();
         }

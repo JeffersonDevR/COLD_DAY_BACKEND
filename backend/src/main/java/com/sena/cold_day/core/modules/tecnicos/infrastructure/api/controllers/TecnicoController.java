@@ -150,12 +150,13 @@ public class TecnicoController {
     @GetMapping("/cercanos")
     @PreAuthorize("hasAnyRole('CLIENTE','TECNICO')")
     public List<TecnicoCercanoApiResponse> cercanos(
+            @AuthenticationPrincipal AuthenticatedUser principal,
             @RequestParam @DecimalMin("-90.0") @DecimalMax("90.0") double lat,
             @RequestParam @DecimalMin("-180.0") @DecimalMax("180.0") double lng,
             @RequestParam(defaultValue = "10.0") @DecimalMin("0.1") @DecimalMax("100.0") double radioKm,
             @RequestParam(required = false) CategoriaServicio categoria) {
         Set<CategoriaServicio> categorias = categoria == null ? Set.of() : Set.of(categoria);
-        return buscarCercanos.buscar(new Point(lat, lng), radioKm, categorias).stream()
+        return buscarCercanos.buscar(new Point(lat, lng), radioKm, categorias, principal.usuarioId().valor()).stream()
                 .map(TecnicoCercanoApiResponse::from)
                 .toList();
     }
