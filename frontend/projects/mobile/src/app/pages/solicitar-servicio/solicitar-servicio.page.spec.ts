@@ -503,19 +503,14 @@ describe('SolicitarServicioPage móvil', () => {
     expect(enviar.getAttribute('aria-busy')).toBe('false');
   });
 
-  it('el dictado por voz solo se ofrece cuando el WebView soporta el reconocimiento', () => {
+  it('no ofrece dictado por voz', () => {
     const { fixture, page } = setup();
     prepararSolicitud(page);
     page.avanzar();
     fixture.detectChanges();
 
-    const dictado = fixture.nativeElement.querySelector(
-      '[data-testid="dictar-falla"]',
-    ) as HTMLButtonElement | null;
-    expect(dictado).not.toBeNull();
-    // jsdom no implementa SpeechRecognition: el botón queda deshabilitado.
-    expect(dictado?.disabled).toBe(true);
-    expect(dictado?.textContent).toContain('Dictar por voz');
+    expect(fixture.nativeElement.querySelector('[data-testid="dictar-falla"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Dictar por voz');
   });
 
   describe('flujo en tres pasos', () => {

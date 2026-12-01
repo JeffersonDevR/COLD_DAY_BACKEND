@@ -307,7 +307,7 @@ Prototipos en `docs/design/dark-ops/<carpeta>/` (`code.html`, a veces `screen.pn
 | c0/c1 | `pages/solicitudes-proveedor` | proveedor |
 | c2_documentos | `pages/documentos-proveedor` | proveedor |
 
-Flujo de solicitud (3 pasos): CTA `Continuar` → `Continuar a revisión` → `Solicitar técnico`; categoría = tarjeta vertical sin truncar con check 24×24 y selección por `ion-radio-group`; descripción con dictado ≥44×48 (Web Speech con fallback a teclado); ubicación = una tarjeta `ion-item button` ≥64 px; sin sección de evidencia fotográfica ni "Próximamente"; hint `Desliza para volver`; CTA fijo 52 px con helper de 12 px encima.
+Flujo de solicitud (3 pasos): CTA `Continuar` → `Continuar a revisión` → `Solicitar técnico`; categoría = tarjeta vertical sin truncar con check 24×24 y selección por `ion-radio-group`; descripción solo por teclado (el dictado por voz se retiró: el WebView de Android no lo soporta); ubicación = una tarjeta `ion-item button` ≥64 px; sin sección de evidencia fotográfica ni "Próximamente"; hint `Desliza para volver`; CTA fijo 52 px con helper de 12 px encima.
 
 Mapa de navegación por rol, huecos de funcionalidad, lo bloqueado por backend y decisiones pendientes: [`docs/design/NAVEGACION.md`](docs/design/NAVEGACION.md). Paridad web↔móvil y qué es solo-web (admin/contable): `docs/mobile-paridad.md`. Las reglas renegociadas frente a Stitch ya viven en §0.1 y en la regla afectada; `docs/design/renovacion-reglas-stitch.md` queda como historia.
 
