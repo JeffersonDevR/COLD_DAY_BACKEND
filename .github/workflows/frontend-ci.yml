@@ -117,7 +117,6 @@ jobs:
       APP_SEED_ENABLED: 'true'
       UI_AUDIT_PASSWORD: ${{ secrets.UI_AUDIT_PASSWORD }}
       UI_AUDIT_BASE: http://localhost:4200
-      UI_AUDIT_OUT: ${{ runner.temp }}/ui-audit
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 25 (Temurin)
@@ -167,6 +166,9 @@ jobs:
           echo "::error::la app no se sirvió"; tail -n 100 /tmp/serve.log; exit 1
       - name: UI audit (13 rutas × 5 anchos)
         working-directory: frontend
+        # `runner` solo existe a nivel de paso: en el `env:` del job invalida el archivo.
+        env:
+          UI_AUDIT_OUT: ${{ runner.temp }}/ui-audit
         run: npm run ui:audit
       - name: Upload screenshots
         if: always()
