@@ -2,6 +2,7 @@ package com.sena.cold_day.core.modules.proveedores.application.usecases;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -59,13 +60,15 @@ public class SolicitarInsumoUseCase {
     private final Clock clock;
     private final long vigenciaMs;
     private final double radioInicialKm;
+    private final PartesDeLaOrden partes;
 
     @SuppressWarnings("java:S107") // Colaboradores del caso de uso mas dos valores de configuracion; no hay agrupacion natural.
     public SolicitarInsumoUseCase(RequerimientoInsumoRepository requerimientoRepository,
             OfertaInsumoRepository ofertaRepository, ProveedorRepository proveedorRepository,
             NotificacionInsumoPort notificacion, CalculadoraEtaInsumo calculadoraEta, Clock clock,
             @Value("${app.insumos.vigencia-ms:900000}") long vigenciaMs,
-            @Value("${app.insumos.radio-inicial-km:10}") double radioInicialKm) {
+            @Value("${app.insumos.radio-inicial-km:10}") double radioInicialKm,
+            PartesDeLaOrden partes) {
         this.requerimientoRepository = requerimientoRepository;
         this.ofertaRepository = ofertaRepository;
         this.proveedorRepository = proveedorRepository;
@@ -74,6 +77,7 @@ public class SolicitarInsumoUseCase {
         this.clock = clock;
         this.vigenciaMs = vigenciaMs;
         this.radioInicialKm = radioInicialKm;
+        this.partes = partes;
     }
 
     /** Duration of one radius window: a quarter of the total vigencia. */
@@ -114,11 +118,15 @@ public class SolicitarInsumoUseCase {
      */
     @Transactional
     public int ofrecer(RequerimientoInsumo requerimiento, double radioKm, Instant ahora) {
-        Set<ProveedorId> yaOfertados = ofertaRepository.proveedoresOfertados(requerimiento.getId());
+        Set<ProveedorId> descartados = new HashSet<>(ofertaRepository.proveedoresOfertados(requerimiento.getId()));
+        // El tecnico y el cliente de la orden no pueden ser tambien su proveedor.
+        partes.usuarios(requerimiento.getOtId(), requerimiento.getTecnicoId())
+                .forEach(usuarioId -> proveedorRepository.findByUsuarioId(usuarioId)
+                        .ifPresent(propio -> descartados.add(propio.getId())));
         int creadas = 0;
         for (ProveedorCercano cercano : proveedorRepository.buscarElegiblesEnRadio(requerimiento.getDestino(),
                 radioKm)) {
-            if (yaOfertados.contains(cercano.proveedorId())) {
+            if (descartados.contains(cercano.proveedorId())) {
                 continue;
             }
             OfertaInsumo oferta = ofertaRepository.save(OfertaInsumo.crear(requerimiento.getId(),

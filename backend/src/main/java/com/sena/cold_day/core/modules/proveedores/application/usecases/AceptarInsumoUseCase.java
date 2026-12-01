@@ -48,16 +48,18 @@ public class AceptarInsumoUseCase {
     private final CalculadoraEtaInsumo calculadoraEta;
     private final NotificacionInsumoPort notificacion;
     private final Clock clock;
+    private final PartesDeLaOrden partes;
 
     public AceptarInsumoUseCase(RequerimientoInsumoRepository requerimientoRepository,
             OfertaInsumoRepository ofertaRepository, ProveedorRepository proveedorRepository,
-            CalculadoraEtaInsumo calculadoraEta, NotificacionInsumoPort notificacion, Clock clock) {
+            CalculadoraEtaInsumo calculadoraEta, NotificacionInsumoPort notificacion, Clock clock, PartesDeLaOrden partes) {
         this.requerimientoRepository = requerimientoRepository;
         this.ofertaRepository = ofertaRepository;
         this.proveedorRepository = proveedorRepository;
         this.calculadoraEta = calculadoraEta;
         this.notificacion = notificacion;
         this.clock = clock;
+        this.partes = partes;
     }
 
     /**
@@ -80,6 +82,10 @@ public class AceptarInsumoUseCase {
         RequerimientoInsumo requerimiento = requerimientoRepository.buscarPorId(oferta.getRequerimientoId())
                 .orElseThrow(() -> new RequerimientoInsumoNoEncontradoException(oferta.getRequerimientoId()));
         if (!requerimiento.estaVigente(ahora)) {
+            throw new OfertaInsumoNoDisponibleException(ofertaId);
+        }
+        // La oferta pudo crearse antes de excluir a las partes de la orden.
+        if (partes.usuarios(requerimiento.getOtId(), requerimiento.getTecnicoId()).contains(usuarioId.valor())) {
             throw new OfertaInsumoNoDisponibleException(ofertaId);
         }
 

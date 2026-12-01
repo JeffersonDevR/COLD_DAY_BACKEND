@@ -65,6 +65,7 @@ class SolicitarInsumoUseCaseTest {
     @Mock OfertaInsumoRepository ofertaRepository;
     @Mock ProveedorRepository proveedorRepository;
     @Mock NotificacionInsumoPort notificacion;
+    @Mock PartesDeLaOrden partes;
 
     private SolicitarInsumoUseCase useCase;
 
@@ -72,7 +73,28 @@ class SolicitarInsumoUseCaseTest {
     void setUp() {
         useCase = new SolicitarInsumoUseCase(requerimientoRepository, ofertaRepository, proveedorRepository,
                 notificacion, new CalculadoraEtaInsumo(30.0, 240), Clock.fixed(AHORA, ZoneOffset.UTC),
-                VIGENCIA_MS, RADIO_INICIAL_KM);
+                VIGENCIA_MS, RADIO_INICIAL_KM, partes);
+    }
+
+    @Test
+    void noOfertaAlProveedorQueEsParteDeLaOrden() {
+        ProveedorId propio = ProveedorId.nueva();
+        ProveedorId ajeno = ProveedorId.nueva();
+        com.sena.cold_day.core.modules.proveedores.domain.aggregates.Proveedor proveedor =
+                org.mockito.Mockito.mock(com.sena.cold_day.core.modules.proveedores.domain.aggregates.Proveedor.class);
+        when(proveedor.getId()).thenReturn(propio);
+        when(partes.usuarios(OT_ID, TECNICO_ID)).thenReturn(java.util.Set.of(7L));
+        when(proveedorRepository.findByUsuarioId(7L)).thenReturn(Optional.of(proveedor));
+        when(requerimientoRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(ofertaRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(proveedorRepository.buscarElegiblesEnRadio(DESTINO, RADIO_INICIAL_KM))
+                .thenReturn(List.of(new ProveedorCercano(propio, 1.0), new ProveedorCercano(ajeno, 3.0)));
+
+        useCase.solicitar(OT_ID, TECNICO_ID, DESTINO, LINEAS, null);
+
+        ArgumentCaptor<OfertaInsumo> ofertas = ArgumentCaptor.forClass(OfertaInsumo.class);
+        verify(ofertaRepository).save(ofertas.capture());
+        assertThat(ofertas.getValue().getProveedorId()).isEqualTo(ajeno);
     }
 
     @Test
