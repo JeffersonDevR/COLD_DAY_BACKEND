@@ -14,21 +14,21 @@ import { Point } from '../models/common.models';
 import { rutaLocal } from './distancia-local';
 
 /**
- * Fachada del proxy seguro /api/maps del backend (Google Maps Platform).
+ * Fachada del proxy seguro /api/maps del backend (Mapbox).
  *
  * El backend guarda la server key; el frontend solo pide geocodificación,
  * autocompletado y la ruta real por calles. En modo mock devuelve datos
- * sembrados de Cúcuta para que la UI funcione sin backend ni cuota de Google.
+ * sembrados de Cúcuta para que la UI funcione sin backend ni cuota de Mapbox.
  *
- * La ruta (`ruta`) SÍ gasta cuota de Google en el backend, por eso la pide
+ * La ruta (`ruta`) SÍ gasta cuota de Mapbox en el backend, por eso la pide
  * `RutaSeguimientoService` con su guard de costo: nunca en cada tick del
  * sondeo. La distancia y la ETA que se muestran en texto siguen calculándose
  * en el navegador (core/service/distancia-local).
  */
 /**
  * Encoded street route from the mock technician position (7.9, -72.5) to the
- * mock service point (7.88, -72.49) in Cúcuta. It is a valid Google polyline,
- * so `google.maps.geometry.encoding.decodePath` renders it like a real route.
+ * mock service point (7.88, -72.49) in Cúcuta. It is a valid precision-5 polyline,
+ * so `decodificarPolyline` renders it like a real route.
  */
 const POLYLINE_MOCK_CUCUTA =
   '_~eo@~coyLnF{EbG_DvGsDjH_DjHsDrIcBfJsDrIkCrI_D~HgE~H_DjH_DjH?';
@@ -96,8 +96,8 @@ export class MapsApi {
    * POST /api/maps/ruta { origen:{lat,lng}, destino:{lat,lng} } → real route.
    *
    * Never throws: the map is decoration over the tracking screen, so a 404
-   * (Google found no drivable route), a 503 (Maps disabled on the backend) or a
-   * 502 (Google answered an error) all collapse to `null` and the map keeps the
+   * (Mapbox found no drivable route), a 503 (Maps disabled on the backend) or a
+   * 502 (Mapbox answered an error) all collapse to `null` and the map keeps the
    * straight line. Collapsing here (instead of in the page) keeps every caller
    * free of error branches.
    */
@@ -117,7 +117,7 @@ export class MapsApi {
    * Seeded street route between the usual mock technician position and the
    * mock service point (both in Cúcuta). The geometry is a real encoded
    * polyline, so decoding it in the map exercises the same path as production
-   * without asking Google. Distances come from the local haversine estimate so
+   * without asking Mapbox. Distances come from the local haversine estimate so
    * the text stays consistent with the seeded coordinates.
    */
   private rutaMock(origen: Point, destino: Point): RutaApi {

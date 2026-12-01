@@ -2,7 +2,7 @@ import type { Signal } from '@angular/core';
 
 /**
  * Contrato propio del mapa. Las pantallas describen QUÉ dibujar (marcadores,
- * líneas, encuadre) y el motor decide CÓMO con el SDK de su proveedor (Google,
+ * líneas, encuadre) y el motor decide CÓMO con el SDK de su proveedor (Mapbox,
  * Mapbox…). Nada de este archivo menciona tipos de un proveedor.
  */
 

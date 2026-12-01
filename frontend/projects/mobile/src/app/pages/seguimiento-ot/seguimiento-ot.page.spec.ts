@@ -14,7 +14,7 @@ import { POLL_INTERVAL_MS } from '@core/service/visible-tab-polling';
 import { signal } from '@angular/core';
 import { MobileToastService } from '../../core/toast.service';
 import { SeguimientoOtPage } from './seguimiento-ot.page';
-import { GoogleMapsLoaderService } from '@core/service/google-maps-loader';
+import { MapboxMotor } from '@core/maps/mapbox-motor';
 import { MAPA_MOTOR } from '@core/maps/mapa-motor.token';
 import { MapaConfigService } from '@core/service/mapa-config.service';
 import type { EscenaMapa, MapaInstancia, MapaMotor } from '@core/maps/mapa-motor';
@@ -46,11 +46,12 @@ const UBICACION_TECNICO: Point = { latitud: 7.9, longitud: -72.51 };
 
 function loaderMapaStub(over: Record<string, unknown> = {}) {
   return {
-    isLoaded: () => false,
-    isLoading: () => false,
-    loadError: () => 'No fue posible cargar Google Maps JavaScript API.',
-    init: vi.fn(() => Promise.resolve(false)),
+    nombre: 'mapbox',
+    listo: () => false,
+    cargando: () => false,
+    cargar: vi.fn(() => Promise.resolve(false)),
     reintentar: vi.fn(() => Promise.resolve(false)),
+    crear: vi.fn(),
     ...over,
   };
 }
@@ -107,8 +108,8 @@ function setup({
       { provide: ClientesApi, useValue: clientes },
       { provide: SseService, useValue: sseMock },
       { provide: MobileToastService, useValue: toast },
-      // Maps nunca carga en jsdom: el bloque de mapa queda en su tarjeta honesta.
-      { provide: GoogleMapsLoaderService, useValue: loaderStub },
+      // Mapbox nunca carga en jsdom: el bloque de mapa queda en su tarjeta honesta.
+      { provide: MapboxMotor, useValue: loaderStub },
       ...(motor ? [{ provide: MAPA_MOTOR, useValue: motor }] : []),
     ],
   });
@@ -653,7 +654,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     const loader = loaderMapaStub();
     const { fixture } = setup({ loader });
 
-    // La página real instancia el hijo con el loader stubbeado: sin Maps, el
+    // La página real instancia el hijo con el loader stubbeado: sin Mapbox, el
     // bloque de mapa es una tarjeta honesta con salida. Primero llega la config
     // (mientras tanto dice "Cargando mapa…") y luego el motor falla.
     await fixture.whenStable();

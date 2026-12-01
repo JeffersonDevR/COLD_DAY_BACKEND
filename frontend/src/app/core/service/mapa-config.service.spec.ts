@@ -77,11 +77,11 @@ describe('MapaConfigService', () => {
     expect(service.proveedor()).toBe('mapbox');
   });
 
-  it('usa google si el backend no manda proveedor, lo manda vacío o no responde', async () => {
+  it('usa mapbox si el backend no manda proveedor, lo manda vacío o no responde', async () => {
     const sinCampo = service.cargar();
     http.expectOne('/api/config/maps').flush({ proveedor: '  ' });
     await sinCampo;
-    expect(service.proveedor()).toBe('google');
+    expect(service.proveedor()).toBe('mapbox');
 
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
@@ -90,7 +90,7 @@ describe('MapaConfigService', () => {
     const caida = otro.cargar();
     http2.expectOne('/api/config/maps').flush('nope', { status: 500, statusText: 'Error' });
     await caida;
-    expect(otro.proveedor()).toBe('google');
+    expect(otro.proveedor()).toBe('mapbox');
   });
 
   it('completa lo que el backend no envía con los valores por defecto', async () => {

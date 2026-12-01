@@ -82,7 +82,7 @@ Cada módulo replica el mismo patrón interno:
 | `tecnicos` | Perfil de técnico: categorías, certificaciones/documentos, validación y disponibilidad | `Tecnico` |
 | `ot` (órdenes de trabajo) | Ciclo de vida completo de una orden de servicio, despacho geolocalizado | `Ot`, entidad `OfertaOt` |
 | `geolocalizacion` | Captura de ubicación GPS y búsqueda espacial de técnicos cercanos | (sin agregado propio — orquesta sobre `Tecnico`/`Cliente`) |
-| `maps` | Proxy seguro a Google Maps (geocoding, autocomplete, distance matrix) | (stateless) |
+| `maps` | Proxy seguro a Mapbox (geocodificación, autocompletado, direcciones) | (stateless) |
 | `administracion` | Liquidaciones de pago técnico↔plataforma, disputas, métricas de dashboard | `Liquidacion`, entidad `Disputa` |
 | `proveedores` | Identidad del proveedor y despacho de insumos (solicitud, oferta al proveedor, entrega) | `Proveedor`, `RequerimientoInsumo`, entidad `OfertaInsumo` |
 
@@ -171,7 +171,7 @@ Todo dentro de una única transacción — cualquier fallo revierte la OT a `BUS
 - `tarifa = min(base + marginal, precio-max)` (tope 80.000 COP, aplicado **antes** del redondeo) y luego redondeo a `redondeo-cop` (100 COP).
 - Más allá de `radio-max-km` (30 km) la estimación queda **fuera de rango**: `POST /api/ot/tarifa/estimar` responde **HTTP 200** con `banda` y `tarifa` en `null` (nunca un centinela); `400` se reserva a entrada malformada.
 - `banda` es el índice 0..4 del tramo más alto alcanzado (`0` = solo base).
-- Fuente de la distancia: `ROAD` (Google Maps Distance Matrix) o `LINEAL` (Haversine al centro configurado) cuando Maps no está disponible; **una falla de Maps nunca bloquea la OT**.
+- Fuente de la distancia: `ROAD` (Mapbox Directions) o `LINEAL` (Haversine al centro configurado) cuando Maps no está disponible; **una falla de Maps nunca bloquea la OT**.
 - La tarifa autoritativa se calcula y persiste en `ot.tarifa_visita` / `ot.distancia_km` / `ot.tarifa_fuente` al **finalizar** o al **cancelar fuera de la ventana gratuita**; aceptar una oferta no persiste nada.
 
 Claves `app.tarifa.*`: `base`, `radio-metropolitano-km`, `radio-max-km`, `precio-max`, `redondeo-cop`, `centro-lat`, `centro-lng`; los tramos usan los defaults de `TarifaProperties`.
@@ -227,7 +227,7 @@ Contexto delimitado que cubre la identidad del proveedor y el despacho de insumo
 
 ## 10. Módulo `maps`
 
-- Proxy backend a Google Maps Platform para que la API key nunca llegue al navegador.
+- Proxy backend a Mapbox para que el token del servidor nunca llegue al navegador (el navegador usa solo un token público pk.* restringido por URL).
 - APIs consumidas vía `RestClient` (no `RestTemplate`): Geocoding, Places Autocomplete, Distance Matrix.
 - Feature flag: `app.maps.enabled` — si está deshabilitado o sin key, `MapsNoDisponibleException` → 503.
 - **Endpoints** (`/api/maps`, requiere autenticación): `GET /estado`, `POST /geocode`, `GET /inversa`, `GET /autocompletar`, `POST /distancia`.

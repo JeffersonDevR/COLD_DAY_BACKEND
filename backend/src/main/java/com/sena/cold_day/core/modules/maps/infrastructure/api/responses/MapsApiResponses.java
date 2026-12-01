@@ -35,7 +35,7 @@ public final class MapsApiResponses {
     /**
      * Ruta real por calles: distancia, ETA y el polyline codificado. Es el
      * contrato que consume el mapa de seguimiento para dibujar la calle; el
-     * payload crudo de Google ({@code routes}, {@code legs}, {@code copyrights})
+     * payload crudo del proveedor ({@code routes}, {@code legs}, {@code copyrights})
      * nunca sale del backend.
      */
     public record RutaApiResponse(double distanciaKm, double duracionMin, String polyline) {
@@ -46,7 +46,7 @@ public final class MapsApiResponses {
 
     /**
      * Map view configuration served to the frontend (GET /api/config/maps).
-     * Mirrors the Google Maps shapes ({@code LatLngLiteral} and
+     * Mirrors the usual map shapes ({@code LatLngLiteral} and
      * {@code LatLngBoundsLiteral}) so the frontend can hand them straight to the
      * map component. {@code proveedor} names the map engine the frontend loads.
      */
@@ -54,11 +54,11 @@ public final class MapsApiResponses {
             double radioInicialKm, double radioMaxKm, double radioPasoKm, String proveedor) {
     }
 
-    /** Center of the map view (mirrors the Google Maps {@code LatLngLiteral}). */
+    /** Center of the map view (a {@code lat}/{@code lng} pair). */
     public record CentroApiResponse(double lat, double lng) {
     }
 
-    /** Strict bounds of the map view (mirrors the Google Maps {@code LatLngBoundsLiteral}). */
+    /** Strict bounds of the map view (north/south/east/west). */
     public record BoundsApiResponse(double north, double south, double east, double west) {
     }
 }

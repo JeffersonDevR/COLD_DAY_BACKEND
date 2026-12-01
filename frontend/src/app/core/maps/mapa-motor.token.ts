@@ -1,30 +1,30 @@
 import { InjectionToken, computed, inject, signal } from '@angular/core';
 import { MapaConfigService } from '../service/mapa-config.service';
-import { GoogleMotor } from './google-motor';
+import { MapboxMotor } from './mapbox-motor';
 import { MapaInstancia, MapaMotor, MapaOpciones } from './mapa-motor';
 
 /**
  * Elige el motor según el proveedor que publica el backend. Un valor ausente o
- * desconocido cae a Google: un proveedor mal escrito no debe dejar la app sin
+ * desconocido cae a Mapbox: un proveedor mal escrito no debe dejar la app sin
  * mapa. Para sumar un proveedor: crear su `MapaMotor` y añadir su caso aquí.
  */
-function elegir(proveedor: string, google: GoogleMotor): MapaMotor {
+function elegir(proveedor: string, mapbox: MapboxMotor): MapaMotor {
   switch (proveedor) {
-    case 'google':
+    case 'mapbox':
     default:
-      return google;
+      return mapbox;
   }
 }
 
 /**
  * Motor perezoso: el proveedor se decide cuando llega la configuración del
  * backend (primer `cargar()` o `reintentar()`), no al inyectarse. En el móvil la
- * config no se pide al arrancar, así que leerla al construir fijaría `google`
+ * config no se pide al arrancar, así que leerla al construir fijaría `mapbox`
  * para toda la sesión aunque el backend publicara otro.
  */
 class MotorSeleccionado extends MapaMotor {
   private readonly config = inject(MapaConfigService);
-  private readonly google = inject(GoogleMotor);
+  private readonly mapbox = inject(MapboxMotor);
 
   private readonly elegido = signal<MapaMotor | null>(null);
   private readonly resolviendo = signal(false);
@@ -60,7 +60,7 @@ class MotorSeleccionado extends MapaMotor {
       this.resolviendo.set(true);
       try {
         await this.config.cargar();
-        const motor = elegir(this.config.proveedor(), this.google);
+        const motor = elegir(this.config.proveedor(), this.mapbox);
         this.elegido.set(motor);
         return motor;
       } finally {

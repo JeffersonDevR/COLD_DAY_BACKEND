@@ -685,8 +685,8 @@ export interface SugerenciaApiResponse {
 }
 
 /**
- * Route measured by the backend through the Google Directions API.
- * `polyline` is the encoded street geometry; it may be `""` when Google
+ * Route measured by the backend through the Mapbox Directions API.
+ * `polyline` is the encoded street geometry; it may be `""` when Mapbox
  * answered without geometry, in which case the map falls back to a straight
  * line.
  */

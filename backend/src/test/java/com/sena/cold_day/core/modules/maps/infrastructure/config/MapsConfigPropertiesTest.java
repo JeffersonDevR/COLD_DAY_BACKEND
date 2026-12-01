@@ -44,10 +44,10 @@ class MapsConfigPropertiesTest {
     }
 
     @Test
-    void sinProveedorConfiguradoElMapaEsGoogle() {
-        assertThat(conDefaults().proveedor()).isEqualTo("google");
+    void sinProveedorConfiguradoElMapaEsMapbox() {
+        assertThat(conDefaults().proveedor()).isEqualTo("mapbox");
         assertThat(new MapsConfigProperties(null, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, "  ").proveedor())
-                .isEqualTo("google");
+                .isEqualTo("mapbox");
     }
 
     @Test

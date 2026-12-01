@@ -107,6 +107,7 @@
             "browser": "projects/mobile/src/main.ts",
             "tsConfig": "projects/mobile/tsconfig.app.json",
             "outputPath": "dist/mobile",
+            "allowedCommonJsDependencies": ["mapbox-gl"],
             "assets": [
               {
                 "glob": "**/*",

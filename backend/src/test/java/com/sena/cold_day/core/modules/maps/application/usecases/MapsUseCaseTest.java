@@ -32,7 +32,7 @@ import com.sena.cold_day.core.modules.maps.infrastructure.config.MapsProperties;
  * 503 — when maps is disabled, unconfigured, has no route or fails.
  *
  * <p>Since C1 it also pins the route cache: a second identical lookup must not
- * reach Google (every Directions call is billed), while a moved point must.
+ * reach Mapbox (every Directions call is billed), while a moved point must.
  */
 @ExtendWith(MockitoExtension.class)
 class MapsUseCaseTest {
@@ -49,7 +49,7 @@ class MapsUseCaseTest {
     }
 
     private static MapsProperties props(String apiKey, boolean enabled) {
-        return new MapsProperties(apiKey, enabled, "es", "CO", 4000, 60, 200);
+        return new MapsProperties(apiKey, enabled, "es", "CO", 4000, 60, 200, false);
     }
 
     @Test
@@ -84,7 +84,7 @@ class MapsUseCaseTest {
     @Test
     void devuelveVacioYNoPropagaCuandoElPuertoFalla() {
         when(maps.distancia(OLAT, OLNG, 8.0, -72.5))
-                .thenThrow(new IllegalStateException("Google no respondio"));
+                .thenThrow(new IllegalStateException("Mapbox no respondio"));
 
         assertThatCode(() -> useCase("server-key", true).distanciaOpcional(OLAT, OLNG, 8.0, -72.5))
                 .doesNotThrowAnyException();
@@ -210,7 +210,7 @@ class MapsUseCaseTest {
     }
 
     @Test
-    void unaSegundaLlamadaIdenticaNoVuelveAGoogle() {
+    void unaSegundaLlamadaIdenticaNoVuelveAMapbox() {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6)).thenReturn(Optional.of(RUTA));
         MapsUseCase useCase = useCase("server-key", true);
 
@@ -221,7 +221,7 @@ class MapsUseCaseTest {
     }
 
     @Test
-    void unOrigenDesplazadoSiVuelveAGoogle() {
+    void unOrigenDesplazadoSiVuelveAMapbox() {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6)).thenReturn(Optional.of(RUTA));
         when(maps.ruta(7.81, -72.5, 7.9, -72.6)).thenReturn(Optional.of(RUTA));
         MapsUseCase useCase = useCase("server-key", true);
@@ -240,7 +240,7 @@ class MapsUseCaseTest {
     @Test
     void unFalloNoSeCacheaYSeReintentaLaProximaLlamada() {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6))
-                .thenThrow(new IllegalStateException("Google no respondio"))
+                .thenThrow(new IllegalStateException("Mapbox no respondio"))
                 .thenReturn(Optional.of(RUTA));
         MapsUseCase useCase = useCase("server-key", true);
 

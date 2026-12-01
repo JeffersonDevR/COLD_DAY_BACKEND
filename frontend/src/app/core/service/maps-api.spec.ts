@@ -140,7 +140,7 @@ describe('MapsApi', () => {
     expect(await promise).toEqual({ distanciaKm: 2.4, duracionMin: 6, polyline: 'enc_polyline' });
   });
 
-  it.each([404, 502, 503])('ruta devuelve null con %i (el mapa no depende de Google)', async (status) => {
+  it.each([404, 502, 503])('ruta devuelve null con %i (el mapa no depende de Mapbox)', async (status) => {
     const promise = firstValueFrom(
       api.ruta({ latitud: 7.9, longitud: -72.5 }, { latitud: 7.88, longitud: -72.49 }),
     );

@@ -15,8 +15,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * credential the frontend may read (it is restricted by HTTP referrer).
  *
  * <p>{@code proveedor} tells the frontend which map engine to load
- * ({@code google} by default). It is normalized to lower case; the frontend
- * falls back to Google for any value it does not know, so an unknown name never
+ * ({@code mapbox} by default). It is normalized to lower case; the frontend
+ * falls back to Mapbox for any value it does not know, so an unknown name never
  * leaves the app without a map.
  */
 @ConfigurationProperties(prefix = "app.maps")
@@ -25,7 +25,7 @@ public record MapsConfigProperties(String browserApiKey, double centroLat, doubl
         double radioMaxKm, double radioPasoKm, String proveedor) {
 
     /** Map engine used when {@code app.maps.proveedor} is missing or blank. */
-    public static final String PROVEEDOR_POR_DEFECTO = "google";
+    public static final String PROVEEDOR_POR_DEFECTO = "mapbox";
 
     public MapsConfigProperties {
         if (browserApiKey != null && browserApiKey.isBlank()) {
