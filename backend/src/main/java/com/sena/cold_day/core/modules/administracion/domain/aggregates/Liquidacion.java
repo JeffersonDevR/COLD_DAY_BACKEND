@@ -152,6 +152,9 @@ public class Liquidacion {
                     "Solo se puede cargar el comprobante en PENDIENTE_CONSIGNACION o RECHAZADA, estado actual: "
                             + estado);
         }
+        if (!tieneArchivo()) {
+            throw new IllegalStateException("Adjunta el comprobante (foto o PDF) antes de enviar la referencia");
+        }
         this.comprobanteUrl = comprobanteUrl;
         this.motivoRechazo = null;
         this.estado = EstadoLiquidacion.EN_VERIFICACION;

@@ -52,10 +52,14 @@ class LiquidacionBloqueoOptimistaIT {
             b.executeWithoutResult(txB -> {                                      // otra peticion escribe y confirma
                 LiquidacionJpaEntity vistaB = springData.findById(id).orElseThrow();
                 Liquidacion deB = vistaB.toDomain();
+                deB.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                        "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
                 deB.cargarComprobante("REF-B");
                 vistaB.applyFromDomain(deB);
             });
             Liquidacion deA = vistaA.toDomain();                                 // A decide con datos ya viejos
+            deA.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                    "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
             deA.cargarComprobante("REF-A");
             vistaA.applyFromDomain(deA);
         })).isInstanceOf(ObjectOptimisticLockingFailureException.class);
