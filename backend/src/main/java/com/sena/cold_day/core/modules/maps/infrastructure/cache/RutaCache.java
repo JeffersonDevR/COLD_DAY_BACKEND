@@ -20,7 +20,7 @@ import com.sena.cold_day.core.modules.maps.infrastructure.config.MapsProperties;
  * <p>Cada llamada a Directions se factura por elemento, y el mapa de
  * seguimiento vuelve a pedir la ruta mientras el técnico se mueve. La cache es
  * el guardia de costo de esa operación: dos peticiones con el mismo par
- * origen/destino redondeado no salen a Google, y una respuesta "sin ruta"
+ * origen/destino redondeado no salen a Mapbox, y una respuesta "sin ruta"
  * también se guarda para no repetir una consulta que ya sabemos vacía.
  *
  * <p><b>Clave.</b> Las coordenadas se redondean a 5 decimales (~1 m), muy por
@@ -116,7 +116,7 @@ public class RutaCache {
         }
     }
 
-    /** Acierto de cache: {@code valor} vacío significa "Google no tiene ruta". */
+    /** Acierto de cache: {@code valor} vacío significa "Mapbox no tiene ruta". */
     public record Hit(Optional<Ruta> valor) {
     }
 

@@ -44,14 +44,14 @@ services:
         value: "false"
       - key: FCM_CREDENTIALS_JSON
         sync: false
-      - key: GOOGLE_MAPS_ENABLED
+      - key: MAPBOX_ENABLED
         value: "true"
-      # Server key: restringida por IP, solo la usa el backend. Nunca sale al front.
-      - key: GOOGLE_MAPS_API_KEY
+      # Token del servidor: solo lo usa el backend. Nunca sale al front.
+      - key: MAPBOX_ACCESS_TOKEN
         sync: false
-      # Browser key: restringida por HTTP referrer, es la unica que el backend
-      # publica en GET /api/config/maps. Debe ser DISTINTA de la server key.
-      - key: GOOGLE_MAPS_BROWSER_API_KEY
+      # Token publico (pk.*), restringido por URL: es el unico que el backend
+      # publica en GET /api/config/maps. Debe ser DISTINTO del token del servidor.
+      - key: MAPBOX_BROWSER_TOKEN
         sync: false
 
   # Landing pública (proyecto separado, estático). Ver landing/README.md.

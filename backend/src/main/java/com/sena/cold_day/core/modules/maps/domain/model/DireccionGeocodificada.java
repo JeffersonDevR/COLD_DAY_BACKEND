@@ -1,7 +1,7 @@
 package com.sena.cold_day.core.modules.maps.domain.model;
 
 /**
- * Dirección normalizada devuelta por Google Geocoding.
+ * Dirección normalizada devuelta por la geocodificación.
  */
 public record DireccionGeocodificada(String direccionFormateada, double latitud, double longitud, String placeId) {
 

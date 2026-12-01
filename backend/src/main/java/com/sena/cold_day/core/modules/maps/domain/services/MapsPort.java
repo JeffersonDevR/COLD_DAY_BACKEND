@@ -9,8 +9,8 @@ import com.sena.cold_day.core.modules.maps.domain.model.RutaCalculada;
 import com.sena.cold_day.core.modules.maps.domain.model.SugerenciaDireccion;
 
 /**
- * Puerto de salida hacia Google Maps Platform. La implementación vive en
- * infrastructure/google y es la única que conoce la server key.
+ * Puerto de salida hacia el proveedor de mapas (Mapbox). La implementación vive en
+ * infrastructure/mapbox y es la única que conoce el token del servidor.
  */
 public interface MapsPort {
 
@@ -23,8 +23,8 @@ public interface MapsPort {
     Optional<RutaCalculada> distancia(double origenLat, double origenLng, double destinoLat, double destinoLng);
 
     /**
-     * Ruta real por calles (Directions API). Devuelve {@code Optional.empty()}
-     * cuando Google responde {@code ZERO_RESULTS}/{@code NOT_FOUND}, es decir
+     * Ruta real por calles. Devuelve {@code Optional.empty()}
+     * cuando el proveedor responde "sin ruta" ({@code NoRoute}), es decir
      * cuando no existe una ruta conduccible entre los dos puntos.
      */
     Optional<Ruta> ruta(double origenLat, double origenLng, double destinoLat, double destinoLng);

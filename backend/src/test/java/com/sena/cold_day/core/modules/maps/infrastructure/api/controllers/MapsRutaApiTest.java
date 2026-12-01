@@ -62,7 +62,7 @@ class MapsRutaApiTest {
                 .andExpect(jsonPath("$.distanciaKm").value(4.2))
                 .andExpect(jsonPath("$.duracionMin").value(11.5))
                 .andExpect(jsonPath("$.polyline").value("encoded_polyline"))
-                // The raw Google payload never leaves the backend: three fields,
+                // The raw Mapbox payload never leaves the backend: three fields,
                 // none of them routes/legs/copyrights.
                 .andExpect(jsonPath("$.*", hasSize(3)))
                 .andExpect(content().string(not(containsString("legs"))));
@@ -105,7 +105,7 @@ class MapsRutaApiTest {
     }
 
     @Test
-    void responde404CuandoGoogleNoTieneRuta() throws Exception {
+    void responde404CuandoMapboxNoTieneRuta() throws Exception {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6)).thenReturn(Optional.empty());
 
         mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
@@ -135,14 +135,14 @@ class MapsRutaApiTest {
     }
 
     /**
-     * A Google contract violation (a Directions body without a status, for
+     * A Mapbox contract violation (a Directions body without a status, for
      * example) must leave the API as a 502 with the canonical payload, never as
      * an unhandled 500.
      */
     @Test
-    void responde502ConApiErrorCuandoGoogleFalla() throws Exception {
+    void responde502ConApiErrorCuandoMapboxFalla() throws Exception {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6))
-                .thenThrow(new IllegalStateException("Google Maps falló (cálculo de ruta)"));
+                .thenThrow(new IllegalStateException("Mapbox falló (cálculo de ruta)"));
 
         mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isBadGateway())
@@ -150,7 +150,7 @@ class MapsRutaApiTest {
     }
 
     private MockMvc mvc(boolean enabled, String apiKey) {
-        MapsProperties props = new MapsProperties(apiKey, enabled, "es", "CO", 4000, 60, 200);
+        MapsProperties props = new MapsProperties(apiKey, enabled, "es", "CO", 4000, 60, 200, false);
         MapsUseCase useCase = new MapsUseCase(maps, props, new RutaCache(props));
         return MockMvcBuilders.standaloneSetup(new MapsController(useCase))
                 .setControllerAdvice(new MapsControllerAdvice())

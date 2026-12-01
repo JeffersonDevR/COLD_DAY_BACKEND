@@ -15,7 +15,7 @@ import com.sena.cold_day.core.shared.errors.ApiError;
 /**
  * Traduce los fallos Maps al payload canónico {@link ApiError}.
  * 503 = falta clave / deshabilitado (ver backend/.env.example).
- * 502 = Google respondió error o no hubo contacto.
+ * 502 = Mapbox respondió error o no hubo contacto.
  */
 @RestControllerAdvice(basePackageClasses = MapsController.class)
 public class MapsControllerAdvice {
@@ -40,7 +40,7 @@ public class MapsControllerAdvice {
 
     @ExceptionHandler(IllegalStateException.class)
     @ResponseStatus(HttpStatus.BAD_GATEWAY)
-    public List<ApiError> googleFallo(IllegalStateException ex) {
+    public List<ApiError> proveedorFallo(IllegalStateException ex) {
         return List.of(new ApiError(HttpStatus.BAD_GATEWAY.value(), ex.getMessage(), List.of()));
     }
 }

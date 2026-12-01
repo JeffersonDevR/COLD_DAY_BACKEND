@@ -33,14 +33,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 /**
- * Proxy seguro hacia Google Maps Platform: la server key nunca sale del
- * backend. El navegador usa su propia browser key (ver frontend
- * src/environments/*) solo para renderizar el mapa.
+ * Proxy seguro hacia Mapbox: el token del servidor nunca sale del
+ * backend. El navegador usa su propio token público (pk.*) solo para renderizar el mapa.
  */
 @RestController
 @RequestMapping("/api/maps")
 @PreAuthorize("isAuthenticated()")
-@Tag(name = "Maps", description = "Proxy Google Maps Platform (geocodificación, autocompletado, distancia, ruta)")
+@Tag(name = "Maps", description = "Proxy Mapbox (geocodificación, autocompletado, distancia, ruta)")
 @SecurityRequirement(name = "bearer-jwt")
 public class MapsController {
 
