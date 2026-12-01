@@ -37,7 +37,7 @@ import com.sena.cold_day.support.FkFixtures;
 @AutoConfigureMockMvc
 class ComprobanteArchivoControllerIT {
 
-    private static final byte[] JPG = { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, 1, 2, 3 };
+    private static final byte[] JPG = com.sena.cold_day.core.shared.infrastructure.storage.ArchivosDePrueba.jpg();
 
     @Autowired MockMvc mockMvc;
     @Autowired JdbcTemplate jdbc;
@@ -116,11 +116,25 @@ class ComprobanteArchivoControllerIT {
         assertThat(almacen.objetos().keySet()).hasSize(1)
                 .allMatch(k -> k.startsWith("comprobantes/" + l.getId().valor() + "/") && k.endsWith(".jpg"));
 
-        // La referencia sigue funcionando como siempre (y las apps antiguas la envian sin archivo).
+        // La referencia sigue funcionando como siempre.
         mockMvc.perform(post("/api/liquidaciones/" + l.getId().valor() + "/comprobante").header("Authorization", t)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"comprobanteUrl\":\"REF-123\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("EN_VERIFICACION"))
                 .andExpect(jsonPath("$.tieneArchivo").value(true));
+    }
+
+    @Test
+    void laReferenciaExigeArchivoYNoAdmiteEnlaces() throws Exception {
+        UUID tecnico = tecnico();
+        Liquidacion l = liquidacion(tecnico);
+        String t = "Bearer " + tokenTecnico(tecnico);
+        String ruta = "/api/liquidaciones/" + l.getId().valor() + "/comprobante";
+
+        mockMvc.perform(post(ruta).header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comprobanteUrl\":\"REF-123\"}")).andExpect(status().isConflict());
+        mockMvc.perform(multipart(subirRuta(l)).file(jpg()).header("Authorization", t)).andExpect(status().isOk());
+        mockMvc.perform(post(ruta).header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"comprobanteUrl\":\"https://ejemplo.test/x\"}")).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -137,12 +151,16 @@ class ComprobanteArchivoControllerIT {
         String t = "Bearer " + tokenTecnico(tecnico);
 
         Liquidacion enVerificacion = liquidacion(tecnico);
+        enVerificacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         enVerificacion.cargarComprobante("REF-1");
         liquidaciones.save(enVerificacion);
         mockMvc.perform(multipart(subirRuta(enVerificacion)).file(jpg()).header("Authorization", t))
                 .andExpect(status().isConflict());
 
         Liquidacion aprobada = liquidacion(tecnico);
+        aprobada.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         aprobada.cargarComprobante("REF-2");
         aprobada.aprobar(Instant.now());
         liquidaciones.save(aprobada);
@@ -151,6 +169,8 @@ class ComprobanteArchivoControllerIT {
         assertThat(almacen.objetos()).isEmpty();
 
         Liquidacion rechazada = liquidacion(tecnico);
+        rechazada.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         rechazada.cargarComprobante("REF-3");
         rechazada.rechazar("Borroso", Instant.now());
         liquidaciones.save(rechazada);

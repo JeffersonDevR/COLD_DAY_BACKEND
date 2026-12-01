@@ -237,6 +237,8 @@ class AdminStreamIT {
     private LiquidacionId crearLiquidacionEnVerificacion(OtId otId, TecnicoId tecnicoId) {
         Liquidacion liquidacion = Liquidacion.registrar(otId, tecnicoId, new BigDecimal("100000.00"),
                 MedioPago.EFECTIVO, new BigDecimal("0.10"), Instant.now());
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         liquidacion.cargarComprobante("https://soporte.example.com/comprobante.jpg");
         return liquidacionRepository.save(liquidacion).getId();
     }

@@ -36,7 +36,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class ProveedorArchivoControllerIT {
 
-    private static final byte[] PNG = { (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3 };
+    private static final byte[] PNG = com.sena.cold_day.core.shared.infrastructure.storage.ArchivosDePrueba.png();
 
     @Autowired MockMvc mockMvc;
     @Autowired JwtTokenIssuer tokenIssuer;

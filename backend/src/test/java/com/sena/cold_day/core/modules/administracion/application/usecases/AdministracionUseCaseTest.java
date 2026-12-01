@@ -200,6 +200,9 @@ class AdministracionUseCaseTest {
         when(tecnicoRepository.findByUsuarioIdAndActivoTrue(USUARIO_ID)).thenReturn(Optional.of(tecnico));
         when(liquidacionRepository.save(any(Liquidacion.class))).thenAnswer(i -> i.getArgument(0));
 
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
+
         var response = cargarComprobante.cargar(PRINCIPAL, liquidacion.getId(), "https://cdn/c.jpg");
 
         assertThat(response.estado()).isEqualTo(EstadoLiquidacion.EN_VERIFICACION);
@@ -565,6 +568,8 @@ class AdministracionUseCaseTest {
     private Liquidacion liquidacionEnVerificacion(OtId otId, TecnicoId tecnicoId) {
         Liquidacion liquidacion = Liquidacion.registrar(otId, tecnicoId, new BigDecimal("100000.00"),
                 MedioPago.EFECTIVO, new BigDecimal("0.15"), AHORA);
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         liquidacion.cargarComprobante("https://cdn/c.jpg");
         return liquidacion;
     }

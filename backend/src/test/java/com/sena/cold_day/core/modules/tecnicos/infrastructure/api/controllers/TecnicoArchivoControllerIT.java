@@ -34,7 +34,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class TecnicoArchivoControllerIT {
 
-    private static final byte[] PDF = "%PDF-1.7 contenido".getBytes();
+    private static final byte[] PDF = com.sena.cold_day.core.shared.infrastructure.storage.ArchivosDePrueba.pdf();
 
     @Autowired MockMvc mockMvc;
     @Autowired TecnicoRepository repository;

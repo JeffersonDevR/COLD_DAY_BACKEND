@@ -67,11 +67,21 @@ class LiquidacionTest {
     void cargarComprobanteMovesToVerificacionAndClearsRejection() {
         Liquidacion liquidacion = liquidacionPendiente();
 
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         liquidacion.cargarComprobante("https://cdn/coldday/comprobante.jpg");
 
         assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.EN_VERIFICACION);
         assertThat(liquidacion.getComprobanteUrl()).isEqualTo("https://cdn/coldday/comprobante.jpg");
         assertThat(liquidacion.getMotivoRechazo()).isNull();
+    }
+
+    @Test
+    void noEnviaAVerificacionSinArchivo() {
+        Liquidacion liquidacion = liquidacionPendiente();
+
+        assertThatThrownBy(() -> liquidacion.cargarComprobante("REF-1")).isInstanceOf(IllegalStateException.class);
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.PENDIENTE_CONSIGNACION);
     }
 
     @Test
@@ -121,6 +131,8 @@ class LiquidacionTest {
         Liquidacion liquidacion = liquidacionEnVerificacion();
         liquidacion.rechazar("ilegible", AHORA);
 
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         liquidacion.cargarComprobante("https://cdn/nuevo.jpg");
 
         assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.EN_VERIFICACION);
@@ -158,6 +170,8 @@ class LiquidacionTest {
 
     private Liquidacion liquidacionEnVerificacion() {
         Liquidacion liquidacion = liquidacionPendiente();
+        liquidacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         liquidacion.cargarComprobante("https://cdn/comprobante.jpg");
         return liquidacion;
     }

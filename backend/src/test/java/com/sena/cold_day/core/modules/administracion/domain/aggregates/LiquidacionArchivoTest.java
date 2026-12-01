@@ -38,6 +38,8 @@ class LiquidacionArchivoTest {
     @Test
     void permiteReemplazarTrasUnRechazo() {
         Liquidacion l = nueva();
+        l.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         l.cargarComprobante("REF-1");
         l.rechazar("Borroso", AHORA);
 
@@ -49,10 +51,14 @@ class LiquidacionArchivoTest {
     @Test
     void noPermiteAdjuntarEnVerificacionNiAprobada() {
         Liquidacion enVerificacion = nueva();
+        enVerificacion.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         enVerificacion.cargarComprobante("REF-1");
         assertThatThrownBy(() -> enVerificacion.adjuntarArchivo(ARCHIVO)).isInstanceOf(IllegalStateException.class);
 
         Liquidacion aprobada = nueva();
+        aprobada.adjuntarArchivo(new com.sena.cold_day.core.shared.domain.ArchivoAdjunto(
+                "comprobantes/x/a.jpg", "image/jpeg", java.time.Instant.EPOCH));
         aprobada.cargarComprobante("REF-1");
         aprobada.aprobar(AHORA);
         assertThatThrownBy(() -> aprobada.adjuntarArchivo(ARCHIVO)).isInstanceOf(IllegalStateException.class);

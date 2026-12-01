@@ -29,10 +29,10 @@ class ValidadorArchivoTest {
 
     @Test
     void aceptaJpegPngYPdfPorSuContenido() {
-        ArchivoValidado jpg = validador.validar(archivo("a.jpg", "image/jpeg", con(20, 0xFF, 0xD8, 0xFF)));
+        ArchivoValidado jpg = validador.validar(archivo("a.jpg", "image/jpeg", ArchivosDePrueba.jpg()));
         ArchivoValidado png = validador.validar(archivo("a.png", "image/png",
-                con(20, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)));
-        ArchivoValidado pdf = validador.validar(archivo("a.pdf", "application/pdf", "%PDF-1.7 x".getBytes()));
+                ArchivosDePrueba.png()));
+        ArchivoValidado pdf = validador.validar(archivo("a.pdf", "application/pdf", ArchivosDePrueba.pdf()));
 
         assertThat(jpg.tipoContenido()).isEqualTo("image/jpeg");
         assertThat(jpg.extension()).isEqualTo("jpg");
@@ -45,7 +45,7 @@ class ValidadorArchivoTest {
     @Test
     void ganaElContenidoSobreElNombreYElTipoDelCliente() {
         ArchivoValidado r = validador.validar(archivo("foto.pdf", "application/pdf",
-                con(20, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)));
+                ArchivosDePrueba.png()));
 
         assertThat(r.tipoContenido()).isEqualTo("image/png");
         assertThat(r.extension()).isEqualTo("png");
@@ -62,10 +62,36 @@ class ValidadorArchivoTest {
     @Test
     void rechazaMasDeDiezMbPeroAceptaExactamenteDiez() {
         assertThat(validador.validar(archivo("a.pdf", "application/pdf",
-                con(DIEZ_MB, '%', 'P', 'D', 'F', '-'))).contenido()).hasSize(DIEZ_MB);
+                pdfDe(DIEZ_MB))).contenido()).hasSize(DIEZ_MB);
         assertThatThrownBy(() -> validador.validar(archivo("a.pdf", "application/pdf",
                 con(DIEZ_MB + 1, '%', 'P', 'D', 'F', '-'))))
                 .isInstanceOf(ArchivoInvalidoException.class).hasMessage("El archivo supera 10 MB");
+    }
+
+    @Test
+    void rechazaPdfTruncadoEImagenQueNoSeDecodifica() {
+        assertThatThrownBy(() -> validador.validar(archivo("a.pdf", "application/pdf", "%PDF-1.7 x".getBytes())))
+                .isInstanceOf(ArchivoInvalidoException.class).hasMessage("El PDF esta incompleto");
+        assertThatThrownBy(() -> validador.validar(archivo("a.jpg", "image/jpeg", con(20, 0xFF, 0xD8, 0xFF))))
+                .isInstanceOf(ArchivoInvalidoException.class).hasMessage("La imagen esta danada");
+        assertThatThrownBy(() -> validador.validar(archivo("a.png", "image/png",
+                con(20, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))))
+                .isInstanceOf(ArchivoInvalidoException.class).hasMessage("La imagen esta danada");
+    }
+
+    @Test
+    void rechazaImagenDeMasDeCuarentaMegapixeles() {
+        byte[] enorme = ArchivosDePrueba.imagen("png", 8000, 5001);
+
+        assertThatThrownBy(() -> validador.validar(archivo("a.png", "image/png", enorme)))
+                .isInstanceOf(ArchivoInvalidoException.class).hasMessage("La imagen es demasiado grande");
+    }
+
+    private static byte[] pdfDe(int tamano) {
+        byte[] b = con(tamano, '%', 'P', 'D', 'F', '-');
+        byte[] fin = "%%EOF".getBytes();
+        System.arraycopy(fin, 0, b, tamano - fin.length, fin.length);
+        return b;
     }
 
     @Test
