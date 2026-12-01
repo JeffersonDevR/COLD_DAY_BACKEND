@@ -21,8 +21,19 @@ const MENSAJES_GPS: Readonly<Record<number, string>> = {
 /** Fallback para errores sin causa reconocible: no afirma un motivo que no consta. */
 const MENSAJE_GPS_DESCONOCIDO = 'No se pudo obtener la ubicación.';
 
+/** Causas de la app móvil (plugin nativo), que habla de los ajustes del teléfono y no del navegador. */
+export const MENSAJE_PERMISO_DENEGADO_NATIVO = 'Permiso de ubicación denegado. Actívalo en los ajustes del teléfono.';
+export const MENSAJE_GPS_APAGADO = 'Activa la ubicación de tu teléfono e inténtalo de nuevo.';
+export const MENSAJE_TIEMPO_AGOTADO = MENSAJES_GPS[TIMEOUT];
+export const MENSAJE_UBICACION_DESCONOCIDA = MENSAJE_GPS_DESCONOCIDO;
+
 /** Causas ya traducidas, para reconocer el error envuelto en `Error` que emite este servicio. */
-const CAUSAS_GPS_CONOCIDAS: readonly string[] = [...Object.values(MENSAJES_GPS), MENSAJE_GPS_DESCONOCIDO];
+const CAUSAS_GPS_CONOCIDAS: readonly string[] = [
+  ...Object.values(MENSAJES_GPS),
+  MENSAJE_GPS_DESCONOCIDO,
+  MENSAJE_PERMISO_DENEGADO_NATIVO,
+  MENSAJE_GPS_APAGADO,
+];
 
 /**
  * Traduce un `GeolocationPositionError` —o el `Error` ya envuelto que emiten
