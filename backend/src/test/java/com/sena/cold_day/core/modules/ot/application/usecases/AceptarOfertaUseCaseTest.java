@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.application.usecases;
 
+import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
+import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
 import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoBloqueadoPorLiquidacionException;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -78,15 +80,37 @@ class AceptarOfertaUseCaseTest {
     @Mock TecnicoRepository tecnicoRepository;
     @Mock ApplicationEventPublisher events;
     @Mock LiquidacionRepository liquidaciones;
+    @Mock ClienteRepository clienteRepository;
 
     private AceptarOfertaUseCase useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new AceptarOfertaUseCase(ofertaRepository, otRepository, historialRepository,
-                tecnicoRepository, events, Clock.fixed(AHORA, ZoneOffset.UTC), MAX_AUXILIARES, null, liquidaciones);
+                tecnicoRepository, events, Clock.fixed(AHORA, ZoneOffset.UTC), MAX_AUXILIARES, null, liquidaciones,
+                clienteRepository);
         // Por defecto el tecnico gana su puerta atomica; los tests de carrera la cierran.
         lenient().when(tecnicoRepository.ocuparSiDisponible(any())).thenReturn(1);
+    }
+
+    @Test
+    void noPuedeAceptarSuPropiaOrden() {
+        Tecnico tecnico = tecnicoDisponible();
+        OtId otId = OtId.nueva();
+        ClienteId clienteId = ClienteId.nueva();
+        OfertaOt oferta = ofertaPendiente(otId, tecnico.getId());
+        cuandoElTecnicoSeResuelve(tecnico);
+        cuandoLaOfertaExiste(oferta);
+        Cliente propio = org.mockito.Mockito.mock(Cliente.class);
+        when(propio.getId()).thenReturn(clienteId);
+        when(clienteRepository.findByUsuarioId(PRINCIPAL)).thenReturn(Optional.of(propio));
+        when(otRepository.buscarPorId(otId)).thenReturn(Optional.of(otAsignada(otId, clienteId, tecnico.getId())));
+
+        assertThatThrownBy(() -> useCase.aceptar(PRINCIPAL, oferta.getId(), 0))
+                .isInstanceOf(OfertaNoDisponibleException.class);
+
+        verify(otRepository, never()).intentarAsignar(any(), any(), any(),
+                org.mockito.ArgumentMatchers.anyDouble(), org.mockito.ArgumentMatchers.anyInt());
     }
 
     @Test

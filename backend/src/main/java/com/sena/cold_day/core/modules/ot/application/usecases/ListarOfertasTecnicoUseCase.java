@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
 import com.sena.cold_day.core.modules.ot.application.dto.OfertaTecnicoResumen;
@@ -84,6 +85,8 @@ public class ListarOfertasTecnicoUseCase {
                 .collect(Collectors.toMap(ot -> ot.getId().valor(), ot -> ot, (primero, repetido) -> primero));
 
         Map<UUID, String> nombresClientes = new HashMap<>();
+        // Las ofertas de sus propias ordenes no se muestran.
+        ClienteId propio = clienteRepository.findByUsuarioId(usuarioId).map(Cliente::getId).orElse(null);
         List<OfertaTecnicoResumen> resumen = new ArrayList<>(ofertas.size());
         for (OfertaOt oferta : ofertas) {
             Ot ot = oferta.getOtId() == null ? null : ordenes.get(oferta.getOtId().valor());
@@ -93,6 +96,9 @@ public class ListarOfertasTecnicoUseCase {
                 // a null nested summary and the client renders only offers that
                 // carry an order.
                 resumen.add(new OfertaTecnicoResumen(oferta, null, null));
+                continue;
+            }
+            if (propio != null && propio.equals(ot.getClienteId())) {
                 continue;
             }
             String clienteNombre = ot.getClienteId() == null ? null
