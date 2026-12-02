@@ -53,7 +53,7 @@ import { UsuariosApi } from '@core/service/usuarios-api';
     <ion-content class="cd-auth">
       <main class="cd-auth__inner">
         <header class="cd-auth__brand">
-          <h1 class="cd-wordmark">Recupera tu contraseña</h1>
+          <h1 class="cd-headline cd-auth__titulo">Recupera tu contraseña</h1>
           <p class="cd-tagline">Escribe el correo de tu cuenta y te enviamos un enlace para crear una nueva.</p>
         </header>
 

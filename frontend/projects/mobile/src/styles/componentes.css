@@ -167,6 +167,13 @@ section.cd-card + section.cd-card {
   padding-inline: 0.5rem;
 }
 
+/* Título de pantalla de las auth sin marca (recuperar): Grotesk en frase. */
+.cd-auth__titulo {
+  margin: 0;
+  font-size: 1.375rem;
+  line-height: 1.25;
+}
+
 /* «¿Olvidaste tu contraseña?»: alineado al final del formulario, target 44 px. */
 .cd-auth__olvido {
   margin: 0;
