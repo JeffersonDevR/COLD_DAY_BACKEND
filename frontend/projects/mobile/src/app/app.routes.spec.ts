@@ -28,6 +28,13 @@ describe('mobile routes', () => {
     expect(paths.indexOf('registro')).toBe(paths.indexOf('login') + 1);
   });
 
+  it('keeps password recovery public', () => {
+    const recuperar = routes.find((route) => route.path === 'recuperar');
+
+    expect(recuperar?.loadComponent).toBeTypeOf('function');
+    expect(recuperar?.canActivate).toBeUndefined();
+  });
+
   it('exposes one tab shell per mobile mode', () => {
     for (const modo of ['cliente', 'tecnico', 'proveedor'] as const) {
       const route = routes.find((item) => item.path === modo);

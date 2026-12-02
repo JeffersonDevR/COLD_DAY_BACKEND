@@ -178,6 +178,14 @@ describe('LoginPage móvil', () => {
     expect(page.verPassword()).toBe(false);
   });
 
+  it('ofrece recuperar la contraseña', () => {
+    const { fixture } = setup(of(respuesta));
+    const enlace = fixture.nativeElement.querySelector('[data-testid="ir-recuperar"]');
+
+    expect(enlace.getAttribute('href')).toBe('/recuperar');
+    expect(enlace.textContent.trim()).toBe('¿Olvidaste tu contraseña?');
+  });
+
   it('ofrece el enlace al registro', () => {
     const { fixture } = setup(of(respuesta));
     const enlace = fixture.nativeElement.querySelector('[data-testid="ir-registro"]');

@@ -218,6 +218,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/registro/registro.page').then((m) => m.RegistroPage),
   },
   {
+    // F1: pedir el enlace de recuperación, sin sesión. El enlace abre la web.
+    path: 'recuperar',
+    title: 'Recuperar contraseña · Cold Day',
+    loadComponent: () => import('./pages/recuperar/recuperar.page').then((m) => m.RecuperarPage),
+  },
+  {
     path: 'solo-web',
     title: 'Usá la web · Cold Day',
     canActivate: [authGuardMobile],

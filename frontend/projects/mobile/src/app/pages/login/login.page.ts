@@ -101,6 +101,10 @@ const MENSAJES_LOGIN: Record<number, string> = {
             </ion-item>
           </ion-list>
 
+          <p class="cd-auth__olvido">
+            <a routerLink="/recuperar" data-testid="ir-recuperar">¿Olvidaste tu contraseña?</a>
+          </p>
+
           @if (error(); as mensaje) {
             <p class="cd-auth__error" role="alert" data-testid="error-login">
               <ion-icon name="alert-circle-outline" aria-hidden="true"></ion-icon>
