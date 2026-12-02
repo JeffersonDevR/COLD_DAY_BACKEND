@@ -34,7 +34,7 @@ import tools.jackson.databind.ObjectMapper;
  * <p>
  * <b>Clave del bucket = {@code getRemoteAddr()} + ruta.</b> Nunca se lee
  * {@code X-Forwarded-For}: ese header lo controla el cliente y mandarlo
- * falseado saltaria el limite trivialmente. Detras del proxy de Render la IP
+ * falseado saltaria el limite trivialmente. Detras del proxy de Railway la IP
  * real la resuelve Tomcat a nivel de contenedor
  * ({@code server.forward-headers-strategy=NATIVE} en
  * {@code application-prod.properties}), de modo que {@code getRemoteAddr()}

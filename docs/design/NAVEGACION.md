@@ -64,7 +64,7 @@ Ordenados por impacto en el usuario. «Backend» = bloqueado por datos; **no se 
 
 | # | Hueco | Rol | Estado | Qué hace falta |
 |---|---|---|---|---|
-| F1 | **Recuperar contraseña** en móvil | todos | Hecho (2026-12-02) | Pantalla `/recuperar` + enlace en login; usa `UsuariosApi.solicitarRecuperacion`. La contraseña nueva se crea en la web desde el enlace del correo (Resend: `render.yaml`) |
+| F1 | **Recuperar contraseña** en móvil | todos | Hecho (2026-12-02) | Pantalla `/recuperar` + enlace en login; usa `UsuariosApi.solicitarRecuperacion`. La contraseña nueva se crea en la web desde el enlace del correo (Resend: variables en Railway) |
 | F2 | Cuenta no permite **editar datos** (nombre, teléfono) ni **cambiar contraseña** | todos | Falta | Sección «Tus datos» y «Seguridad» en `cuenta`; confirmar endpoints |
 | F3 | Proveedor sin pantalla de **perfil/empresa**; Cuenta es lo único | proveedor | Falta | Fila «Mi empresa» análoga a «Mi perfil técnico» (documentos ya viven en su tab) |
 | F4 | Cliente sin **A3.1 completar perfil** como paso propio (self-adopt de perfil cliente) | cliente | Parcial | El backend lo soporta; hoy el perfil se crea al confirmar la solicitud |

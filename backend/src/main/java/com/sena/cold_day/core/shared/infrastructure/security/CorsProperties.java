@@ -12,7 +12,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * {@code application-dev.properties}</li>.
  * <li>prod ({@code application-prod.properties}): {@code CORS_ALLOWED_ORIGINS}
  * env var is mandatory (comma-separated exact origins, e.g.
- * {@code https://cold-day.onrender.com,capacitor://localhost}) — Spring fails at
+ * {@code https://colddaybackend-production.up.railway.app,capacitor://localhost}) — Spring fails at
  * startup if it is missing. Native app deployments must list their WebView
  * schemes there (default Capacitor 3+: {@code capacitor://localhost} on iOS
  * and {@code https://localhost} on Android; {@code ionic://localhost} covers

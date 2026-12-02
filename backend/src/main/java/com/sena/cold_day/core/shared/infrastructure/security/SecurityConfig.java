@@ -65,7 +65,7 @@ public class SecurityConfig {
                         // through the servlet ERROR dispatcher. Requiring a JWT again on
                         // that internal dispatch turns the expected 404 into a misleading 401.
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        // Health check publico para la plataforma de despliegue (Render).
+                        // Health check publico para la plataforma de despliegue (Railway).
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
                         .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")

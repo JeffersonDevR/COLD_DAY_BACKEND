@@ -11,7 +11,7 @@ COPY settings.gradle build.gradle ./
 # Windows checkouts can leave CRLF on gradlew; strip it so the shebang works in Linux.
 RUN sed -i 's/\r$//' gradlew && chmod +x gradlew
 
-# Codigo fuente y build del jar ejecutable (sin tests: el pipeline de Render es de despliegue).
+# Codigo fuente y build del jar ejecutable (sin tests: la imagen es de despliegue; el CI corre la suite).
 COPY src ./src
 RUN ./gradlew --no-daemon clean bootJar -x test \
     && find build/libs -maxdepth 1 -name '*.jar' ! -name '*-plain.jar' -exec cp {} app.jar \;
@@ -20,13 +20,13 @@ RUN ./gradlew --no-daemon clean bootJar -x test \
 FROM eclipse-temurin:25-jre
 WORKDIR /app
 
-# Usuario no root (buena practica en Render).
+# Usuario no root (buena practica en contenedores).
 RUN groupadd --system app && useradd --system --gid app app
 COPY --from=build /workspace/app.jar app.jar
 RUN chown app:app app.jar
 USER app
 
-# Render define PORT; application-prod.properties lo respeta (server.port=${PORT:8090}).
+# La plataforma (Railway) define PORT; application-prod.properties lo respeta (server.port=${PORT:8090}).
 EXPOSE 8090
 ENV JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+UseSerialGC"
 # Perfil productivo por defecto: un contenedor nunca debe arrancar con la config de dev.

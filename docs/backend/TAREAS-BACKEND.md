@@ -41,7 +41,7 @@ Orden: `TB-01 → TB-02 → TB-04 → TB-05 → TB-06 → TB-07 → TB-03 → TB
 
 ### TB-03 🟡 (alta si hay >1 instancia) Jobs programados con bloqueo
 **Problema:** 5–7 `@Scheduled` (escalamiento, huérfanas, expiración de insumos, reconciliación de técnicos, vigencia) sin ShedLock. Además el registro SSE es en memoria. Hoy corre 1 instancia.
-**Decisión previa (pregunta al dueño):** ¿se escalará a >1 instancia? Si **no**: documenta "1 instancia" en `render.yaml` y en `GUIA-BACKEND.md` y sube un comentario `// una sola instancia` junto a cada `@Scheduled` (esto no baja `BE-J1`; ajústalo con aprobación). Si **sí**: ShedLock (tabla `shedlock`, migración V17) + `@SchedulerLock`, y SSE vía broker (fuera de alcance de esta tarea).
+**Decisión previa (pregunta al dueño):** ¿se escalará a >1 instancia? Si **no**: documenta "1 instancia" en `ARQUITECTURA.md` §16 y en `GUIA-BACKEND.md` y sube un comentario `// una sola instancia` junto a cada `@Scheduled` (esto no baja `BE-J1`; ajústalo con aprobación). Si **sí**: ShedLock (tabla `shedlock`, migración V17) + `@SchedulerLock`, y SSE vía broker (fuera de alcance de esta tarea).
 **Aceptación:** `BE-J1` baja a 0 (caso "sí") o decisión documentada (caso "no"); test que lance dos ejecuciones concurrentes del job y compruebe un único efecto.
 
 ### TB-08 🟢 (baja) Operabilidad
@@ -54,8 +54,8 @@ Ratio test/main: `tecnicos` 11/61 y `administracion` 7/49 (los más flacos). Par
 En `DevDataSeeder` (solo perfil `dev`, idempotente): una OT en cada estado del ciclo (`SOLICITADA`…`FINALIZADA`, `DISPUTADA`), una oferta pendiente para `tecnico1`, una solicitud de insumos para `proveedor1` habilitado, y `proveedor1` con cuenta habilitada. **Aceptación:** `./gradlew bootRun` crea los datos sin duplicar en reinicios; el seed sigue apagado en prod (TB-04); un test de contexto lo verifica.
 
 ### Menores a verificar (sin tarea propia)
-- `FORWARD_HEADERS_STRATEGY:NATIVE` + rate limit por `getRemoteAddr()`: seguro solo detrás del proxy de Render.
-- `Dockerfile` hace `bootJar -x test` con `autoDeploy:true` en `render.yaml`: el CI sí corre `build`, pero un deploy automático sin gate de merge saltaría los tests. Exige el check "Backend CI" en la protección de `main`.
+- `FORWARD_HEADERS_STRATEGY:NATIVE` + rate limit por `getRemoteAddr()`: seguro solo detrás del proxy de Railway.
+- `Dockerfile` hace `bootJar -x test` y Railway despliega automáticamente: el CI sí corre `build`, pero un deploy automático sin gate de merge saltaría los tests. Exige el check "Backend CI" en la protección de `main`.
 - `springdoc-openapi 2.8.5` frente a Spring Boot 4.1.1: apagado en prod; comprobar que arranca en dev.
 - GitHub Actions fijadas por tag (`@v4`), no por SHA.
 
