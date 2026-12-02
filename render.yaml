@@ -29,6 +29,16 @@ services:
       # Base del enlace de recuperacion de contrasena (ej. https://www.coldday.co/recuperar).
       - key: MAIL_RESET_URL_BASE
         sync: false
+      # Correo de recuperacion por Resend (API HTTP). MAIL_ENABLED queda sin
+      # definir: activarlo exige credenciales SMTP que con Resend no se usan.
+      - key: MAIL_PROVIDER
+        value: "resend"
+      # API key de Resend (re_*). Solo backend; nunca va al repo.
+      - key: RESEND_API
+        sync: false
+      # Remitente de un dominio verificado en Resend (ej. no-reply@coldday.co).
+      - key: MAIL_FROM
+        sync: false
       # JDBC puro SIN credenciales embebidas (el driver pgjdbc no acepta user:pass@host).
       # Ej: jdbc:postgresql://dpg-xxxx-a:5432/cold_day_db_v1  (host interno de Render)
       - key: POSTGRES_URL
