@@ -1,24 +1,24 @@
 /* A4 — Panel del cliente: saludo, métricas y lista de OTs. */
 .cd-hero {
   display: grid;
-  gap: 0.35rem;
+  gap: var(--cd-space-2);
 }
 
 /* El bloque del saludo respira antes del contenido. */
 .cd-page .cd-hero {
-  margin-bottom: 1rem;
+  margin-bottom: var(--cd-space-5);
 }
 
 .cd-hero h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.375rem;
 }
 
 .cd-hero__nota {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.45;
-  color: var(--cd-muted);
+  color: var(--cd-text-3);
 }
 
 .cd-hero__acciones {
@@ -3427,7 +3427,7 @@ ion-content.ion-padding {
   --padding-start: 1rem;
   --padding-end: 1rem;
   --padding-top: 1rem;
-  --padding-bottom: 1rem;
+  --padding-bottom: var(--cd-space-6);
 }
 
 /* Marco fluido: en teléfonos (≤430 px) ocupa todo el ancho; en pantallas más

@@ -107,7 +107,7 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 | Target táctil | **mín. 44×44** (24×24 absoluto) | 32 px densidad, 40 por defecto |
 | Gutter de pantalla | **16 px** (§8, UI-X1) | 16/24/32 por breakpoint |
 | Ancho máx. contenido | fluido 360–430, tope 430 centrado (`--cd-shell-max`) | contenedor 1600 px |
-| Escala de espacio | 4·8·12·16·24·32·48 | igual |
+| Escala de espacio | 4·8·12·16·24·32·48 (tokens `--cd-space-1…7`) | igual |
 
 ---
 

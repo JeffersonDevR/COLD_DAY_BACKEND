@@ -27,7 +27,7 @@
    360 px). El gutter ya lo da ion-content; la tarjeta solo separa en vertical
    y usa el padding de 16 px del diseño. */
 ion-card.cd-card {
-  margin: 0 0 0.75rem;
+  margin: 0 0 var(--cd-space-4);
   padding: 1rem;
 }
 
@@ -41,7 +41,7 @@ ion-card.cd-card > ion-card-content {
 /* Tarjetas que son <section>, no <ion-card> (Mi cuenta): sin margen quedaban
    pegadas una con otra. */
 section.cd-card + section.cd-card {
-  margin-top: 0.75rem;
+  margin-top: var(--cd-space-4);
 }
 
 .cd-muted {
@@ -574,6 +574,6 @@ transition-duration: 0.01ms;
 }
 
 .cd-seccion + .cd-seccion {
-  margin-top: 1.5rem;
+  margin-top: var(--cd-space-5);
 }
 
