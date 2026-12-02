@@ -289,7 +289,7 @@ No todo está desacoplado por eventos — es una mezcla deliberada:
 ## 16. Despliegue
 
 - **Dockerfile** multi-stage: build con `eclipse-temurin:25-jdk` (Gradle, tests excluidos del build de imagen), runtime con `eclipse-temurin:25-jre` corriendo como usuario no-root. Puerto expuesto `8090`.
-- **Render** (`render.yaml`, Blueprint): servicio web Docker, plan free, `rootDir: backend`, health check en `/actuator/health`, `autoDeploy: true`, perfil `prod,postgres`. Variables sensibles (`JWT_SECRET`, credenciales Postgres, `GOOGLE_MAPS_API_KEY`) marcadas `sync: false` — se configuran manualmente en el dashboard de Render, nunca en el repo.
+- **Render** (`render.yaml`, Blueprint): servicio web Docker, plan free, `rootDir: backend`, health check en `/actuator/health`, `autoDeploy: true`, perfil `prod,postgres`. Variables sensibles (`JWT_SECRET`, credenciales Postgres, `MAPBOX_ACCESS_TOKEN`, `MAPBOX_BROWSER_TOKEN`, `RESEND_API`, `MAIL_FROM`) marcadas `sync: false` — se configuran manualmente en el dashboard de Render, nunca en el repo.
 
 ## 17. Observaciones / deuda técnica conocida
 

@@ -2,15 +2,17 @@
 
 Todo lo que falta para completar el trabajo, con lo ya verificado en código (`path:line`) y el tamaño estimado. Se va marcando a medida que se cierre; lo `[ ]` es lo que queda.
 
-Estado: 2026-11-26 (revisión contra el código de `main` en `d26ac4d`).
+Estado: 2026-12-02 (auditoría de Mapbox, Resend y pendientes; plan `docs/superpowers/plans/2026-12-02-pulido-ux-auditoria.md`). Revisión anterior: 2026-11-26 en `d26ac4d`.
 
-## 0. Lo que de verdad queda (resumen al 2026-11-26)
+## 0. Lo que de verdad queda (resumen al 2026-12-02)
 
 Todo lo demás de este archivo está cerrado; la evidencia está en cada casilla.
 
-- **Mapas (2.6):** `proveedor` ya se publica en `GET /api/config/maps` (`MAPS_PROVEEDOR`, default `google`); falta `MapboxMotor` + `MapboxMapsAdapter`; los 3 mapas de la web siguen con `@angular/google-maps`.
+- **Mapas:** migración a Mapbox cerrada en backend (`MapboxMapsAdapter`, `MAPS_PROVEEDOR` por defecto `mapbox`), core (`MapboxMotor`, geocodificador Mapbox), móvil y web (la web ya no tiene mapas; `@angular/google-maps` retirado). Queda manual: restricción por URL del token `pk.*` para el origen nativo de Capacitor y WebGL de `mapbox-gl` en un Android real (TU-09).
 - **Repuestos (2.5):** ETA vencido sin sanción ni re-difusión; proveedor sin SSE.
-- **B4:** restricciones de la Maps key para el origen nativo (verificación manual en la consola de Google).
+- **B4:** restricción por URL del token público de Mapbox (`MAPBOX_BROWSER_TOKEN`) para el origen nativo (verificación manual en la cuenta de Mapbox).
+- **Correo de recuperación:** Resend declarado en `render.yaml` (`MAIL_PROVIDER=resend`, `RESEND_API`, `MAIL_FROM`) y un solo notificador por configuración (2026-12-02). Pendiente del dueño: confirmar las variables en Render, el dominio del remitente verificado en Resend, y que llegue un correo de prueba. El móvil ya tiene «¿Olvidaste tu contraseña?» (F1).
+- **Sigue abierto (NAVEGACION §2):** F2 (editar datos y contraseña en Cuenta), F3 (empresa del proveedor), F4, F5 (countdown del radar), F6 (SSE del proveedor), F8 (push: `google-services.json` + `PUSH.habilitado`), F9 (chat), F10 (archivos en Android real).
 - **Registry SSE en memoria** (`SseEmitterRegistry`, `ConcurrentHashMap`): solo sirve con 1 instancia (ver TB-03 en `docs/backend/TAREAS-BACKEND.md`).
 - **Backlogs vivos:** `docs/design/TAREAS-UI.md` (TU-03…TU-16) y `docs/backend/TAREAS-BACKEND.md` (TB-01…TB-10).
 
@@ -72,11 +74,11 @@ Diseño: `docs/superpowers/specs/2026-11-25-proveedores-broadcast-radio-eta-desi
 - Móvil: el proveedor fija su ubicación (`PUT /api/proveedores/me/ubicacion`), acepta con ETA, despacha y entrega; el técnico ve ETA y estado en Repuestos. La consola web acepta con el ETA sugerido y gana el botón Despachar.
 - **Deuda declarada:** (1) el ETA no tiene sanción: si vence sin despachar solo se avisa al técnico por push, no se re-difunde; (2) los proveedores ya registrados deben fijar su ubicación al entrar (sin ella no reciben solicitudes); (3) distancia en línea recta, sin ruta ni tráfico; (4) velocidad promedio, tope del ETA, radios y ventanas son valores por defecto de `app.insumos.*`, no política de producto; (5) sin SSE para el proveedor: push más recarga de la pantalla.
 
-### 2.6 Mapas con proveedor intercambiable — **M** (CERRADO en core y móvil, PR #104; web y Mapbox pendientes)
+### 2.6 Mapas con proveedor intercambiable — **M** (CERRADO; migración a Mapbox completa, verificado 2026-12-02)
 
 Diseño: `docs/superpowers/specs/2026-11-25-mapas-proveedor-intercambiable-design.md`. Plan: `docs/superpowers/plans/2026-11-25-mapas-proveedor-intercambiable.md`.
 - El mapa móvil de seguimiento y el geocodificador del cliente ya no usan `google.maps` directo: hablan con `MapaMotor` (`core/maps`) y `GeocodificadorCliente`. El motor lo elige el backend con `proveedor` en `GET /api/config/maps`; ausente o desconocido = Google. Para sumar Mapbox: un `MapaMotor` nuevo + su caso en `MAPA_MOTOR`.
-- **Deuda declarada:** (1) los tres componentes de la web (`mapa-radar`, `mapa-seguimiento`, `selector-ubicacion-mapa`) siguen con `@angular/google-maps` y `GoogleMapsLoaderService` por decisión de alcance; (2) falta `MapboxMotor` (front) y un `MapboxMapsAdapter` en backend que implemente `MapsPort` (`app.maps.provider`); (3) ~~el backend aún no publica el campo `proveedor`~~ publicado (`app.maps.proveedor` / `MAPS_PROVEEDOR`, `google` por defecto; 2026-11-26); (4) antes de migrar: calidad de geocodificación con direcciones reales de Cúcuta, costos y límites vigentes de Mapbox, y WebGL en el WebView de Android objetivo; (5) `MAPA_ESTILOS` y el ícono de marcador son detalle del motor Google y tendrán su equivalente en el de Mapbox.
+- **Deuda declarada** (2026-12-02: (1), (2), (3) y (5) cerradas — la web ya no tiene mapas, existen `MapboxMotor` y `MapboxMapsAdapter`, el motor por defecto es Mapbox; (4) queda como verificación en Android real): (1) los tres componentes de la web (`mapa-radar`, `mapa-seguimiento`, `selector-ubicacion-mapa`) siguen con `@angular/google-maps` y `GoogleMapsLoaderService` por decisión de alcance; (2) falta `MapboxMotor` (front) y un `MapboxMapsAdapter` en backend que implemente `MapsPort` (`app.maps.provider`); (3) ~~el backend aún no publica el campo `proveedor`~~ publicado (`app.maps.proveedor` / `MAPS_PROVEEDOR`, `google` por defecto; 2026-11-26); (4) antes de migrar: calidad de geocodificación con direcciones reales de Cúcuta, costos y límites vigentes de Mapbox, y WebGL en el WebView de Android objetivo; (5) `MAPA_ESTILOS` y el ícono de marcador son detalle del motor Google y tendrán su equivalente en el de Mapbox.
 
 ## 3. Pendientes acumulados de la sesión
 
