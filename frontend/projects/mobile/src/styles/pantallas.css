@@ -1655,33 +1655,112 @@ app-seguimiento-ot .cd-map__chip {
 .cd-oferta__identidad,
 
 
-/* Historial: una tarjeta por orden. */
-.cd-historial__identidad {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
+/* Historial: una tarjeta tocable por orden (enmienda 2026-12-02). Jerarquía:
+   categoría y código → estado → falla → pie con fecha y lugar. */
+.cd-historial-card {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--cd-line);
+  border-radius: var(--cd-radius);
+  background: var(--cd-surface);
+  color: var(--cd-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.cd-historial__titulos {
-  display: grid;
+.cd-historial-card:active {
+  background: var(--cd-surface-2);
+}
+
+.cd-historial-card__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   min-width: 0;
 }
 
-.cd-historial__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0;
+.cd-historial-card__icono {
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
-.cd-historial__falla {
+.cd-historial-card__titulos {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cd-historial-card__titulo {
+  font-family: var(--cd-font-headline);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cd-text-1);
+}
+
+.cd-historial-card__chevron {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  color: var(--cd-text-4);
+}
+
+.cd-historial-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cd-historial-card__falla {
   display: -webkit-box;
-  margin: 0.5rem 0;
   overflow: hidden;
   font-size: 0.875rem;
   line-height: 1.45;
+  color: var(--cd-text-2);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.cd-historial-card__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cd-line);
+  font-size: 0.75rem;
+  color: var(--cd-text-3);
+}
+
+.cd-historial-card__dato {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.cd-historial-card__dato ion-icon {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  color: var(--cd-text-4);
+}
+
+.cd-historial-card__dato .tnum {
+  font-family: var(--cd-font-mono);
+}
+
+.cd-historial-card__lugar {
+  flex: 1 1 0;
+}
+
+.cd-historial-card__lugar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cd-oferta__icono,

@@ -550,3 +550,30 @@ transition-duration: 0.01ms;
   color: var(--cd-muted);
 }
 
+/* Sección de una lista (p. ej. «En curso» / «Anteriores»): título en frase
+   con su conteo; separa grupos sin anidar tarjetas. */
+.cd-seccion__cabecera {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.cd-seccion__titulo {
+  margin: 0;
+  font-family: var(--cd-font-headline);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--cd-text-1);
+}
+
+.cd-seccion__conteo {
+  font-family: var(--cd-font-mono);
+  font-size: 0.75rem;
+  color: var(--cd-text-4);
+}
+
+.cd-seccion + .cd-seccion {
+  margin-top: 1.5rem;
+}
+

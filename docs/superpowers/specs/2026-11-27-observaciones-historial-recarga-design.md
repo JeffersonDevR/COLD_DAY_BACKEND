@@ -18,7 +18,8 @@ Sale de `2026-11-27-siguiente-rediseno-notas.md`: lo que el dueño vio al probar
 ## 1. Pestaña «Historial» (antes «Mis equipos»)
 
 - Cambian el nombre de la pestaña, la barra de marca y el título de la ruta; la dirección `/cliente/equipos` no cambia.
-- Una tarjeta por orden, de la más reciente a la más antigua: categoría, código, chip de estado, fecha, dirección o barrio, la falla (máximo dos líneas) y el botón **«Revisar»**, sin relleno, que abre su Seguimiento.
+- ~~Una tarjeta por orden, de la más reciente a la más antigua: categoría, código, chip de estado, fecha, dirección o barrio, la falla (máximo dos líneas) y el botón **«Revisar»**, sin relleno, que abre su Seguimiento.~~
+- **Enmienda 2026-12-02 (dueño):** dos secciones, «En curso» y «Anteriores» (cada una con su conteo, de la más reciente a la más antigua; una sección vacía no se pinta). La tarjeta entera es el botón que abre el Seguimiento (sin «Revisar»): categoría y código con chevron, chip de estado, la falla (máximo dos líneas) y un pie con fecha y dirección o barrio. Plan: `docs/superpowers/plans/2026-12-02-pulido-ux-auditoria.md` Tarea 3.
 - Se quita el conteo por categoría, «Ver la última OT» y la línea «N equipos · historial completo».
 - Prioridad: las órdenes cerradas no la muestran; las activas dicen «Prioridad alta/media/baja».
 - El pie pasa de «Registrar otro equipo» a «Pedir un técnico».

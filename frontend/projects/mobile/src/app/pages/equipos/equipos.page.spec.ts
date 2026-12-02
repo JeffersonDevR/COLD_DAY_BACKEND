@@ -108,20 +108,60 @@ describe('Historial del cliente', () => {
     expect(cerrada.querySelector('[data-testid="prioridad-chip"]')).toBeNull();
   });
 
-  it('«Revisar» abre esa orden y no hay conteos ni «última OT»', () => {
+  it('la tarjeta entera abre esa orden y no hay botón «Revisar» ni conteos', () => {
     const { fixture } = setup({ ots: [ot({ id: 'abc' })] });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
-    const boton = fixture.nativeElement.querySelector(
-      '[data-testid="historial-revisar"]',
-    ) as HTMLElement & { fill?: string };
+    const tarjeta = tarjetas(fixture)[0];
 
-    expect(boton.textContent?.trim()).toBe('Revisar');
-    expect(boton.fill).toBe('outline');
-    boton.click();
+    expect(tarjeta.tagName).toBe('BUTTON');
+    expect(tarjeta.getAttribute('aria-label')).toBe('Abrir Aire acondicionado OT-2026-0004');
+    tarjeta.click();
     expect(navigate).toHaveBeenCalledWith(['/cliente/ot', 'abc']);
+    expect(fixture.nativeElement.querySelector('[data-testid="historial-revisar"]')).toBeNull();
     expect(texto(fixture)).not.toContain('servicios ·');
     expect(texto(fixture)).not.toContain('última OT');
     expect(texto(fixture)).not.toContain('equipos');
+  });
+
+  it('agrupa en «En curso» y «Anteriores», cada una de la más reciente a la más antigua', () => {
+    const { fixture } = setup({
+      ots: [
+        ot({ id: 'a', codigo: 'OT-A', estado: 'EN_CAMINO', fechaCreacion: '2026-11-01T10:00:00Z' }),
+        ot({ id: 'c', codigo: 'OT-C', estado: 'FINALIZADA', fechaCreacion: '2026-10-01T10:00:00Z' }),
+        ot({ id: 'b', codigo: 'OT-B', estado: 'EN_DIAGNOSTICO', fechaCreacion: '2026-11-05T10:00:00Z' }),
+        ot({ id: 'd', codigo: 'OT-D', estado: 'CANCELADA', fechaCreacion: '2026-10-10T10:00:00Z' }),
+      ],
+    });
+    const codigosEn = (seccion: Element) =>
+      Array.from(seccion.querySelectorAll('[data-testid="historial-ot"] .cd-ot__codigo')).map((c) =>
+        c.textContent?.trim(),
+      );
+
+    const activas = fixture.nativeElement.querySelector('[data-testid="historial-seccion-activas"]')!;
+    const anteriores = fixture.nativeElement.querySelector('[data-testid="historial-seccion-anteriores"]')!;
+    expect(activas.querySelector('h2')?.textContent).toContain('En curso');
+    expect(anteriores.querySelector('h2')?.textContent).toContain('Anteriores');
+    expect(codigosEn(activas)).toEqual(['OT-B', 'OT-A']);
+    expect(codigosEn(anteriores)).toEqual(['OT-D', 'OT-C']);
+    expect(activas.compareDocumentPosition(anteriores) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('cada sección dice cuántas órdenes tiene', () => {
+    const { fixture } = setup({
+      ots: [ot({ id: 'a' }), ot({ id: 'b', estado: 'FINALIZADA' }), ot({ id: 'c', estado: 'FINALIZADA' })],
+    });
+
+    const conteo = (id: string) =>
+      fixture.nativeElement.querySelector(`[data-testid="${id}"] .cd-seccion__conteo`)?.textContent?.trim();
+    expect(conteo('historial-seccion-activas')).toBe('1');
+    expect(conteo('historial-seccion-anteriores')).toBe('2');
+  });
+
+  it('no pinta una sección vacía', () => {
+    const { fixture } = setup({ ots: [ot({ estado: 'FINALIZADA' })] });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="historial-seccion-activas"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="historial-seccion-anteriores"]')).not.toBeNull();
   });
 
   it('omite lo que el backend no entrega', () => {
@@ -131,7 +171,7 @@ describe('Historial del cliente', () => {
 
     expect(texto(fixture)).not.toContain('undefined');
     expect(tarjetas(fixture)[0].querySelector('.cd-ot__codigo')).toBeNull();
-    expect(tarjetas(fixture)[0].querySelector('.cd-ot__pie')).toBeNull();
+    expect(tarjetas(fixture)[0].querySelector('.cd-historial-card__pie')).toBeNull();
   });
 
   it('la tarjeta lleva el icono decorativo de su categoría', () => {
@@ -195,7 +235,15 @@ describe('Historial: detalles', () => {
   it('sin falla no deja un párrafo vacío', () => {
     const { fixture } = setup({ ots: [ot({ descripcionFalla: '' })] });
 
-    expect(fixture.nativeElement.querySelector('.cd-historial__falla')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.cd-historial-card__falla')).toBeNull();
+  });
+
+  it('con fecha y lugar el pie los muestra a los dos', () => {
+    const { fixture } = setup({ ots: [ot({ direccion: 'Calle 15' })] });
+
+    const pie = fixture.nativeElement.querySelector('[data-testid="historial-ot"] .cd-historial-card__pie');
+    expect(pie?.textContent).toContain('Calle 15');
+    expect(pie?.querySelector('.tnum')).not.toBeNull();
   });
 
   it('prefiere la dirección, como el resto de listas', () => {
