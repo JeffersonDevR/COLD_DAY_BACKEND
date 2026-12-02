@@ -102,7 +102,6 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
                 type="button"
                 class="cd-historial-card"
                 data-testid="historial-ot"
-                [attr.aria-label]="etiquetaTarjeta(ot)"
                 (click)="abrir(ot)"
               >
                 <span class="cd-historial-card__cabecera">
@@ -253,11 +252,6 @@ export class MobileEquiposPage implements OnInit {
   /** Icono decorativo por categoría; el contenedor va con aria-hidden. */
   iconoCategoria(categoria: CategoriaServicio): string {
     return iconoDeCategoria(categoria);
-  }
-
-  /** Nombre accesible de la tarjeta: qué servicio abre. */
-  etiquetaTarjeta(ot: OtResponse): string {
-    return ['Abrir', this.categoria(ot), ot.codigo].filter(Boolean).join(' ');
   }
 
   abrir(ot: OtResponse): void {

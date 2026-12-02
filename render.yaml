@@ -31,8 +31,11 @@ services:
         sync: false
       # Correo de recuperacion por Resend (API HTTP). MAIL_ENABLED queda sin
       # definir: activarlo exige credenciales SMTP que con Resend no se usan.
+      # "resend" para entregar por Resend. Se define en el dashboard (no aqui)
+      # para que un sync del Blueprint no cambie el canal de produccion antes de
+      # que RESEND_API y MAIL_FROM existan en el servicio.
       - key: MAIL_PROVIDER
-        value: "resend"
+        sync: false
       # API key de Resend (re_*). Solo backend; nunca va al repo.
       - key: RESEND_API
         sync: false

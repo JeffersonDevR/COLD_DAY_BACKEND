@@ -114,7 +114,9 @@ describe('Historial del cliente', () => {
     const tarjeta = tarjetas(fixture)[0];
 
     expect(tarjeta.tagName).toBe('BUTTON');
-    expect(tarjeta.getAttribute('aria-label')).toBe('Abrir Aire acondicionado OT-2026-0004');
+    // Sin aria-label: el nombre accesible sale del contenido (estado, falla, fecha).
+    expect(tarjeta.hasAttribute('aria-label')).toBe(false);
+    expect(tarjeta.textContent).toContain('En camino');
     tarjeta.click();
     expect(navigate).toHaveBeenCalledWith(['/cliente/ot', 'abc']);
     expect(fixture.nativeElement.querySelector('[data-testid="historial-revisar"]')).toBeNull();

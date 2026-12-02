@@ -1244,7 +1244,8 @@ app-seguimiento-ot .cd-map__chip {
   background: var(--cd-surface-2);
 }
 
-.cd-timeline__nodo--actual {
+/* Con el selector del resumen para ganarle a .cd-timeline__nodo, que va después. */
+.cd-timeline__resumen .cd-timeline__nodo--actual {
   color: var(--cd-action-deep);
   background: var(--ion-color-primary);
   border-color: var(--ion-color-primary);
@@ -1652,8 +1653,12 @@ app-seguimiento-ot .cd-map__chip {
    la falla además es el título de la tarjeta en Grotesk frase (UI-T3); el monto
    estimado y la barra de urgencia del diseño no se pintan porque el DTO no los
    trae (no inventar). */
-.cd-oferta__identidad,
-
+.cd-oferta__identidad {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
 
 /* Historial: una tarjeta tocable por orden (enmienda 2026-12-02). Jerarquía:
    categoría y código → estado → falla → pie con fecha y lugar. */
