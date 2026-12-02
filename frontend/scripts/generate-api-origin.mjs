@@ -73,7 +73,7 @@ if (legacy) {
       `[api-origin] ERROR: API_BASE_URL="${legacy}" esta deprecada y API_ORIGIN no esta definida.\n` +
         'La variable se renombro a API_ORIGIN y ahora debe contener SOLO el origen,\n' +
         "sin path y sin '/api' (el prefijo lo agrega el codigo).\n" +
-        'Ejemplo valido: API_ORIGIN=https://cold-day-backend.onrender.com',
+        'Ejemplo valido: API_ORIGIN=https://colddaybackend-production.up.railway.app',
     );
     process.exit(1);
   }
@@ -98,7 +98,7 @@ if (origin) {
       `[api-origin] ERROR: API_ORIGIN="${raw}" no es valido.\n` +
         "API_ORIGIN debe contener SOLO el origen (host), sin path y sin '/api'.\n" +
         "El prefijo '/api' y la version los agrega el codigo (api.config.ts).\n" +
-        'Ejemplo valido: https://cold-day-backend.onrender.com',
+        'Ejemplo valido: https://colddaybackend-production.up.railway.app',
     );
     process.exit(1);
   }
@@ -115,7 +115,7 @@ if (!value && process.env.VERCEL === '1') {
   console.error(
     '[api-origin] ERROR: el build de Vercel no tiene API_ORIGIN.\n' +
       'Sin ella todas las llamadas quedan relativas y devuelven 404 en el hosting.\n' +
-      'Define API_ORIGIN en las variables de entorno del proyecto (ej. https://cold-day-backend.onrender.com).',
+      'Define API_ORIGIN en las variables de entorno del proyecto (ej. https://colddaybackend-production.up.railway.app).',
   );
   process.exit(1);
 }

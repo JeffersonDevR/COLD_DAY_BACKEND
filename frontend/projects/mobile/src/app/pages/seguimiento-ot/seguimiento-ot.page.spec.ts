@@ -179,7 +179,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="ot-estado"]')?.textContent).toContain(
       'En camino',
     );
-    expect(fixture.nativeElement.querySelector('[data-testid="timeline-pasos"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="timeline-resumen"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="tecnico-card"]')?.textContent).toContain(
       'Carlos Pérez',
     );
@@ -667,7 +667,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     expect(loader.reintentar).toHaveBeenCalledTimes(1);
     // El resto de los bloques sigue funcionando.
-    expect(fixture.nativeElement.querySelector('[data-testid="timeline-pasos"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="timeline-resumen"]')).not.toBeNull();
   });
 
   describe('acción principal en el pie', () => {
@@ -721,7 +721,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     it('las acciones secundarias van después de la ficha', () => {
       const { fixture } = montar({ estado: 'EN_DIAGNOSTICO' });
 
-      const posicion = nodo(fixture, 'timeline-pasos')!.compareDocumentPosition(
+      const posicion = nodo(fixture, 'timeline-resumen')!.compareDocumentPosition(
         nodo(fixture, 'ot-acciones')!,
       );
       expect(posicion & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -775,7 +775,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     it.each([
       ['EN_DIAGNOSTICO', 'En diagnóstico'],
-      ['EN_REPARACION', 'En reparación'],
+      ['EN_REPARACION', 'Servicio en ejecución'],
     ] as const)('en %s la llegada ya no es la noticia', (estado, etiqueta) => {
       const fixture = montar({ estado, llegadaEn: '2026-11-03T14:32:00Z' });
 
@@ -838,7 +838,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
         'dato-dominante',
         'panel-pago-visita',
         'tecnico-card',
-        'timeline-pasos',
+        'timeline-resumen',
         'ficha-servicio',
       ].map((id) => nodo(fixture, id)!);
       for (let i = 1; i < orden.length; i++) {

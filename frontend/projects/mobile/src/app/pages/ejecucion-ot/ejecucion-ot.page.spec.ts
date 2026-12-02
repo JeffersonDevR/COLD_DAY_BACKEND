@@ -470,7 +470,7 @@ describe('ejecución: paso primero y acción en el pie', () => {
     [{ estado: 'ASIGNADA', visitaPagada: true }, 'Lista para salir'],
     [{ estado: 'EN_CAMINO' }, 'En camino'],
     [{ estado: 'EN_DIAGNOSTICO' }, 'Diagnóstico'],
-    [{ estado: 'EN_REPARACION' }, 'En reparación'],
+    [{ estado: 'EN_REPARACION' }, 'Servicio en ejecución'],
     [{ estado: 'FINALIZADA' }, 'Servicio finalizado'],
   ])('%o muestra el paso %s con la dirección', (datos, paso) => {
     const { fixture } = setup({ orden: ot(datos) });

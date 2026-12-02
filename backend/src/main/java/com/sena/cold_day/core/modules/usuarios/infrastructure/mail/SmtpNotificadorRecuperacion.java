@@ -15,7 +15,7 @@ import com.sena.cold_day.core.modules.usuarios.infrastructure.config.MailPropert
 
 /**
  * SMTP delivery of password-recovery tokens (WS8/R1). Active only when
- * {@code app.mail.enabled=true}; otherwise {@link LoggingNotificadorRecuperacion}
+ * {@code app.mail.enabled=true} and {@code app.mail.provider} is {@code smtp} (or unset); otherwise {@link LoggingNotificadorRecuperacion}
  * takes over. TLS is enforced by {@code MailConfig} (M10).
  *
  * <p>The delivery runs from an {@code AFTER_COMMIT} listener, so a transport
@@ -25,6 +25,8 @@ import com.sena.cold_day.core.modules.usuarios.infrastructure.config.MailPropert
  */
 @Component
 @ConditionalOnProperty(name = "app.mail.enabled", havingValue = "true")
+// Resend tiene prioridad: con MAIL_PROVIDER=resend nunca nacen dos notificadores.
+@ConditionalOnProperty(name = "app.mail.provider", havingValue = "smtp", matchIfMissing = true)
 public class SmtpNotificadorRecuperacion implements NotificadorRecuperacion {
 
     private static final Logger log = LoggerFactory.getLogger(SmtpNotificadorRecuperacion.class);

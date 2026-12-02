@@ -48,8 +48,9 @@ Tabs = `MODOS[modo].tabs` en `frontend/projects/mobile/src/app/modo/modo.ts`. «
 
 | Pantalla | Ruta | Notas |
 |---|---|---|
-| Login | `/login` | enlace a registro |
+| Login | `/login` | enlace a registro y a recuperar contraseña |
 | Registro (3 perfiles) | `/registro` | vuelve a login |
+| Recuperar contraseña | `/recuperar` | desde login («¿Olvidaste tu contraseña?»); vuelve a login. Pide el enlace; el enlace del correo abre la web `/recuperar?token=…` |
 | Cuenta canónica | `/cuenta` | misma pantalla que `*/cuenta`, fuera de tabs |
 | Solo web | `/solo-web` | admin/contable: salida explicada, no 403 |
 | URL desconocida con sesión | `/<modo>/**` | redirige al home del modo (no al login) |
@@ -63,7 +64,7 @@ Ordenados por impacto en el usuario. «Backend» = bloqueado por datos; **no se 
 
 | # | Hueco | Rol | Estado | Qué hace falta |
 |---|---|---|---|---|
-| F1 | **Recuperar contraseña** no existe en móvil (la web tiene `/recuperar`; `mobile-paridad.md` lo daba por hecho y era falso) | todos | Falta | Pantalla `recuperar` + enlace «¿Olvidaste tu contraseña?» en login. Contrato ya existe en `@core` (verificar) |
+| F1 | **Recuperar contraseña** en móvil | todos | Hecho (2026-12-02) | Pantalla `/recuperar` + enlace en login; usa `UsuariosApi.solicitarRecuperacion`. La contraseña nueva se crea en la web desde el enlace del correo (Resend: variables en Railway) |
 | F2 | Cuenta no permite **editar datos** (nombre, teléfono) ni **cambiar contraseña** | todos | Falta | Sección «Tus datos» y «Seguridad» en `cuenta`; confirmar endpoints |
 | F3 | Proveedor sin pantalla de **perfil/empresa**; Cuenta es lo único | proveedor | Falta | Fila «Mi empresa» análoga a «Mi perfil técnico» (documentos ya viven en su tab) |
 | F4 | Cliente sin **A3.1 completar perfil** como paso propio (self-adopt de perfil cliente) | cliente | Parcial | El backend lo soporta; hoy el perfil se crea al confirmar la solicitud |
@@ -113,7 +114,7 @@ Medido por búsqueda de texto en `pages/*` (2026-11-23); es una guía, no una pr
 | pago-acta | Detalle + decisión | — | — | Y | — | — | — | Y |
 | calificar | Formulario | — | — | Y | — | — | — | — |
 | solicitar-servicio | Asistente | — | — | Y | — | — | — | — |
-| login · registro · solo-web | Auth / salida | — | — | — | n/a | n/a | n/a | n/a |
+| login · registro · recuperar · solo-web | Auth / salida | — | — | — | n/a | n/a | n/a | n/a |
 
 **Brechas de homogeneidad a cerrar (por prioridad):**
 1. ~~`liquidaciones-tecnico` a `cd-page`~~ (hecho). Pendientes (proveedor, se retoma después según D4): `solicitudes-proveedor`, `documentos-proveedor`.

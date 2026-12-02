@@ -1,24 +1,24 @@
 /* A4 — Panel del cliente: saludo, métricas y lista de OTs. */
 .cd-hero {
   display: grid;
-  gap: 0.35rem;
+  gap: var(--cd-space-2);
 }
 
 /* El bloque del saludo respira antes del contenido. */
 .cd-page .cd-hero {
-  margin-bottom: 1rem;
+  margin-bottom: var(--cd-space-5);
 }
 
 .cd-hero h1 {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.375rem;
 }
 
 .cd-hero__nota {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   line-height: 1.45;
-  color: var(--cd-muted);
+  color: var(--cd-text-3);
 }
 
 .cd-hero__acciones {
@@ -1223,6 +1223,75 @@ app-seguimiento-ot .cd-map__chip {
   color: var(--cd-muted);
 }
 
+/* Resumen plegable: solo el paso actual; el detalle se abre al tocarlo. */
+.cd-timeline__resumen {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 56px;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--cd-line);
+  border-radius: var(--cd-radius-sm);
+  background: var(--cd-well);
+  color: var(--cd-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cd-timeline__resumen:active {
+  background: var(--cd-surface-2);
+}
+
+/* Con el selector del resumen para ganarle a .cd-timeline__nodo, que va después. */
+.cd-timeline__resumen .cd-timeline__nodo--actual {
+  color: var(--cd-action-deep);
+  background: var(--ion-color-primary);
+  border-color: var(--ion-color-primary);
+}
+
+.cd-timeline__resumen-texto {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cd-timeline__resumen-etiqueta {
+  font-family: var(--cd-font-headline);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cd-text-1);
+}
+
+.cd-timeline__resumen-progreso {
+  font-size: 0.75rem;
+  color: var(--cd-text-3);
+}
+
+.cd-timeline__chevron {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  color: var(--cd-text-4);
+  transition: transform 0.2s ease;
+}
+
+.cd-timeline__resumen.is-abierto .cd-timeline__chevron {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-timeline__chevron {
+    transition: none;
+  }
+}
+
+.cd-timeline__detalle {
+  margin-top: 0.75rem;
+}
+
 /* Progreso vertical: un paso por fila, con el conector entre nodos. */
 .cd-timeline__pasos {
   display: grid;
@@ -1584,36 +1653,119 @@ app-seguimiento-ot .cd-map__chip {
    la falla además es el título de la tarjeta en Grotesk frase (UI-T3); el monto
    estimado y la barra de urgencia del diseño no se pintan porque el DTO no los
    trae (no inventar). */
-.cd-oferta__identidad,
-
-
-/* Historial: una tarjeta por orden. */
-.cd-historial__identidad {
+.cd-oferta__identidad {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-}
-
-.cd-historial__titulos {
-  display: grid;
   min-width: 0;
 }
 
-.cd-historial__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0.6rem 0 0;
+/* Historial: una tarjeta tocable por orden (enmienda 2026-12-02). Jerarquía:
+   categoría y código → estado → falla → pie con fecha y lugar. */
+.cd-historial-card {
+  display: grid;
+  gap: 0.75rem;
+  width: 100%;
+  margin: 0 0 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--cd-line);
+  border-radius: var(--cd-radius);
+  background: var(--cd-surface);
+  color: var(--cd-text-2);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
 }
 
-.cd-historial__falla {
+.cd-historial-card:active {
+  background: var(--cd-surface-2);
+}
+
+.cd-historial-card__cabecera {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.cd-historial-card__icono {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.cd-historial-card__titulos {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.cd-historial-card__titulo {
+  font-family: var(--cd-font-headline);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--cd-text-1);
+}
+
+.cd-historial-card__chevron {
+  flex: 0 0 auto;
+  font-size: 1.25rem;
+  color: var(--cd-text-4);
+}
+
+.cd-historial-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cd-historial-card__falla {
   display: -webkit-box;
-  margin: 0.5rem 0;
   overflow: hidden;
   font-size: 0.875rem;
   line-height: 1.45;
+  color: var(--cd-text-2);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.cd-historial-card__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cd-line);
+  font-size: 0.75rem;
+  color: var(--cd-text-3);
+}
+
+.cd-historial-card__dato {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.cd-historial-card__dato ion-icon {
+  flex: 0 0 auto;
+  font-size: 1rem;
+  color: var(--cd-text-4);
+}
+
+.cd-historial-card__dato .tnum {
+  font-family: var(--cd-font-mono);
+}
+
+.cd-historial-card__lugar {
+  flex: 1 1 0;
+}
+
+.cd-historial-card__lugar > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .cd-oferta__icono,
@@ -3280,7 +3432,7 @@ ion-content.ion-padding {
   --padding-start: 1rem;
   --padding-end: 1rem;
   --padding-top: 1rem;
-  --padding-bottom: 1rem;
+  --padding-bottom: var(--cd-space-6);
 }
 
 /* Marco fluido: en teléfonos (≤430 px) ocupa todo el ancho; en pantallas más
@@ -3417,31 +3569,43 @@ ion-back-button:focus-within::part(native) {
 /* Avisos (ion-toast): un solo aspecto Dark Ops para todos los tipos. El color
    de estado va en el borde izquierdo y el icono; el fondo es siempre superficie
    (contraste de texto estable). Ionic ya respeta la safe-area superior. */
+/* Aviso compacto (2026-12-02): tarjeta angosta de 1–2 líneas que no tapa la
+   pantalla; icono y textos más chicos, sin bajar del piso de 12 px. */
 ion-toast.cd-toast {
   --background: var(--cd-surface-2);
   --color: var(--cd-text-1);
   --border-color: var(--cd-line-strong);
   --border-width: 1px;
-  --border-radius: var(--cd-radius-card);
+  --border-radius: var(--cd-radius-sm);
   --button-color: var(--cd-text-3);
-  --min-height: 56px;
+  --width: calc(100% - 2rem);
+  --max-width: 24rem;
+  --min-height: 0;
   --box-shadow: none;
   font-family: var(--cd-font-body);
 }
 
+ion-toast.cd-toast::part(container) {
+  gap: 0.5rem;
+  padding: 0.5rem 0.25rem 0.5rem 0.75rem;
+}
+
 ion-toast.cd-toast::part(header) {
   font-family: var(--cd-font-head);
-  font-weight: 700;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
   color: var(--cd-text-1);
 }
 
 ion-toast.cd-toast::part(message) {
-  font-size: 0.875rem;
-  color: var(--cd-text-2);
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: var(--cd-text-3);
 }
 
 ion-toast.cd-toast::part(icon) {
-  font-size: 1.5rem;
+  font-size: 1.125rem;
 }
 
 ion-toast.cd-toast--ok { --border-color: var(--cd-success); }
@@ -3458,6 +3622,7 @@ ion-toast.cd-toast--info::part(icon) { color: var(--cd-action-soft); }
 ion-toast.cd-toast::part(button) {
   min-width: 44px;
   min-height: 44px;
+  font-size: 1.125rem;
 }
 
 /* Selector de archivo (documentos y comprobantes): el input real queda oculto, el botón lo abre. */

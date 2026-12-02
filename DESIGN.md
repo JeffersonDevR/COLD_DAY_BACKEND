@@ -33,7 +33,7 @@ Para **Seguimiento** (cliente), la referencia de estructura es `docs/superpowers
 
 Para los **paneles** de cliente y técnico, la referencia de estructura es `docs/superpowers/specs/2026-11-27-rediseno-paneles-design.md` (2026-11-27, aprobado por el dueño), no los prototipos a4 y b0.
 
-La pestaña **Historial** del cliente (antes «Mis equipos») sigue `docs/superpowers/specs/2026-11-27-observaciones-historial-recarga-design.md`, no el prototipo a10.
+La pestaña **Historial** del cliente (antes «Mis equipos») sigue `docs/superpowers/specs/2026-11-27-observaciones-historial-recarga-design.md`, no el prototipo a10. Enmienda 2026-12-02 (dueño): tarjeta entera tocable con chevron, sin botón «Revisar», agrupada en «En curso» / «Anteriores»; ver plan `docs/superpowers/plans/2026-12-02-pulido-ux-auditoria.md` Tarea 3.
 
 Los exports crudos de Stitch traen defectos de generación (voseo, `.com.ar`, `tel:+54`, «lavarropas», `user-scalable=no`, texto de 10–11 px): se corrigen al implementar, **no** son parte del diseño. Excepciones y renegociaciones se anotan **solo en este archivo** (en la regla afectada), nunca en un documento paralelo.
 
@@ -107,7 +107,7 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 | Target táctil | **mín. 44×44** (24×24 absoluto) | 32 px densidad, 40 por defecto |
 | Gutter de pantalla | **16 px** (§8, UI-X1) | 16/24/32 por breakpoint |
 | Ancho máx. contenido | fluido 360–430, tope 430 centrado (`--cd-shell-max`) | contenedor 1600 px |
-| Escala de espacio | 4·8·12·16·24·32·48 | igual |
+| Escala de espacio | 4·8·12·16·24·32·48 (tokens `--cd-space-1…7`) | igual |
 
 ---
 

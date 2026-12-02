@@ -42,7 +42,7 @@ import com.sena.cold_day.ColdDayApplication;
  */
 @SpringBootTest(properties = {
         "app.jwt.secret=prod-contract-secret-of-at-least-32-bytes",
-        "app.cors.allowed-origins=https://cold-day.onrender.com",
+        "app.cors.allowed-origins=https://colddaybackend-production.up.railway.app",
         "app.seed.enabled=false"
 })
 @AutoConfigureMockMvc
@@ -76,7 +76,7 @@ class BypassDesactivadoEnProdTest {
                 .profiles("prod")
                 .properties(
                         "app.jwt.secret=prod-contract-secret-of-at-least-32-bytes",
-                        "app.cors.allowed-origins=https://cold-day.onrender.com",
+                        "app.cors.allowed-origins=https://colddaybackend-production.up.railway.app",
                         "app.seed.enabled=false")
                 // Los argumentos de linea de comandos son lo UNICO que gana sobre el
                 // system property `spring.profiles.active=dev` que inyecta build.gradle

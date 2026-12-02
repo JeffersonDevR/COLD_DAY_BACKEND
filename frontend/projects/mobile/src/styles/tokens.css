@@ -50,6 +50,15 @@
   --cd-radius-sm: 12px;
   --cd-radius-control: 8px;
 
+  /* Escala de espacio (DESIGN §2.4: 4·8·12·16·24·32·48). */
+  --cd-space-1: 0.25rem;
+  --cd-space-2: 0.5rem;
+  --cd-space-3: 0.75rem;
+  --cd-space-4: 1rem;
+  --cd-space-5: 1.5rem;
+  --cd-space-6: 2rem;
+  --cd-space-7: 3rem;
+
   /* Colores semánticos migrados desde literales (plan paso 1). */
   --cd-action-deep: #04121a;
   --cd-action-on: #042f2e;

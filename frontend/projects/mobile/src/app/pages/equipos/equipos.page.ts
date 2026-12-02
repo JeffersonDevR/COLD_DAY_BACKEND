@@ -3,8 +3,6 @@ import { DatePipe } from '@angular/common';
 import { Router } from '@angular/router';
 import {
   IonButton,
-  IonCard,
-  IonCardContent,
   IonFooter,
   IonHeader,
   IonIcon,
@@ -42,8 +40,6 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
     ContenidoRecargaComponent,
     DatePipe,
     IonButton,
-    IonCard,
-    IonCardContent,
     IonFooter,
     IonHeader,
     IonIcon,
@@ -87,7 +83,7 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
           accionTestId="equipos-reintentar"
           (reintentar)="cargar()"
         />
-      } @else if (!ordenes().length) {
+      } @else if (!secciones().length) {
         <cd-empty-state
           titulo="Aún no tienes servicios"
           texto="Cuando pidas un técnico, la orden queda guardada aquí."
@@ -95,48 +91,59 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
           testId="equipos-vacio"
         />
       } @else {
-        @for (ot of ordenes(); track ot.id) {
-          <ion-card class="cd-ot cd-ot--orden" data-testid="historial-ot">
-            <ion-card-content>
-              <div class="cd-historial__identidad">
-                <span class="cd-equipo__icono" aria-hidden="true">
-                  <ion-icon aria-hidden="true" [name]="iconoCategoria(ot.categoriaServicio)"></ion-icon>
-                </span>
-                <div class="cd-historial__titulos">
-                  <h2 class="cd-ot__categoria">{{ categoria(ot) }}</h2>
-                  @if (ot.codigo; as codigo) {
-                    <span class="cd-ot__codigo">{{ codigo }}</span>
-                  }
-                </div>
-              </div>
-              <p class="cd-historial__chips">
-                <span [class]="'cd-chip cd-chip--' + tono(ot.estado)">{{ etiqueta(ot.estado) }}</span>
-                @if (activa(ot)) {
-                  <app-priority-chip [prioridad]="ot.prioridad ?? 'MEDIA'" [conPalabra]="true" />
-                }
-              </p>
-              @if (ot.descripcionFalla) {
-                <p class="cd-historial__falla">{{ ot.descripcionFalla }}</p>
-              }
-              @if (ot.fechaCreacion || ot.barrio || ot.direccion) {
-                <p class="cd-ot__pie">
-                  <span>{{ ot.direccion || ot.barrio }}</span>
-                  @if (ot.fechaCreacion; as fecha) {
-                    <span class="cd-muted">{{ fecha | date: 'mediumDate' }}</span>
-                  }
-                </p>
-              }
-              <ion-button
-                expand="block"
-                class="cd-cta cd-cta--secundaria"
-                fill="outline"
-                data-testid="historial-revisar"
+        @for (seccion of secciones(); track seccion.id) {
+          <section class="cd-seccion" [attr.data-testid]="'historial-seccion-' + seccion.id">
+            <header class="cd-seccion__cabecera">
+              <h2 class="cd-seccion__titulo">{{ seccion.titulo }}</h2>
+              <span class="cd-seccion__conteo tnum" [attr.aria-label]="seccion.ots.length + ' órdenes'">{{ seccion.ots.length }}</span>
+            </header>
+            @for (ot of seccion.ots; track ot.id) {
+              <button
+                type="button"
+                class="cd-historial-card"
+                data-testid="historial-ot"
                 (click)="abrir(ot)"
               >
-                Revisar
-              </ion-button>
-            </ion-card-content>
-          </ion-card>
+                <span class="cd-historial-card__cabecera">
+                  <span class="cd-equipo__icono cd-historial-card__icono" aria-hidden="true">
+                    <ion-icon aria-hidden="true" [name]="iconoCategoria(ot.categoriaServicio)"></ion-icon>
+                  </span>
+                  <span class="cd-historial-card__titulos">
+                    <span class="cd-historial-card__titulo">{{ categoria(ot) }}</span>
+                    @if (ot.codigo; as codigo) {
+                      <span class="cd-ot__codigo">{{ codigo }}</span>
+                    }
+                  </span>
+                  <ion-icon class="cd-historial-card__chevron" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+                </span>
+                <span class="cd-historial-card__chips">
+                  <span [class]="'cd-chip cd-chip--' + tono(ot.estado)">{{ etiqueta(ot.estado) }}</span>
+                  @if (activa(ot)) {
+                    <app-priority-chip [prioridad]="ot.prioridad ?? 'MEDIA'" [conPalabra]="true" />
+                  }
+                </span>
+                @if (ot.descripcionFalla) {
+                  <span class="cd-historial-card__falla">{{ ot.descripcionFalla }}</span>
+                }
+                @if (ot.fechaCreacion || ot.direccion || ot.barrio) {
+                  <span class="cd-historial-card__pie">
+                    @if (ot.fechaCreacion; as fecha) {
+                      <span class="cd-historial-card__dato">
+                        <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
+                        <span class="tnum">{{ fecha | date: 'mediumDate' }}</span>
+                      </span>
+                    }
+                    @if (ot.direccion || ot.barrio) {
+                      <span class="cd-historial-card__dato cd-historial-card__lugar">
+                        <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                        <span>{{ ot.direccion || ot.barrio }}</span>
+                      </span>
+                    }
+                  </span>
+                }
+              </button>
+            }
+          </section>
         }
       }
 
@@ -167,8 +174,22 @@ export class MobileEquiposPage implements OnInit {
   readonly sinPerfilCliente = signal<boolean>(false);
 
   /** De la más reciente a la más antigua; sin fecha, al final. */
-  readonly ordenes = computed(() =>
+  private readonly ordenes = computed(() =>
     [...this.ots()].sort((a, b) => (b.fechaCreacion ?? '').localeCompare(a.fechaCreacion ?? '')),
+  );
+
+  /** Órdenes que siguen en curso, arriba: son las que el cliente vigila. */
+  readonly activas = computed<OtResponse[]>(() => this.ordenes().filter((ot) => esOtActiva(ot)));
+
+  /** Finalizadas, canceladas y el resto: consulta, no seguimiento. */
+  readonly anteriores = computed<OtResponse[]>(() => this.ordenes().filter((ot) => !esOtActiva(ot)));
+
+  /** Secciones con órdenes; una vacía no se pinta. */
+  readonly secciones = computed(() =>
+    [
+      { id: 'activas', titulo: 'En curso', ots: this.activas() },
+      { id: 'anteriores', titulo: 'Anteriores', ots: this.anteriores() },
+    ].filter((seccion) => seccion.ots.length > 0),
   );
 
   /** Deslizar: solo cambia los datos si llega la respuesta. */

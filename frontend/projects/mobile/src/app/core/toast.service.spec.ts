@@ -47,6 +47,22 @@ describe('MobileToastService', () => {
     );
   });
 
+  it('el aviso se cierra deslizando y conserva la piel compacta', async () => {
+    const controller = toastController();
+    setup(controller);
+    const toast = TestBed.inject(MobileToastService);
+
+    await toast.info('Presupuesto enviado', 'El cliente ya puede revisarlo.');
+
+    expect(controller.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        swipeGesture: 'vertical',
+        position: 'top',
+        cssClass: ['cd-toast', 'cd-toast--info'],
+      }),
+    );
+  });
+
   it('nunca rechaza cuando el overlay no se puede mostrar', async () => {
     const controller = toastController({ falla: true });
     setup(controller);

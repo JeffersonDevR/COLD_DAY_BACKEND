@@ -33,7 +33,7 @@ describe('labels', () => {
       ['ASIGNADA', 'Asignada'],
       ['EN_CAMINO', 'En camino'],
       ['EN_DIAGNOSTICO', 'En diagnóstico'],
-      ['EN_REPARACION', 'En reparación'],
+      ['EN_REPARACION', 'Servicio en ejecución'],
       ['FINALIZADA', 'Finalizada'],
       ['CANCELADA', 'Cancelada'],
       ['SIN_TECNICOS_DISPONIBLES', 'Sin técnicos disponibles'],

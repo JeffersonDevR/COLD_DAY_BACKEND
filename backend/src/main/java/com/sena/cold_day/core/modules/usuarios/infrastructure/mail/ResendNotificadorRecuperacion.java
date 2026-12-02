@@ -47,6 +47,11 @@ public class ResendNotificadorRecuperacion implements NotificadorRecuperacion {
         this.propiedades = propiedades;
         this.apiKey = apiKey == null ? "" : apiKey.trim();
         this.client = client == null ? HttpClient.newHttpClient() : client;
+        // Una línea al arrancar para saber en el log del deploy qué canal está activo.
+        // Nunca el valor de la API key: solo si está presente.
+        log.info("Correo de cuenta: Resend activo (from={}, api key {})",
+                propiedades == null ? "" : propiedades.from(),
+                StringUtils.hasText(this.apiKey) ? "presente" : "ausente");
     }
 
     public ResendNotificadorRecuperacion(String apiKey, MailProperties propiedades) {
