@@ -65,6 +65,8 @@ export class MobileToastService {
         message: mensaje,
         duration: duracionMs,
         position: 'top',
+        // Deslizar hacia arriba lo descarta: no obliga a apuntar a la X.
+        swipeGesture: 'vertical',
         color: COLOR_POR_TIPO[tipo],
         icon: ICONO_POR_TIPO[tipo],
         cssClass: ['cd-toast', CLASE_POR_TIPO[tipo]],
