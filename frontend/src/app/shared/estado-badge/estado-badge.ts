@@ -24,7 +24,7 @@ export class EstadoBadge {
       case 'ASIGNADA': return 'Asignada';
       case 'EN_CAMINO': return 'En Camino';
       case 'EN_DIAGNOSTICO': return 'En Diagnóstico';
-      case 'EN_REPARACION': return 'En Reparación';
+      case 'EN_REPARACION': return 'Servicio en ejecución';
       case 'FINALIZADA': return 'Finalizada';
       case 'CANCELADA': return 'Cancelada';
       case 'SIN_TECNICOS_DISPONIBLES': return 'Sin Técnicos';

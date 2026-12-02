@@ -77,7 +77,7 @@ export function calcularPasosTimeline(estadoActual: EstadoOt): TimelinePaso[] {
     },
     {
       estado: 'EN_REPARACION',
-      label: 'Reparación',
+      label: 'Servicio en ejecución',
       icon: 'hammer',
       isCompleted: currentIndex >= 5,
       isCurrent: estadoActual === 'EN_REPARACION',

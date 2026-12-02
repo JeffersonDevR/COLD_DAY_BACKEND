@@ -775,7 +775,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     it.each([
       ['EN_DIAGNOSTICO', 'En diagnóstico'],
-      ['EN_REPARACION', 'En reparación'],
+      ['EN_REPARACION', 'Servicio en ejecución'],
     ] as const)('en %s la llegada ya no es la noticia', (estado, etiqueta) => {
       const fixture = montar({ estado, llegadaEn: '2026-11-03T14:32:00Z' });
 

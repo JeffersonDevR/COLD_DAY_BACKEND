@@ -40,7 +40,7 @@ export function estadoOtLabel(estado: EstadoOt): string {
     case 'ASIGNADA': return 'Asignada';
     case 'EN_CAMINO': return 'En camino';
     case 'EN_DIAGNOSTICO': return 'En diagnóstico';
-    case 'EN_REPARACION': return 'En reparación';
+    case 'EN_REPARACION': return 'Servicio en ejecución';
     case 'FINALIZADA': return 'Finalizada';
     case 'CANCELADA': return 'Cancelada';
     case 'SIN_TECNICOS_DISPONIBLES': return 'Sin técnicos disponibles';

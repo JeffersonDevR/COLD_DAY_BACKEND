@@ -40,4 +40,11 @@ describe('calcularPasosTimeline', () => {
       expect(pasos.every((p) => !p.isCompleted && !p.isCurrent)).toBe(true);
     }
   });
+
+  it('nombra el paso EN_REPARACION como «Servicio en ejecución»', () => {
+    const paso = calcularPasosTimeline('EN_REPARACION').find((p) => p.estado === 'EN_REPARACION')!;
+
+    expect(paso.label).toBe('Servicio en ejecución');
+    expect(paso.isCurrent).toBe(true);
+  });
 });
