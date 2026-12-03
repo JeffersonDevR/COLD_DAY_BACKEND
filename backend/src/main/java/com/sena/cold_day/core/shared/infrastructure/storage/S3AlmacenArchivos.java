@@ -8,6 +8,7 @@ import org.slf4j.LoggerFactory;
 
 import com.sena.cold_day.core.shared.domain.AlmacenArchivos;
 import com.sena.cold_day.core.shared.domain.AlmacenFallidoException;
+import com.sena.cold_day.core.shared.domain.ArchivoNoEncontradoException;
 
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
@@ -19,6 +20,7 @@ import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
+import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
@@ -54,6 +56,25 @@ class S3AlmacenArchivos implements AlmacenArchivos {
                     .contentType(tipoContenido).build(), RequestBody.fromBytes(contenido));
         } catch (SdkException e) {
             log.error("Fallo al guardar un archivo en el bucket", e);
+            throw new AlmacenFallidoException(e);
+        }
+    }
+
+    /** Tope defensivo: el mismo de la subida (10 MB). */
+    private static final int MAXIMO_BYTES = 10 * 1024 * 1024;
+
+    @Override
+    public byte[] leer(String clave) {
+        try (var entrada = cliente.getObject(GetObjectRequest.builder().bucket(bucket).key(clave).build())) {
+            byte[] contenido = entrada.readNBytes(MAXIMO_BYTES + 1);
+            if (contenido.length > MAXIMO_BYTES) {
+                throw new AlmacenFallidoException(new IllegalStateException("El archivo supera el limite de lectura"));
+            }
+            return contenido;
+        } catch (NoSuchKeyException e) {
+            throw new ArchivoNoEncontradoException("No encontramos el archivo");
+        } catch (SdkException | java.io.IOException e) {
+            log.error("Fallo al leer un archivo del bucket", e);
             throw new AlmacenFallidoException(e);
         }
     }

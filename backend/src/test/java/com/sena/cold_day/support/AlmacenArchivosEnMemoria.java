@@ -31,6 +31,16 @@ public class AlmacenArchivosEnMemoria implements AlmacenArchivos {
     }
 
     @Override
+    public byte[] leer(String clave) {
+        exigirDisponible();
+        byte[] contenido = objetos.get(clave);
+        if (contenido == null) {
+            throw new com.sena.cold_day.core.shared.domain.ArchivoNoEncontradoException("No encontramos el archivo");
+        }
+        return contenido;
+    }
+
+    @Override
     public URI enlaceTemporal(String clave, String tipoContenido, Duration vigencia) {
         exigirDisponible();
         return URI.create("https://bucket.test/" + clave + "?X-Amz-Expires=" + vigencia.toSeconds());
