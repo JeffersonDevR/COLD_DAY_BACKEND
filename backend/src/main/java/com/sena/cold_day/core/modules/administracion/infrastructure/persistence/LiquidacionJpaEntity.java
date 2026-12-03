@@ -86,6 +86,9 @@ public class LiquidacionJpaEntity {
     @Column(name = "archivo_cargado_en")
     private Instant archivoCargadoEn;
 
+    @Column(name = "aprobada_por", length = 10)
+    private String aprobadaPor;
+
     /** Bloqueo optimista: una escritura con datos viejos falla (409) en lugar de pisar a otra. */
     @Version
     @Column(name = "version")
@@ -115,6 +118,7 @@ public class LiquidacionJpaEntity {
         this.archivoClave = archivo == null ? null : archivo.clave();
         this.archivoTipo = archivo == null ? null : archivo.tipoContenido();
         this.archivoCargadoEn = archivo == null ? null : archivo.cargadoEn();
+        this.aprobadaPor = source.getAprobadaPor();
     }
 
     public Liquidacion toDomain() {
@@ -123,6 +127,7 @@ public class LiquidacionJpaEntity {
                 tecnicoId == null ? null : TecnicoId.desde(tecnicoId),
                 montoCobrado, medioPago, porcentajeComision, valorComision, estado,
                 comprobanteUrl, motivoRechazo, creadaEn, verificadaEn,
-                archivoClave == null ? null : new ArchivoAdjunto(archivoClave, archivoTipo, archivoCargadoEn));
+                archivoClave == null ? null : new ArchivoAdjunto(archivoClave, archivoTipo, archivoCargadoEn),
+                aprobadaPor);
     }
 }
