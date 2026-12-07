@@ -14,6 +14,8 @@
 
 **Decisión 2026-12-07 (dueño):** la bandera se enciende también en producción (`CONSIGNACION_AUTOAPROBAR=true` en Railway) mientras pocas personas prueban la app. Sustituye el «nunca en producción» de arriba. Solo se enciende cuando la revocación (Task 6) y su pantalla (Task 7) estén desplegadas.
 
+**Ajuste 2026-12-07 (Task 6):** al revocar, `aprobada_por` queda en `REVOCADA` y ese comprobante ya no se aprueba solo (si no, subir cualquier archivo anularía la revocación). Se reutiliza `RechazoLiquidacionApiRequest` para el motivo. `FinalizarOtUseCase` no bloqueaba sin cobro nuevo: ahora sí bloquea si hay deuda.
+
 ## Global Constraints
 
 - `docs/backend/GUIA-BACKEND.md` completo; `node backend/scripts/check-backend-rules.mjs` antes/después sin subir techos; Flyway append-only: la migración es `V26__liquidacion_validacion_automatica.sql`.

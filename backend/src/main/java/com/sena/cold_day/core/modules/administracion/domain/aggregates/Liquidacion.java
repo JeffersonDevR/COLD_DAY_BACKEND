@@ -20,6 +20,8 @@ import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
  */
 public class Liquidacion {
 
+    private static final String REVOCADA = "REVOCADA";
+
     private LiquidacionId id;
     private OtId otId;
     private TecnicoId tecnicoId;
@@ -33,7 +35,7 @@ public class Liquidacion {
     private Instant creadaEn;
     private Instant verificadaEn;
     private ArchivoAdjunto archivo;
-    /** Quién aprobó: {@code SISTEMA} (aprobación automática) o {@code PERSONA}; null si no está aprobada. */
+    /** Quién aprobó: {@code SISTEMA} (aprobación automática) o {@code PERSONA}; {@code REVOCADA} si se retiró la aprobación; null si nunca se aprobó. */
     private String aprobadaPor;
 
     private Liquidacion() {
@@ -204,7 +206,7 @@ public class Liquidacion {
         }
         this.estado = EstadoLiquidacion.RECHAZADA;
         this.motivoRechazo = motivo;
-        this.aprobadaPor = null;
+        this.aprobadaPor = REVOCADA;
         this.verificadaEn = ahora;
     }
 
@@ -220,6 +222,11 @@ public class Liquidacion {
         this.estado = EstadoLiquidacion.RECHAZADA;
         this.motivoRechazo = motivo;
         this.verificadaEn = ahora;
+    }
+
+    /** Una aprobación retirada no vuelve a aprobarse sola: el siguiente comprobante lo revisa una persona. */
+    public boolean fueRevocada() {
+        return REVOCADA.equals(aprobadaPor);
     }
 
     public String getAprobadaPor() {

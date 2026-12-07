@@ -40,7 +40,7 @@ public class AutoAprobarComprobanteUseCase {
         try {
             Liquidacion liquidacion = liquidaciones.buscarPorId(id).orElse(null);
             if (liquidacion == null || liquidacion.getEstado() != EstadoLiquidacion.EN_VERIFICACION
-                    || !liquidacion.tieneArchivo()) {
+                    || !liquidacion.tieneArchivo() || liquidacion.fueRevocada()) {
                 return;
             }
             verificar.aprobarAutomaticamente(id);

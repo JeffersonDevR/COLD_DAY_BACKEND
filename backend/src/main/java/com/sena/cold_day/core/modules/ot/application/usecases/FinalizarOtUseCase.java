@@ -83,7 +83,8 @@ public class FinalizarOtUseCase {
         boolean liquidada = liquidar(saved, tecnico, medioPago == null ? MedioPago.EFECTIVO : medioPago, ahora);
         // Un tecnico suspendido a mitad de la orden no admite el bloqueo: se libera
         // como antes y la deuda sigue impidiendo que vuelva a estar disponible.
-        if (liquidada && tecnico.getEstadoValidacion() == EstadoValidacion.APROBADO) {
+        boolean debe = liquidada || liquidacionRepository.existeBloqueadoraPara(tecnico.getId());
+        if (debe && tecnico.getEstadoValidacion() == EstadoValidacion.APROBADO) {
             tecnico.bloquearPorLiquidacion();
         } else {
             tecnico.liberarOrden();

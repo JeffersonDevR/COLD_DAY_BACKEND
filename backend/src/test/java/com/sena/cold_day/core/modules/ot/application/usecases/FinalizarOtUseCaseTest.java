@@ -176,6 +176,19 @@ class FinalizarOtUseCaseTest {
         assertThat(ot.getTarifaFuente()).isNull();
     }
 
+    /** Consignacion revocada mientras estaba OCUPADO: al cerrar queda bloqueado aunque no haya cobro nuevo. */
+    @Test
+    void finalizarConDeudaPendienteBloqueaAunqueNoHayaCobroNuevo() {
+        Tecnico tecnico = tecnicoOcupado();
+        Ot ot = otEnReparacion(tecnico.getId());
+        preparar(tecnico, ot);
+        when(liquidaciones.existeBloqueadoraPara(tecnico.getId())).thenReturn(true);
+
+        useCase.finalizar(PRINCIPAL, ot.getId());
+
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+    }
+
     @Test
     void finalizarRegistraLaComisionSobrePresupuestoMasVisitaYBloquea() {
         Tecnico tecnico = tecnicoOcupado();

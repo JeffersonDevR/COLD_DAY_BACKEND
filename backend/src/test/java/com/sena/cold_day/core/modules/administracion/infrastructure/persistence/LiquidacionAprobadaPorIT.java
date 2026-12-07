@@ -27,7 +27,7 @@ class LiquidacionAprobadaPorIT {
     @Autowired LiquidacionRepository liquidaciones;
 
     @Test
-    void aprobadaPorSeGuardaYSeLeeYSeLimpiaAlRevocar() {
+    void aprobadaPorSeGuardaYSeLeeYQuedaMarcadaAlRevocar() {
         FkFixtures fx = new FkFixtures(jdbc);
         Liquidacion liquidacion = Liquidacion.registrar(OtId.desde(fx.ot(UUID.randomUUID())),
                 TecnicoId.desde(fx.tecnico(UUID.randomUUID())), new BigDecimal("100000.00"), MedioPago.EFECTIVO,
@@ -44,6 +44,6 @@ class LiquidacionAprobadaPorIT {
         releida.revocar("No corresponde", Instant.now());
         liquidaciones.save(releida);
 
-        assertThat(liquidaciones.buscarPorId(guardada.getId()).orElseThrow().getAprobadaPor()).isNull();
+        assertThat(liquidaciones.buscarPorId(guardada.getId()).orElseThrow().getAprobadaPor()).isEqualTo("REVOCADA");
     }
 }

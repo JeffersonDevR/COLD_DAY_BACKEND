@@ -128,6 +128,21 @@ class AutoAprobarComprobanteUseCaseTest {
     }
 
     @Test
+    void revocada_elNuevoComprobanteQuedaParaRevisionHumana() {
+        Tecnico tecnico = tecnico(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+        Liquidacion liquidacion = enVerificacion(tecnico.getId());
+        liquidacion.aprobarAutomaticamente(AHORA);
+        liquidacion.revocar("No corresponde", AHORA);
+        liquidacion.cargarComprobante("REF-2");
+        when(liquidaciones.buscarPorId(liquidacion.getId())).thenReturn(Optional.of(liquidacion));
+
+        new AutoAprobarComprobanteUseCase(liquidaciones, verificar, true).aprobarSiCorresponde(liquidacion.getId());
+
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.EN_VERIFICACION);
+        verify(liquidaciones, never()).save(any());
+    }
+
+    @Test
     void liquidacionInexistente_noLanza() {
         LiquidacionId desconocida = LiquidacionId.nueva();
         when(liquidaciones.buscarPorId(desconocida)).thenReturn(Optional.empty());
