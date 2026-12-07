@@ -408,6 +408,7 @@ export function aLiquidacionResponse(dto: LiquidacionApiResponse): LiquidacionRe
     fechaVerificacion: dto.verificadaEn ?? undefined,
     tecnicoNombre: dto.tecnicoNombre ?? undefined,
     tieneArchivo: dto.tieneArchivo ?? false,
+    aprobadaPor: dto.aprobadaPor ?? undefined,
     // Pendiente(backend): LiquidacionApiResponse no expone referencias de pago.
   };
 }

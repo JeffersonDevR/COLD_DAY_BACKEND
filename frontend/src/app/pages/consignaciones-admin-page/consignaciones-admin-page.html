@@ -180,8 +180,16 @@
                     } @else if (liq.estado === 'APROBADA') {
                       <span class="text-emerald-600 font-bold text-xs inline-flex items-center gap-1">
                         <i class="pi pi-check-circle text-xs" style="font-size: 14px; width:14px; height:14px;"></i>
-                        Conciliado
+                        {{ liq.aprobadaPor === 'SISTEMA' ? 'Aprobada automáticamente' : 'Conciliado' }}
                       </span>
+                      <button
+                        type="button"
+                        data-revocar
+                        (click)="abrirRechazo(liq)"
+                        class="ml-2 px-2.5 py-1.5 rounded-xl border border-rose-300 text-rose-600 hover:bg-rose-50 text-xs font-semibold"
+                      >
+                        Revocar y bloquear
+                      </button>
                     } @else if (liq.estado === 'PENDIENTE_CONSIGNACION') {
                       <span class="text-slate-700 text-xs">Esperando comprobante del técnico</span>
                     } @else {
@@ -200,7 +208,7 @@
       @if (liqARechazar(); as l) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
           <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h3 class="text-base font-bold text-rose-600">Rechazar Comprobante de {{ l.tecnicoNombre }}</h3>
+            <h3 class="text-base font-bold text-rose-600">{{ l.estado === 'APROBADA' ? 'Revocar aprobación de' : 'Rechazar Comprobante de' }} {{ l.tecnicoNombre }}</h3>
             <p class="text-xs text-slate-500">Indica el motivo de la inconsistencia en el extracto bancario:</p>
             <textarea
               rows="3"
@@ -216,7 +224,7 @@
                 (click)="confirmarRechazo()"
                 class="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold text-xs rounded-xl"
               >
-                Confirmar Rechazo
+                {{ l.estado === 'APROBADA' ? 'Confirmar revocación' : 'Confirmar Rechazo' }}
               </button>
             </div>
           </div>

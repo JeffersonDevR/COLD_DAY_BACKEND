@@ -146,16 +146,26 @@ export class ConsignacionesAdminPage {
     const liq = this.liqARechazar();
     if (!liq || this.motivoCtrl.invalid) return;
 
-    this.liquidacionApi.rechazarLiquidacion(liq.id, this.motivoCtrl.value).subscribe({
+    // El mismo modal sirve para rechazar lo pendiente y para revocar lo ya aprobado.
+    const revoca = liq.estado === 'APROBADA';
+    const accion$ = revoca
+      ? this.liquidacionApi.revocarLiquidacion(liq.id, this.motivoCtrl.value)
+      : this.liquidacionApi.rechazarLiquidacion(liq.id, this.motivoCtrl.value);
+    accion$.subscribe({
       next: () => {
-        this.toast.warning('Liquidación Rechazada', 'Se notificó al técnico para que suba un comprobante válido.');
+        this.toast.warning(
+          revoca ? 'Aprobación revocada' : 'Liquidación Rechazada',
+          revoca
+            ? 'El técnico queda bloqueado y se le pide un comprobante válido.'
+            : 'Se notificó al técnico para que suba un comprobante válido.',
+        );
         this.liqARechazar.set(null);
         this.motivoCtrl.reset();
         this.cargarDatos();
       },
       // El modal queda abierto y el motivo escrito intacto para que el admin reintente.
       error: (err) => {
-        avisarErrorAccion(this.toast, 'No se pudo rechazar la liquidación', err);
+        avisarErrorAccion(this.toast, revoca ? 'No se pudo revocar la aprobación' : 'No se pudo rechazar la liquidación', err);
       },
     });
   }

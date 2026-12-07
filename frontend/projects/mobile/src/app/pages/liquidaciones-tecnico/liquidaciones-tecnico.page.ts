@@ -349,7 +349,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
         this.enviando.set(null);
         this.escribirReferencia(liq.id, '');
         this.cargar();
-        void this.toast.success('Consignación enviada', 'Un administrador la va a verificar.');
+        void this.toast.success('Consignación enviada', 'Estamos revisando tu comprobante.');
       },
       error: (err: Error) => {
         this.enviando.set(null);
@@ -408,6 +408,15 @@ export class LiquidacionesTecnicoPage implements OnInit {
 
   etiquetaEstado(estado: LiquidacionResponse['estado']): string {
     return estadoLiquidacionLabel(estado);
+  }
+
+  /** Qué pasa con el comprobante enviado. «Ya puedes trabajar» solo si no queda nada que bloquee. */
+  notaRevision(liq: LiquidacionResponse): string | null {
+    if (liq.estado === 'EN_VERIFICACION') {
+      return 'Estamos revisando tu comprobante. Desliza hacia abajo para actualizar.';
+    }
+    const libre = this.liquidaciones().every((otra) => otra.estado === 'APROBADA');
+    return liq.estado === 'APROBADA' && libre ? 'Aprobado, ya puedes trabajar.' : null;
   }
 
   etiquetaMedio(medio?: LiquidacionResponse['medioPago']): string {

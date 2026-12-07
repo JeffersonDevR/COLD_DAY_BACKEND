@@ -607,6 +607,8 @@ export interface LiquidacionApiResponse {
   tecnicoNombre: string | null;
   /** La consignación tiene foto o PDF del comprobante en el bucket. */
   tieneArchivo?: boolean;
+  /** Quién aprobó; `REVOCADA` si se retiró la aprobación. */
+  aprobadaPor?: 'SISTEMA' | 'PERSONA' | 'REVOCADA' | null;
 }
 
 export interface RegistrarPagoApiRequest {

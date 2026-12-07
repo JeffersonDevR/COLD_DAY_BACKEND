@@ -557,6 +557,8 @@ export interface LiquidacionResponse {
   fechaCreacion?: string;
   /** Tiene foto o PDF del comprobante en el bucket. */
   tieneArchivo?: boolean;
+  /** Quién aprobó; `REVOCADA` si se retiró la aprobación. */
+  aprobadaPor?: 'SISTEMA' | 'PERSONA' | 'REVOCADA';
 }
 
 export interface DisputaResponse {
