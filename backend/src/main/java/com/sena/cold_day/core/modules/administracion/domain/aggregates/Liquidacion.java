@@ -33,7 +33,7 @@ public class Liquidacion {
     private Instant creadaEn;
     private Instant verificadaEn;
     private ArchivoAdjunto archivo;
-    /** Quién aprobó: {@code SISTEMA} (aprobación automática de desarrollo) o {@code PERSONA}; null si no está aprobada. */
+    /** Quién aprobó: {@code SISTEMA} (aprobación automática) o {@code PERSONA}; null si no está aprobada. */
     private String aprobadaPor;
 
     private Liquidacion() {
@@ -178,7 +178,7 @@ public class Liquidacion {
         aprobarPor("PERSONA", ahora);
     }
 
-    /** Aprobación automática (solo desarrollo, mientras no hay pasarela de pagos): queda marcada como SISTEMA. */
+    /** Aprobación automática (temporal, mientras no hay pasarela de pagos): queda marcada como SISTEMA. */
     public void aprobarAutomaticamente(Instant ahora) {
         aprobarPor("SISTEMA", ahora);
     }
