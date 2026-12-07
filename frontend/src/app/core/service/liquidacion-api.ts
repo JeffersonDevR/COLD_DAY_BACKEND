@@ -130,6 +130,16 @@ export class LiquidacionApi {
     return this.http.post<void>(this.apiConfig.url(`/admin/liquidaciones/${liqId}/rechazar`), body);
   }
 
+  /** Retira una aprobación y vuelve a bloquear al técnico. */
+  revocarLiquidacion(liqId: string, motivo: string): Observable<void> {
+    if (this.apiConfig.useMocks()) {
+      this.mockDb.rechazarLiquidacion(liqId, motivo);
+      return of(undefined).pipe(delay(300));
+    }
+    const body: RechazoLiquidacionApiRequest = { motivo };
+    return this.http.post<void>(this.apiConfig.url(`/admin/liquidaciones/${liqId}/revocar`), body);
+  }
+
   /**
    * POST /api/liquidaciones/ot/{otId} con {montoCobrado, medioPago}.
    * Es el registro del recaudo del técnico (efectivo/transferencia) al cierre;

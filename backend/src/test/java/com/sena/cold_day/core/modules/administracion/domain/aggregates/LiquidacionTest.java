@@ -163,6 +163,58 @@ class LiquidacionTest {
         assertThat(EstadoLiquidacion.APROBADA.bloqueaTecnico()).isFalse();
     }
 
+    @Test
+    void aprobarAutomaticamenteMarcaSistemaYAprueba() {
+        Liquidacion liquidacion = liquidacionEnVerificacion();
+
+        liquidacion.aprobarAutomaticamente(AHORA);
+
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.APROBADA);
+        assertThat(liquidacion.getAprobadaPor()).isEqualTo("SISTEMA");
+        assertThat(liquidacion.getVerificadaEn()).isEqualTo(AHORA);
+    }
+
+    @Test
+    void aprobarDesdeLaPersonaMarcaPersona() {
+        Liquidacion liquidacion = liquidacionEnVerificacion();
+
+        liquidacion.aprobar(AHORA);
+
+        assertThat(liquidacion.getAprobadaPor()).isEqualTo("PERSONA");
+    }
+
+    @Test
+    void aprobarAutomaticamenteSoloDesdeEnVerificacion() {
+        assertThatThrownBy(() -> liquidacionPendiente().aprobarAutomaticamente(AHORA))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void revocarDesdeAprobadaPasaARechazadaConMotivo() {
+        Liquidacion liquidacion = liquidacionEnVerificacion();
+        liquidacion.aprobarAutomaticamente(AHORA);
+
+        liquidacion.revocar("Comprobante no corresponde", AHORA.plusSeconds(60));
+
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.RECHAZADA);
+        assertThat(liquidacion.getMotivoRechazo()).isEqualTo("Comprobante no corresponde");
+        assertThat(liquidacion.getVerificadaEn()).isEqualTo(AHORA.plusSeconds(60));
+    }
+
+    @Test
+    void revocarDesdeEnVerificacionLanza() {
+        assertThatThrownBy(() -> liquidacionEnVerificacion().revocar("x", AHORA))
+                .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void revocarSinMotivoLanza() {
+        Liquidacion liquidacion = liquidacionEnVerificacion();
+        liquidacion.aprobar(AHORA);
+
+        assertThatThrownBy(() -> liquidacion.revocar("  ", AHORA)).isInstanceOf(IllegalArgumentException.class);
+    }
+
     private Liquidacion liquidacionPendiente() {
         return Liquidacion.registrar(OT, TECNICO, new BigDecimal("100000.00"), MedioPago.EFECTIVO,
                 new BigDecimal("0.15"), AHORA);

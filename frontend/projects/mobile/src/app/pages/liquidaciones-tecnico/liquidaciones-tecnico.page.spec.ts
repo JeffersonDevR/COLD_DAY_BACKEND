@@ -736,3 +736,30 @@ describe('abrir los propios archivos (documentos y comprobante)', () => {
     abrir.mockRestore();
   });
 });
+
+describe('estado de la revisión del comprobante', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const nota = (fixture: ComponentFixture<LiquidacionesTecnicoPage>) =>
+    (fixture.nativeElement.querySelector('[data-testid="revision-L-1"]')?.textContent ?? '').trim();
+
+  it('en verificación dice que lo estamos revisando', () => {
+    const { fixture } = setup({ lista: [liquidacion({ estado: 'EN_VERIFICACION' })] });
+
+    expect(nota(fixture)).toContain('Estamos revisando tu comprobante');
+  });
+
+  it('aprobada y sin otras comisiones pendientes: ya puede trabajar', () => {
+    const { fixture } = setup({ lista: [liquidacion({ estado: 'APROBADA' })] });
+
+    expect(nota(fixture)).toBe('Aprobado, ya puedes trabajar.');
+  });
+
+  it('con otra comisión pendiente no promete que ya puede trabajar', () => {
+    const { fixture } = setup({
+      lista: [liquidacion({ estado: 'APROBADA' }), liquidacion({ id: 'L-2' })],
+    });
+
+    expect(nota(fixture)).toBe('');
+  });
+});

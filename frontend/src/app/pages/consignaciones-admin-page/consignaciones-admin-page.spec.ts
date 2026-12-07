@@ -54,6 +54,7 @@ function setup(
     getArchivoComprobante: vi.fn(() => of({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' })),
     aprobarLiquidacion: vi.fn(() => of(undefined)),
     rechazarLiquidacion: vi.fn(() => of(undefined)),
+    revocarLiquidacion: vi.fn(() => of(undefined)),
   };
   const tecnicosApi = {
     getTecnicos: vi.fn(() =>
@@ -419,5 +420,39 @@ describe('referencia de la consignación', () => {
     const html = pintar('https://recibos.example/1.jpg');
 
     expect(html.querySelector('a[href="https://recibos.example/1.jpg"]')).not.toBeNull();
+  });
+});
+
+describe('revocar una aprobación', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const pintar = (cambios: Partial<LiquidacionResponse>) =>
+    setup(vi.fn(() => of([liquidacion(cambios)])));
+  const botonRevocar = (raiz: HTMLElement) => raiz.querySelector<HTMLButtonElement>('[data-revocar]');
+
+  it('una aprobada por el sistema lo dice y ofrece revocar', () => {
+    const { fixture } = pintar({ estado: 'APROBADA', aprobadaPor: 'SISTEMA' });
+    const html = fixture.nativeElement as HTMLElement;
+
+    expect(html.textContent).toContain('Aprobada automáticamente');
+    expect(botonRevocar(html)).not.toBeNull();
+  });
+
+  it('lo que no está aprobado no se puede revocar', () => {
+    const { fixture } = pintar({ estado: 'EN_VERIFICACION' });
+
+    expect(botonRevocar(fixture.nativeElement)).toBeNull();
+  });
+
+  it('pide el motivo y revoca, sin pasar por el rechazo', () => {
+    const { fixture, liquidacionApi } = pintar({ estado: 'APROBADA', aprobadaPor: 'PERSONA' });
+
+    botonRevocar(fixture.nativeElement)!.click();
+    fixture.detectChanges();
+    fixture.componentInstance.motivoCtrl.setValue('El pago no llegó');
+    fixture.componentInstance.confirmarRechazo();
+
+    expect(liquidacionApi.revocarLiquidacion).toHaveBeenCalledWith('L1', 'El pago no llegó');
+    expect(liquidacionApi.rechazarLiquidacion).not.toHaveBeenCalled();
   });
 });
