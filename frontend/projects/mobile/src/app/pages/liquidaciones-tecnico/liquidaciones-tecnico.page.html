@@ -167,6 +167,10 @@
           </p>
           <p class="cd-liq__meta">Servicio total: $ {{ cop(liq.montoServicio) }} COP</p>
 
+          @if (notaRevision(liq); as nota) {
+            <p class="cd-liq__meta" role="status" [attr.data-testid]="'revision-' + liq.id">{{ nota }}</p>
+          }
+
           @if (liq.motivoRechazo) {
             <p class="cd-alerta__texto" [attr.data-testid]="'motivo-' + liq.id">
               Motivo del rechazo: {{ liq.motivoRechazo }}

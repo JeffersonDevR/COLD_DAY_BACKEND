@@ -86,6 +86,15 @@ describe('LiquidacionApi', () => {
     await promise;
   });
 
+  it('revocarLiquidacion envía el motivo', async () => {
+    const promise = firstValueFrom(api.revocarLiquidacion('l1', 'no corresponde'));
+    const req = http.expectOne('/api/admin/liquidaciones/l1/revocar');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ motivo: 'no corresponde' });
+    req.flush(null);
+    await promise;
+  });
+
   it('registrarPago envía montoCobrado y medioPago', async () => {
     const promise = firstValueFrom(api.registrarPago('ot1', 80000, 'TRANSFERENCIA'));
     const req = http.expectOne('/api/v1/liquidaciones/ot/ot1');

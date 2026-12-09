@@ -20,6 +20,8 @@ import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
  */
 public class Liquidacion {
 
+    private static final String REVOCADA = "REVOCADA";
+
     private LiquidacionId id;
     private OtId otId;
     private TecnicoId tecnicoId;
@@ -33,6 +35,8 @@ public class Liquidacion {
     private Instant creadaEn;
     private Instant verificadaEn;
     private ArchivoAdjunto archivo;
+    /** Quién aprobó: {@code SISTEMA} (aprobación automática) o {@code PERSONA}; {@code REVOCADA} si se retiró la aprobación; null si nunca se aprobó. */
+    private String aprobadaPor;
 
     private Liquidacion() {
     }
@@ -90,6 +94,16 @@ public class Liquidacion {
             BigDecimal montoCobrado, MedioPago medioPago, BigDecimal porcentajeComision,
             BigDecimal valorComision, EstadoLiquidacion estado, String comprobanteUrl,
             String motivoRechazo, Instant creadaEn, Instant verificadaEn, ArchivoAdjunto archivo) {
+        return reconstituir(id, otId, tecnicoId, montoCobrado, medioPago, porcentajeComision, valorComision,
+                estado, comprobanteUrl, motivoRechazo, creadaEn, verificadaEn, archivo, null);
+    }
+
+    @SuppressWarnings("java:S107") // Rehidratacion de persistencia: requiere el estado completo del agregado.
+    public static Liquidacion reconstituir(LiquidacionId id, OtId otId, TecnicoId tecnicoId,
+            BigDecimal montoCobrado, MedioPago medioPago, BigDecimal porcentajeComision,
+            BigDecimal valorComision, EstadoLiquidacion estado, String comprobanteUrl,
+            String motivoRechazo, Instant creadaEn, Instant verificadaEn, ArchivoAdjunto archivo,
+            String aprobadaPor) {
         Liquidacion liquidacion = new Liquidacion();
         liquidacion.id = id;
         liquidacion.otId = otId;
@@ -104,6 +118,7 @@ public class Liquidacion {
         liquidacion.creadaEn = creadaEn;
         liquidacion.verificadaEn = verificadaEn;
         liquidacion.archivo = archivo;
+        liquidacion.aprobadaPor = aprobadaPor;
         return liquidacion;
     }
 
@@ -162,12 +177,36 @@ public class Liquidacion {
 
     /** El administrador aprueba el soporte y libera al tecnico (CU-13). */
     public void aprobar(Instant ahora) {
+        aprobarPor("PERSONA", ahora);
+    }
+
+    /** Aprobación automática (temporal, mientras no hay pasarela de pagos): queda marcada como SISTEMA. */
+    public void aprobarAutomaticamente(Instant ahora) {
+        aprobarPor("SISTEMA", ahora);
+    }
+
+    private void aprobarPor(String quien, Instant ahora) {
         if (estado != EstadoLiquidacion.EN_VERIFICACION) {
             throw new IllegalStateException(
                     "Solo se puede aprobar en EN_VERIFICACION, estado actual: " + estado);
         }
         this.estado = EstadoLiquidacion.APROBADA;
+        this.aprobadaPor = quien;
         this.motivoRechazo = null;
+        this.verificadaEn = ahora;
+    }
+
+    /** Admin/Contable retiran una aprobación: pasa a RECHAZADA con motivo y el técnico debe volver a bloquearse. */
+    public void revocar(String motivo, Instant ahora) {
+        if (estado != EstadoLiquidacion.APROBADA) {
+            throw new IllegalStateException("Solo se puede revocar en APROBADA, estado actual: " + estado);
+        }
+        if (motivo == null || motivo.isBlank()) {
+            throw new IllegalArgumentException("El motivo de la revocación es requerido");
+        }
+        this.estado = EstadoLiquidacion.RECHAZADA;
+        this.motivoRechazo = motivo;
+        this.aprobadaPor = REVOCADA;
         this.verificadaEn = ahora;
     }
 
@@ -183,6 +222,15 @@ public class Liquidacion {
         this.estado = EstadoLiquidacion.RECHAZADA;
         this.motivoRechazo = motivo;
         this.verificadaEn = ahora;
+    }
+
+    /** Una aprobación retirada no vuelve a aprobarse sola: el siguiente comprobante lo revisa una persona. */
+    public boolean fueRevocada() {
+        return REVOCADA.equals(aprobadaPor);
+    }
+
+    public String getAprobadaPor() {
+        return aprobadaPor;
     }
 
     public LiquidacionId getId() {

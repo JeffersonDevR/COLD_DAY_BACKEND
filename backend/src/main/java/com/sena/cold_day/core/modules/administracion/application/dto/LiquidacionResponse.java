@@ -27,20 +27,21 @@ public record LiquidacionResponse(
         Instant creadaEn,
         Instant verificadaEn,
         String tecnicoNombre,
-        boolean tieneArchivo) {
+        boolean tieneArchivo,
+        String aprobadaPor) {
 
     public static LiquidacionResponse fromDomain(Liquidacion liquidacion) {
         return new LiquidacionResponse(liquidacion.getId(), liquidacion.getOtId(), null,
                 liquidacion.getTecnicoId(), liquidacion.getMontoCobrado(), liquidacion.getMedioPago(),
                 liquidacion.getPorcentajeComision(), liquidacion.getValorComision(), liquidacion.getEstado(),
                 liquidacion.getComprobanteUrl(), liquidacion.getMotivoRechazo(), liquidacion.getCreadaEn(),
-                liquidacion.getVerificadaEn(), null, liquidacion.tieneArchivo());
+                liquidacion.getVerificadaEn(), null, liquidacion.tieneArchivo(), liquidacion.getAprobadaPor());
     }
 
     public LiquidacionResponse conTecnicoNombre(String nombre) {
         return new LiquidacionResponse(id, otId, otCodigo, tecnicoId, montoCobrado, medioPago,
                 porcentajeComision, valorComision, estado, comprobanteUrl, motivoRechazo, creadaEn,
-                verificadaEn, nombre, tieneArchivo);
+                verificadaEn, nombre, tieneArchivo, aprobadaPor);
     }
 
     /**
@@ -51,6 +52,6 @@ public record LiquidacionResponse(
     public LiquidacionResponse conOtCodigo(CodigoOt codigo) {
         return new LiquidacionResponse(id, otId, codigo == null ? null : codigo.valor(), tecnicoId,
                 montoCobrado, medioPago, porcentajeComision, valorComision, estado, comprobanteUrl,
-                motivoRechazo, creadaEn, verificadaEn, tecnicoNombre, tieneArchivo);
+                motivoRechazo, creadaEn, verificadaEn, tecnicoNombre, tieneArchivo, aprobadaPor);
     }
 }

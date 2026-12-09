@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.sena.cold_day.core.modules.administracion.application.usecases.ConsultarMetricasAdminUseCase;
 import com.sena.cold_day.core.modules.administracion.application.usecases.GestionarDisputaUseCase;
+import com.sena.cold_day.core.modules.administracion.application.usecases.RevocarAprobacionUseCase;
 import com.sena.cold_day.core.modules.administracion.application.usecases.VerificarComprobanteUseCase;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.DisputaId;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.LiquidacionId;
@@ -42,14 +43,16 @@ public class AdminController {
     private final VerificarComprobanteUseCase comprobantes;
     private final GestionarDisputaUseCase disputas;
     private final ListarOtUseCase listarOts;
+    private final RevocarAprobacionUseCase revocacion;
 
     public AdminController(ConsultarMetricasAdminUseCase metricas,
             VerificarComprobanteUseCase comprobantes, GestionarDisputaUseCase disputas,
-            ListarOtUseCase listarOts) {
+            ListarOtUseCase listarOts, RevocarAprobacionUseCase revocacion) {
         this.metricas = metricas;
         this.comprobantes = comprobantes;
         this.disputas = disputas;
         this.listarOts = listarOts;
+        this.revocacion = revocacion;
     }
 
     /** CU-15 / RF-F1-22: tablero con servicios, tecnicos, tiempos e incidencias. */
@@ -95,6 +98,14 @@ public class AdminController {
     public LiquidacionApiResponse rechazar(@PathVariable LiquidacionId id,
             @Valid @RequestBody RechazoLiquidacionApiRequest request) {
         return LiquidacionApiResponse.from(comprobantes.rechazar(id, request.reason()));
+    }
+
+    /** Retira una aprobación (automática o manual) y vuelve a bloquear al tecnico. */
+    @PostMapping("/liquidaciones/{id}/revocar")
+    @PreAuthorize("hasAuthority('GESTIONAR_CONSIGNACIONES')")
+    public LiquidacionApiResponse revocar(@PathVariable LiquidacionId id,
+            @Valid @RequestBody RechazoLiquidacionApiRequest request) {
+        return LiquidacionApiResponse.from(revocacion.revocar(id, request.motivo()));
     }
 
     /** RF-F1-25: bandeja de disputas abiertas para mediacion. */

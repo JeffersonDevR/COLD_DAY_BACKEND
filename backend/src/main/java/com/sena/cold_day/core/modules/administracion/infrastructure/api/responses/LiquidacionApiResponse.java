@@ -26,7 +26,8 @@ public record LiquidacionApiResponse(
         Instant creadaEn,
         Instant verificadaEn,
         String tecnicoNombre,
-        boolean tieneArchivo) {
+        boolean tieneArchivo,
+        String aprobadaPor) {
 
     public static LiquidacionApiResponse from(LiquidacionResponse response) {
         return new LiquidacionApiResponse(
@@ -37,6 +38,6 @@ public record LiquidacionApiResponse(
                 response.montoCobrado(), response.medioPago(), response.porcentajeComision(),
                 response.valorComision(), response.estado(), response.comprobanteUrl(),
                 response.motivoRechazo(), response.creadaEn(), response.verificadaEn(),
-                response.tecnicoNombre(), response.tieneArchivo());
+                response.tecnicoNombre(), response.tieneArchivo(), response.aprobadaPor());
     }
 }

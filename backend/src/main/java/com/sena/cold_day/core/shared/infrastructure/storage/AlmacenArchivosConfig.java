@@ -55,6 +55,11 @@ public class AlmacenArchivosConfig {
             }
 
             @Override
+            public byte[] leer(String clave) {
+                throw new AlmacenNoConfiguradoException();
+            }
+
+            @Override
             public URI enlaceTemporal(String clave, String tipoContenido, Duration vigencia) {
                 throw new AlmacenNoConfiguradoException();
             }

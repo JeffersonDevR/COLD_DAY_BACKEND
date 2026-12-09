@@ -59,9 +59,23 @@ public class VerificarComprobanteUseCase {
 
     @Transactional
     public LiquidacionResponse aprobar(LiquidacionId liquidacionId) {
+        return aprobarYLiberar(liquidacionId, false);
+    }
+
+    /** Aprobación del sistema (temporal, sin pasarela): mismo desbloqueo, marcada como SISTEMA. */
+    @Transactional
+    public LiquidacionResponse aprobarAutomaticamente(LiquidacionId liquidacionId) {
+        return aprobarYLiberar(liquidacionId, true);
+    }
+
+    private LiquidacionResponse aprobarYLiberar(LiquidacionId liquidacionId, boolean automatica) {
         Liquidacion liquidacion = liquidacionRepository.buscarPorId(liquidacionId)
                 .orElseThrow(() -> new LiquidacionNoEncontradaException(liquidacionId));
-        liquidacion.aprobar(clock.instant());
+        if (automatica) {
+            liquidacion.aprobarAutomaticamente(clock.instant());
+        } else {
+            liquidacion.aprobar(clock.instant());
+        }
         Liquidacion guardada = liquidacionRepository.save(liquidacion);
         Tecnico tecnico = tecnicoRepository.findByIdAndActivoTrue(guardada.getTecnicoId())
                 .orElseThrow(() -> new TecnicoNoEncontradoException(guardada.getTecnicoId()));
