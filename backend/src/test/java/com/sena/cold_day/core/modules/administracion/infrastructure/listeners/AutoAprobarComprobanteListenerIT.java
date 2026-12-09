@@ -56,7 +56,7 @@ class AutoAprobarComprobanteListenerIT {
                 new BigDecimal("100000.00"), MedioPago.EFECTIVO, new BigDecimal("0.10"), Instant.now()));
         Long usuarioId = jdbc.queryForObject("SELECT usuario_id FROM tecnico WHERE id = ?", Long.class, tecnico);
         String token = "Bearer " + tokenIssuer.emitir(new UsuarioId(usuarioId), Rol.TECNICO, 0).valor();
-        String ruta = "/api/liquidaciones/" + l.getId().valor() + "/comprobante";
+        String ruta = "/api/v1/liquidaciones/" + l.getId().valor() + "/comprobante";
 
         mockMvc.perform(multipart(ruta + "/archivo")
                 .file(new MockMultipartFile("archivo", "c.jpg", "image/jpeg", ArchivosDePrueba.jpg()))

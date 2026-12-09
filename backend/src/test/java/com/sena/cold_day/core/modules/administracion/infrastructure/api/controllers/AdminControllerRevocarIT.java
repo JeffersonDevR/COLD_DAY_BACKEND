@@ -51,7 +51,7 @@ class AdminControllerRevocarIT {
         l.cargarComprobante("REF-1");
         l.aprobarAutomaticamente(Instant.now());
         liquidaciones.save(l);
-        String ruta = "/api/admin/liquidaciones/" + l.getId().valor() + "/revocar";
+        String ruta = "/api/v1/admin/liquidaciones/" + l.getId().valor() + "/revocar";
         String cuerpo = "{\"motivo\":\"No corresponde\"}";
 
         mockMvc.perform(post(ruta).contentType(MediaType.APPLICATION_JSON).content(cuerpo))
