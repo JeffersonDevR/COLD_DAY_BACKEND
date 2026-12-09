@@ -63,7 +63,7 @@ class BypassDesactivadoEnProdTest {
     @Test
     @DisplayName("en prod una peticion sin token sigue respondiendo 401")
     void sinTokenSigueSiendo401EnProd() throws Exception {
-        int status = mockMvc.perform(get("/api/tecnicos"))
+        int status = mockMvc.perform(get("/api/v1/tecnicos"))
                 .andReturn().getResponse().getStatus();
         assertThat(status).isEqualTo(401);
     }

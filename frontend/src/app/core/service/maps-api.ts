@@ -55,7 +55,7 @@ export class MapsApi {
     // Proxy del backend como vía principal; si no está disponible (server key
     // ausente, 401/503/404), se geocodifica en el navegador con la key de navegador.
     return this.http
-      .post<DireccionApiResponse>(this.apiConfig.url('/maps/geocode'), { direccion })
+      .post<DireccionApiResponse>(this.apiConfig.url('/maps/geocode'), { address: direccion })
       .pipe(catchError(() => this.geocoder.geocodificar(direccion)));
   }
 
@@ -107,8 +107,8 @@ export class MapsApi {
     }
     return this.http
       .post<RutaApi>(this.apiConfig.url('/maps/ruta'), {
-        origen: { lat: origen.latitud, lng: origen.longitud },
-        destino: { lat: destino.latitud, lng: destino.longitud },
+        origin: { lat: origen.latitud, lng: origen.longitud },
+        destination: { lat: destino.latitud, lng: destino.longitud },
       })
       .pipe(catchError(() => of(null)));
   }

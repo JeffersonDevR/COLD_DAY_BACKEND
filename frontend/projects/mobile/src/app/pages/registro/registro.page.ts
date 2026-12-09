@@ -343,19 +343,19 @@ export class RegistroPage {
           );
       case 'TECNICO':
         return this.tecnicosApi.registrar({
-          nombre: datos.nombre,
-          correo: datos.correo,
+          name: datos.nombre,
+          email: datos.correo,
           password: datos.password,
-          telefono: datos.telefono,
-          aceptaHabeasData: datos.aceptaHabeasData,
+          phone: datos.telefono,
+          acceptsDataPolicy: datos.aceptaHabeasData,
         });
       default:
         return this.clientesApi.registrarCliente({
-          nombre: datos.nombre,
-          correo: datos.correo,
+          name: datos.nombre,
+          email: datos.correo,
           password: datos.password,
-          telefono: datos.telefono,
-          aceptaHabeasData: datos.aceptaHabeasData,
+          phone: datos.telefono,
+          acceptsDataPolicy: datos.aceptaHabeasData,
         });
     }
   }

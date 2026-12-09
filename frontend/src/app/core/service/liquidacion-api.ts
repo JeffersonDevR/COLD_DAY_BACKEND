@@ -76,7 +76,7 @@ export class LiquidacionApi {
       return of(undefined).pipe(delay(300));
     }
     // Pendiente(backend): el backend NO acepta `referencia`; solo persiste `comprobanteUrl`.
-    const body: ComprobanteApiRequest = { comprobanteUrl };
+    const body: ComprobanteApiRequest = { receiptUrl: comprobanteUrl };
     return this.http.post<void>(this.apiConfig.url(`/liquidaciones/${liqId}/comprobante`), body);
   }
 
@@ -126,7 +126,7 @@ export class LiquidacionApi {
       this.mockDb.rechazarLiquidacion(liqId, motivo);
       return of(undefined).pipe(delay(300));
     }
-    const body: RechazoLiquidacionApiRequest = { motivo };
+    const body: RechazoLiquidacionApiRequest = { reason: motivo };
     return this.http.post<void>(this.apiConfig.url(`/admin/liquidaciones/${liqId}/rechazar`), body);
   }
 
@@ -155,7 +155,7 @@ export class LiquidacionApi {
       };
       return of(liquidacion).pipe(delay(300));
     }
-    const body: RegistrarPagoApiRequest = { montoCobrado, medioPago };
+    const body: RegistrarPagoApiRequest = { amountCharged: montoCobrado, paymentMethod: medioPago };
     return this.http
       .post<LiquidacionApiResponse>(this.apiConfig.url(`/liquidaciones/ot/${otId}`), body)
       .pipe(map(aLiquidacionResponse));

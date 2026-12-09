@@ -25,7 +25,7 @@ describe('CuentasApi', () => {
 
     api.crear({ nombre: 'Laura', correo: 'laura@example.com', rol: 'RECURSOS_HUMANOS' }).subscribe();
     const alta = http.expectOne((r) => r.method === 'POST' && r.url === config.url('/admin/cuentas'));
-    expect(alta.request.body).toEqual({ nombre: 'Laura', correo: 'laura@example.com', rol: 'RECURSOS_HUMANOS' });
+    expect(alta.request.body).toEqual({ name: 'Laura', email: 'laura@example.com', role: 'RECURSOS_HUMANOS' });
 
     api.cambiarEstado(7, false).subscribe();
     const estado = http.expectOne(config.url('/admin/cuentas/7/estado'));

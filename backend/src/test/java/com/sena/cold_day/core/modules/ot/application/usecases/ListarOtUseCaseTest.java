@@ -66,14 +66,14 @@ class ListarOtUseCaseTest {
         ClienteId clienteId = ClienteId.nueva();
         TecnicoId tecnicoId = TecnicoId.nueva();
         Ot ot = ot(clienteId, tecnicoId);
-        when(otRepository.listarTodas()).thenReturn(List.of(ot));
+        when(otRepository.listarTodas(0, 100)).thenReturn(List.of(ot));
         // El enriquecimiento resuelve clientes, tecnicos y usuarios en lote.
         when(clienteRepository.buscarPorIds(any())).thenReturn(List.of(cliente(clienteId, 50L)));
         when(tecnicoRepository.buscarPorIds(any())).thenReturn(List.of(tecnico(tecnicoId, 7L)));
         when(usuarioRepository.buscarPorIds(any()))
                 .thenReturn(List.of(usuario(50L, "Cliente Ana"), usuario(7L, "Tecnico Luis")));
 
-        var resumen = useCase.listarTodas();
+        var resumen = useCase.listarTodas(0, 100);
 
         assertThat(resumen).hasSize(1);
         assertThat(resumen.get(0).clienteNombre()).isEqualTo("Cliente Ana");
@@ -81,11 +81,23 @@ class ListarOtUseCaseTest {
     }
 
     @Test
+    void listarTodasClampsPageAndSize() {
+        when(otRepository.listarTodas(0, 200)).thenReturn(List.of());
+        when(otRepository.listarTodas(0, 100)).thenReturn(List.of());
+
+        useCase.listarTodas(-3, 5000);
+        useCase.listarTodas(-1, 0);
+
+        org.mockito.Mockito.verify(otRepository).listarTodas(0, 200);
+        org.mockito.Mockito.verify(otRepository).listarTodas(0, 100);
+    }
+
+    @Test
     void listarTodasToleratesOrdersWithoutClienteOrTecnico() {
         Ot ot = ot(null, null);
-        when(otRepository.listarTodas()).thenReturn(List.of(ot));
+        when(otRepository.listarTodas(0, 100)).thenReturn(List.of(ot));
 
-        var resumen = useCase.listarTodas();
+        var resumen = useCase.listarTodas(0, 100);
 
         assertThat(resumen).hasSize(1);
         assertThat(resumen.get(0).clienteNombre()).isNull();
@@ -97,18 +109,18 @@ class ListarOtUseCaseTest {
         ClienteId clienteId = ClienteId.nueva();
         Cliente cliente = cliente(clienteId, 50L);
         when(clienteRepository.findByUsuarioId(PRINCIPAL)).thenReturn(Optional.of(cliente));
-        when(otRepository.buscarPorCliente(clienteId)).thenReturn(List.of(ot(clienteId, null)));
+        when(otRepository.buscarPorCliente(clienteId, 0, 100)).thenReturn(List.of(ot(clienteId, null)));
         when(clienteRepository.buscarPorId(clienteId)).thenReturn(Optional.of(cliente));
         when(usuarioRepository.buscarPorId(new UsuarioId(50L))).thenReturn(Optional.of(usuario(50L, "Cliente Ana")));
 
-        assertThat(useCase.listarPorCliente(PRINCIPAL)).hasSize(1);
+        assertThat(useCase.listarPorCliente(PRINCIPAL, 0, 100)).hasSize(1);
     }
 
     @Test
     void listarPorClienteFailsWithoutAProfile() {
         when(clienteRepository.findByUsuarioId(PRINCIPAL)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> useCase.listarPorCliente(PRINCIPAL))
+        assertThatThrownBy(() -> useCase.listarPorCliente(PRINCIPAL, 0, 100))
                 .isInstanceOf(ClienteNoEncontradoException.class);
     }
 
@@ -117,18 +129,18 @@ class ListarOtUseCaseTest {
         TecnicoId tecnicoId = TecnicoId.nueva();
         Tecnico tecnico = tecnico(tecnicoId, 7L);
         when(tecnicoRepository.findByUsuarioIdAndActivoTrue(7L)).thenReturn(Optional.of(tecnico));
-        when(otRepository.buscarPorTecnico(tecnicoId)).thenReturn(List.of(ot(null, tecnicoId)));
+        when(otRepository.buscarPorTecnico(tecnicoId, 0, 100)).thenReturn(List.of(ot(null, tecnicoId)));
         when(tecnicoRepository.findByIdAndActivoTrue(tecnicoId)).thenReturn(Optional.of(tecnico));
         when(usuarioRepository.buscarPorId(new UsuarioId(7L))).thenReturn(Optional.of(usuario(7L, "Tecnico Luis")));
 
-        assertThat(useCase.listarPorTecnico(PRINCIPAL)).hasSize(1);
+        assertThat(useCase.listarPorTecnico(PRINCIPAL, 0, 100)).hasSize(1);
     }
 
     @Test
     void listarPorTecnicoFailsWithoutAProfile() {
         when(tecnicoRepository.findByUsuarioIdAndActivoTrue(7L)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> useCase.listarPorTecnico(PRINCIPAL))
+        assertThatThrownBy(() -> useCase.listarPorTecnico(PRINCIPAL, 0, 100))
                 .isInstanceOf(PerfilTecnicoNoEncontradoException.class);
     }
 

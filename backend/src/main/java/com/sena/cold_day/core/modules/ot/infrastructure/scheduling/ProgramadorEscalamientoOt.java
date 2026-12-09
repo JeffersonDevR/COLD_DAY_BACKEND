@@ -1,6 +1,8 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.scheduling;
 
 import org.springframework.scheduling.annotation.Scheduled;
+
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import com.sena.cold_day.core.modules.ot.application.usecases.EscalarRadioUseCase;
@@ -20,6 +22,7 @@ public class ProgramadorEscalamientoOt {
         this.escalarRadio = escalarRadio;
     }
 
+    @SchedulerLock(name = "escalamientoOt", lockAtMostFor = "PT30S", lockAtLeastFor = "PT0S")
     @Scheduled(fixedDelayString = "${app.dispatch.escalamiento-ms:5000}")
     public void escalar() {
         escalarRadio.ejecutar();

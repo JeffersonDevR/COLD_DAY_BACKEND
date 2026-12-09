@@ -37,7 +37,7 @@ public class ComprobanteArchivoController {
         this.validador = validador;
     }
 
-    @PostMapping(path = "/api/liquidaciones/{id}/comprobante/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PostMapping(path = "/api/v1/liquidaciones/{id}/comprobante/archivo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('TECNICO')")
     public LiquidacionApiResponse subir(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable LiquidacionId id, @RequestPart("archivo") MultipartFile archivo) {
@@ -45,13 +45,13 @@ public class ComprobanteArchivoController {
     }
 
     /** El tecnico asignado abre el comprobante de su propia consignacion. */
-    @GetMapping("/api/liquidaciones/{id}/comprobante/archivo")
+    @GetMapping("/api/v1/liquidaciones/{id}/comprobante/archivo")
     @PreAuthorize("hasRole('TECNICO')")
     public EnlaceArchivo verMio(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable LiquidacionId id) {
         return obtenerMio.obtener(principal.usuarioId(), id);
     }
 
-    @GetMapping("/api/admin/liquidaciones/{id}/comprobante/archivo")
+    @GetMapping("/api/v1/admin/liquidaciones/{id}/comprobante/archivo")
     @PreAuthorize("hasAuthority('GESTIONAR_CONSIGNACIONES')")
     public EnlaceArchivo ver(@PathVariable LiquidacionId id) {
         return obtener.obtener(id);

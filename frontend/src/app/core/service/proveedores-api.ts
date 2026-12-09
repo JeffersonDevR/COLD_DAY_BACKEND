@@ -59,7 +59,15 @@ export class ProveedoresApi {
     if (this.apiConfig.useMocks()) {
       return of(this.mockDb.crearProveedor(req)).pipe(delay(300));
     }
-    const body: ProveedorApiRequest = req;
+    const body: ProveedorApiRequest = {
+      name: req.nombre,
+      email: req.correo,
+      password: req.password,
+      phone: req.telefono,
+      businessName: req.razonSocial,
+      taxId: req.nit,
+      acceptsDataPolicy: req.aceptaHabeasData,
+    };
     return this.http
       .post<ProveedorApiResponse>(this.apiConfig.url('/proveedores'), body)
       .pipe(map(aProveedorResponse));
@@ -113,7 +121,7 @@ export class ProveedoresApi {
     }
     return this.http
       .post<DocumentoProveedorApiResponse>(this.apiConfig.url('/proveedores/me/documentos'),
-        { tipo, fechaVencimiento: fechaVencimiento ?? null })
+        { type: tipo, expiryDate: fechaVencimiento ?? null })
       .pipe(map(doc => ({ ...doc, fechaVencimiento: doc.fechaVencimiento ?? undefined })));
   }
 
@@ -171,7 +179,7 @@ export class ProveedoresApi {
     if (this.apiConfig.useMocks()) {
       return this.getMiPerfil().pipe(map(p => ({ ...p, latitud, longitud })));
     }
-    const body: UbicacionProveedorApiRequest = { latitud, longitud };
+    const body: UbicacionProveedorApiRequest = { latitude: latitud, longitude: longitud };
     return this.http
       .put<ProveedorApiResponse>(this.apiConfig.url('/proveedores/me/ubicacion'), body)
       .pipe(map(aProveedorResponse));
@@ -215,9 +223,9 @@ export class ProveedoresApi {
       // El mock no modela el estado de validacion del proveedor: no-op documentado.
       return of(undefined).pipe(delay(300));
     }
-    const body: ValidacionProveedorApiRequest = { accion };
+    const body: ValidacionProveedorApiRequest = { action: accion };
     if (motivo) {
-      body.motivo = motivo;
+      body.reason = motivo;
     }
     return this.http.patch<void>(this.apiConfig.url(`/proveedores/${proveedorId}/validacion`), body);
   }
@@ -241,7 +249,7 @@ export class ProveedoresApi {
     if (this.apiConfig.useMocks()) {
       return defer(() => of(this.mockDb.aceptarInsumo(ofertaId, etaMinutos))).pipe(delay(300));
     }
-    const body: AceptarInsumoApiRequest = { etaMinutos };
+    const body: AceptarInsumoApiRequest = { etaMinutes: etaMinutos };
     return this.http
       .post<SolicitudInsumoApiResponse>(this.apiConfig.url(`/insumos/${ofertaId}/aceptar`), body)
       .pipe(map(aSolicitudInsumoResponse));

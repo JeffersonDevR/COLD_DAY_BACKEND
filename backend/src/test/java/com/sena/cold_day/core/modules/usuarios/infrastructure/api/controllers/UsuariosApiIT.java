@@ -82,7 +82,7 @@ class UsuariosApiIT {
         // The generic endpoint is permitAll, so it no longer accepts a
         // caller-supplied rol: the account is always created with the least
         // privilege (CLIENTE).
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload(true)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rol").value("CLIENTE"))
@@ -90,39 +90,39 @@ class UsuariosApiIT {
         assertThat(usuarioRepository.count()).isEqualTo(1);
 
         // duplicate correo -> 409
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
                 .andExpect(status().isConflict());
 
         // login ok -> 200 + token
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\",\"password\":\"secreto123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty())
                 .andExpect(jsonPath("$.rol").value("CLIENTE"));
 
         // bad credentials -> 401
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\",\"password\":\"mal\"}"))
                 .andExpect(status().isUnauthorized());
 
         // recovery request -> 202 accepted (public)
-        mockMvc.perform(post("/api/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\"}")).andExpect(status().isAccepted());
     }
 
     @Test
     void resetFlowIsSingleUseAndDoesNotEnumerateAccounts() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
                 .andExpect(status().isCreated());
 
         // Unknown email -> same 202, no token, no event.
-        mockMvc.perform(post("/api/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"nadie@example.com\"}")).andExpect(status().isAccepted());
         assertThat(RECOVERIES).isEmpty();
         assertThat(tokenRepository.count()).isZero();
 
         // Known active email -> 202, one hashed token persisted, event carries the plain token.
-        mockMvc.perform(post("/api/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\"}")).andExpect(status().isAccepted());
         assertThat(RECOVERIES).hasSize(1);
         assertThat(tokenRepository.count()).isEqualTo(1);
@@ -130,23 +130,23 @@ class UsuariosApiIT {
         assertThat(token).isNotBlank();
 
         // Unknown token -> generic 400.
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"token\":\"no-existe\",\"nuevaPassword\":\"nueva-clave\"}"))
                 .andExpect(status().isBadRequest());
 
         // Valid reset -> 204.
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content(resetPayload(token, "nueva-clave"))).andExpect(status().isNoContent());
 
         // The token was single-use: reusing it -> 400 and the password is untouched.
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content(resetPayload(token, "otra-clave"))).andExpect(status().isBadRequest());
 
         // Old password rejected; the new one authenticates.
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\",\"password\":\"secreto123\"}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\",\"password\":\"nueva-clave\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").isNotEmpty());
@@ -154,7 +154,7 @@ class UsuariosApiIT {
 
     @Test
     void passwordResetRevokesTheTokenIssuedBeforeItAndNewLoginWorks() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
                 .andExpect(status().isCreated());
 
         // Token minted before the reset is usable.
@@ -162,11 +162,11 @@ class UsuariosApiIT {
         assertThat(protectedStatus(preResetToken)).isEqualTo(200);
 
         // Request + consume a recovery token (design D10).
-        mockMvc.perform(post("/api/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/recuperar-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"ana@example.com\"}")).andExpect(status().isAccepted());
         assertThat(RECOVERIES).hasSize(1);
         String resetToken = RECOVERIES.get(0).token();
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                 .content(resetPayload(resetToken, "nueva-clave"))).andExpect(status().isNoContent());
 
         // The pre-reset token is now revoked (design D11).
@@ -179,7 +179,7 @@ class UsuariosApiIT {
 
     @Test
     void rejectsRegistrationWithoutHabeasDataConsentAndPersistsNothing() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(false)))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(false)))
                 .andExpect(status().isBadRequest());
 
         assertThat(usuarioRepository.count()).isZero();
@@ -187,28 +187,28 @@ class UsuariosApiIT {
 
     @Test
     void rejectsInvalidPayload() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors").isNotEmpty());
     }
 
     @Test
     void listingUsersRequiresAdministrador() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON).content(validPayload(true)))
                 .andExpect(status().isCreated());
 
         // No token -> 401.
-        mockMvc.perform(get("/api/usuarios")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/usuarios")).andExpect(status().isUnauthorized());
 
         // Non-admin -> 403.
         String tecnicoToken = tokenIssuer.emitir(new UsuarioId(1L), Rol.TECNICO, 0).valor();
-        mockMvc.perform(get("/api/usuarios").header("Authorization", "Bearer " + tecnicoToken))
+        mockMvc.perform(get("/api/v1/usuarios").header("Authorization", "Bearer " + tecnicoToken))
                 .andExpect(status().isForbidden());
 
         // Administrador -> 200 with every user, never exposing the password hash.
-        // The listed user was created through POST /api/usuarios, which always
+        // The listed user was created through POST /api/v1/usuarios, which always
         // assigns CLIENTE; the listing must echo the role that was stored.
         String adminToken = tokenIssuer.emitir(new UsuarioId(999L), Rol.ADMINISTRADOR, 0).valor();
-        mockMvc.perform(get("/api/usuarios").header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(get("/api/v1/usuarios").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].correo").value("ana@example.com"))
@@ -218,7 +218,7 @@ class UsuariosApiIT {
     }
 
     // ------------------------------------------------------------------
-    // GET /api/usuarios/me (preparacion-ionic B3)
+    // GET /api/v1/usuarios/me (preparacion-ionic B3)
     // ------------------------------------------------------------------
 
     /**
@@ -234,7 +234,7 @@ class UsuariosApiIT {
         String tecnicoId = crearTecnico(usuarioId).toString();
         String proveedorId = crearProveedor(usuarioId).toString();
 
-        mockMvc.perform(get("/api/usuarios/me").header("Authorization", "Bearer " + token(usuarioId)))
+        mockMvc.perform(get("/api/v1/usuarios/me").header("Authorization", "Bearer " + token(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(usuarioId))
                 .andExpect(jsonPath("$.nombre").value("Ana"))
@@ -253,7 +253,7 @@ class UsuariosApiIT {
     void meWithoutProfileRowsAnswers200WithNullProfileIds() throws Exception {
         Long usuarioId = crearUsuario("ana-me-solo@example.com", Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/usuarios/me").header("Authorization", "Bearer " + token(usuarioId)))
+        mockMvc.perform(get("/api/v1/usuarios/me").header("Authorization", "Bearer " + token(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(usuarioId))
                 .andExpect(jsonPath("$.nombre").value("Ana"))
@@ -270,7 +270,7 @@ class UsuariosApiIT {
     void meRequiresAuthentication() throws Exception {
         Long usuarioId = crearUsuario("ana-me-sin-token@example.com", Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/usuarios/me"))
+        mockMvc.perform(get("/api/v1/usuarios/me"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -333,7 +333,7 @@ class UsuariosApiIT {
     }
 
     private String loginAndGetToken(String password) throws Exception {
-        String body = mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"correo\":\"ana@example.com\",\"password\":\"" + password + "\"}"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
@@ -342,20 +342,20 @@ class UsuariosApiIT {
 
     /**
      * "Is this token still accepted?" probe. It must target an endpoint that is
-     * authenticated but NOT admin-only: {@code GET /api/tecnicos} is now
+     * authenticated but NOT admin-only: {@code GET /api/v1/tecnicos} is now
      * {@code hasRole('ADMINISTRADOR')}, so probing it would report 403 for a
      * perfectly valid CLIENTE token and blur the difference between "revoked"
      * (401) and "not an administrator" (403).
      * <p>
-     * {@code GET /api/tecnicos/cercanos} ({@code hasAnyRole('CLIENTE','TECNICO')})
+     * {@code GET /api/v1/tecnicos/cercanos} ({@code hasAnyRole('CLIENTE','TECNICO')})
      * is the right probe: it needs only a location, returns 200 with an empty
      * list when nothing is nearby, and never depends on the caller owning a
-     * domain profile. {@code GET /api/clientes/me/ots} was rejected because it
+     * domain profile. {@code GET /api/v1/clientes/me/ots} was rejected because it
      * answers 404 when the user has no {@code Cliente} profile, which would be
      * indistinguishable from a revocation.
      */
     private int protectedStatus(String token) throws Exception {
-        return mockMvc.perform(get("/api/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
+        return mockMvc.perform(get("/api/v1/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
                         .header("Authorization", "Bearer " + token))
                 .andReturn().getResponse().getStatus();
     }

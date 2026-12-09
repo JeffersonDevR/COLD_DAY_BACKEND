@@ -90,46 +90,49 @@ describe('ProveedoresApi', () => {
 
   afterEach(() => http.verify());
 
-  it('registrar hace POST /api/proveedores', async () => {
+  it('registrar hace POST /api/v1/proveedores', async () => {
     const promise = firstValueFrom(api.registrar(REGISTRO));
-    const req = http.expectOne('/api/proveedores');
+    const req = http.expectOne('/api/v1/proveedores');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(REGISTRO);
+    expect(req.request.body).toEqual({
+      name: 'Ana', email: 'ana@proveedor.co', password: 'secreto123', phone: '3105550001',
+      businessName: 'Suministros del Norte S.A.S.', taxId: '900123456-1', acceptsDataPolicy: true,
+    });
     req.flush(proveedorDto());
     expect((await promise).razonSocial).toBe('Suministros del Norte S.A.S.');
   });
 
   it('getMisDocumentos consulta los documentos del proveedor autenticado', async () => {
     const promise = firstValueFrom(api.getMisDocumentos());
-    const req = http.expectOne('/api/proveedores/me/documentos');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 1, tipo: 'RUT', fechaVencimiento: '2027-01-01' }]);
     expect(await promise).toEqual([{ id: 1, tipo: 'RUT', fechaVencimiento: '2027-01-01' }]);
   });
 
-  // No existe GET /api/proveedores/me en el backend: no hay endpoint de perfil
+  // No existe GET /api/v1/proveedores/me en el backend: no hay endpoint de perfil
   // propio para el proveedor. El estado de perfil/validacion se resuelve
   // localmente desde ProveedorRegistroService (sessionStorage) tras el registro.
   it('registrarDocumento envía tipo y fecha de vencimiento', async () => {
     const promise = firstValueFrom(api.registrarDocumento('RUT', '2027-01-01'));
-    const req = http.expectOne('/api/proveedores/me/documentos');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ tipo: 'RUT', fechaVencimiento: '2027-01-01' });
+    expect(req.request.body).toEqual({ type: 'RUT', expiryDate: '2027-01-01' });
     req.flush({ id: 7, tipo: 'RUT', fechaVencimiento: '2027-01-01' });
     expect((await promise).id).toBe(7);
   });
 
   it('registrarDocumento tolera documento sin vencimiento', async () => {
     const promise = firstValueFrom(api.registrarDocumento('CERTIFICADO'));
-    const req = http.expectOne('/api/proveedores/me/documentos');
-    expect(req.request.body).toEqual({ tipo: 'CERTIFICADO', fechaVencimiento: null });
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
+    expect(req.request.body).toEqual({ type: 'CERTIFICADO', expiryDate: null });
     req.flush({ id: 8, tipo: 'CERTIFICADO' });
     expect((await promise).fechaVencimiento).toBeUndefined();
   });
 
   it('getDocumentos consulta los documentos de un proveedor puntual', async () => {
     const promise = firstValueFrom(api.getDocumentos('PROV-001'));
-    const req = http.expectOne('/api/proveedores/PROV-001/documentos');
+    const req = http.expectOne('/api/v1/proveedores/PROV-001/documentos');
     expect(req.request.method).toBe('GET');
     req.flush([{ id: 2, tipo: 'CEDULA' }]);
     expect((await promise)[0].tipo).toBe('CEDULA');
@@ -137,24 +140,24 @@ describe('ProveedoresApi', () => {
 
   it('validarDocumentacion hace PATCH con la acción y el motivo', async () => {
     const promise = firstValueFrom(api.validarDocumentacion('PROV-001', 'RECHAZAR', 'documento ilegible'));
-    const req = http.expectOne('/api/proveedores/PROV-001/validacion');
+    const req = http.expectOne('/api/v1/proveedores/PROV-001/validacion');
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ accion: 'RECHAZAR', motivo: 'documento ilegible' });
+    expect(req.request.body).toEqual({ action: 'RECHAZAR', reason: 'documento ilegible' });
     req.flush(null);
     expect(await promise).toBeNull();
   });
 
   it('validarDocumentacion omite el motivo cuando la acción es aprobar', async () => {
     const promise = firstValueFrom(api.validarDocumentacion('PROV-001', 'APROBAR'));
-    const req = http.expectOne('/api/proveedores/PROV-001/validacion');
-    expect(req.request.body).toEqual({ accion: 'APROBAR', motivo: undefined });
+    const req = http.expectOne('/api/v1/proveedores/PROV-001/validacion');
+    expect(req.request.body).toEqual({ action: 'APROBAR', reason: undefined });
     req.flush(null);
     await promise;
   });
 
   it('getMisSolicitudes traduce la oferta con su requerimiento embebido', async () => {
     const promise = firstValueFrom(api.getMisSolicitudes());
-    http.expectOne('/api/proveedores/me/solicitudes').flush([ofertaDto()]);
+    http.expectOne('/api/v1/proveedores/me/solicitudes').flush([ofertaDto()]);
     const ofertas = await promise;
     expect(ofertas[0].id).toBe('OFERTA-INSUMO-001');
     expect(ofertas[0].estado).toBe('PENDIENTE');
@@ -164,17 +167,17 @@ describe('ProveedoresApi', () => {
 
   it('getMisSolicitudes deja el requerimiento en null cuando la oferta no lo trae', async () => {
     const promise = firstValueFrom(api.getMisSolicitudes());
-    http.expectOne('/api/proveedores/me/solicitudes').flush([ofertaDto({ estado: 'RECHAZADO', requerimiento: null })]);
+    http.expectOne('/api/v1/proveedores/me/solicitudes').flush([ofertaDto({ estado: 'RECHAZADO', requerimiento: null })]);
     const ofertas = await promise;
     expect(ofertas[0].requerimiento).toBeNull();
     expect(ofertas[0].creadaEn).toBe('2026-09-15T09:40:00Z');
   });
 
-  it('aceptar hace POST /api/insumos/{id}/aceptar con el ETA y traduce el requerimiento', async () => {
+  it('aceptar hace POST /api/v1/insumos/{id}/aceptar con el ETA y traduce el requerimiento', async () => {
     const promise = firstValueFrom(api.aceptar('OFERTA-INSUMO-001', 35));
-    const req = http.expectOne('/api/insumos/OFERTA-INSUMO-001/aceptar');
+    const req = http.expectOne('/api/v1/insumos/OFERTA-INSUMO-001/aceptar');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ etaMinutos: 35 });
+    expect(req.request.body).toEqual({ etaMinutes: 35 });
     req.flush(requerimientoDto({ estado: 'ASIGNADO', etaMinutos: 35, distanciaKm: 7.5, aceptadaEn: '2026-09-15T10:00:00Z' }));
     const solicitud = await promise;
     expect(solicitud.estado).toBe('ASIGNADO');
@@ -184,9 +187,9 @@ describe('ProveedoresApi', () => {
     expect(solicitud.aceptadaEn).toBe('2026-09-15T10:00:00Z');
   });
 
-  it('despachar hace POST /api/insumos/{id}/despachar y traduce el requerimiento', async () => {
+  it('despachar hace POST /api/v1/insumos/{id}/despachar y traduce el requerimiento', async () => {
     const promise = firstValueFrom(api.despachar('REQ-INSUMO-001'));
-    const req = http.expectOne('/api/insumos/REQ-INSUMO-001/despachar');
+    const req = http.expectOne('/api/v1/insumos/REQ-INSUMO-001/despachar');
     expect(req.request.method).toBe('POST');
     req.flush(requerimientoDto({ estado: 'DESPACHADO', despachadaEn: '2026-09-15T10:30:00Z' }));
     const solicitud = await promise;
@@ -194,11 +197,11 @@ describe('ProveedoresApi', () => {
     expect(solicitud.despachadaEn).toBe('2026-09-15T10:30:00Z');
   });
 
-  it('fijarMiUbicacion hace PUT /api/proveedores/me/ubicacion y trae la ubicacion en el perfil', async () => {
+  it('fijarMiUbicacion hace PUT /api/v1/proveedores/me/ubicacion y trae la ubicacion en el perfil', async () => {
     const promise = firstValueFrom(api.fijarMiUbicacion(4.6097, -74.0817));
-    const req = http.expectOne('/api/proveedores/me/ubicacion');
+    const req = http.expectOne('/api/v1/proveedores/me/ubicacion');
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ latitud: 4.6097, longitud: -74.0817 });
+    expect(req.request.body).toEqual({ latitude: 4.6097, longitude: -74.0817 });
     req.flush(proveedorDto({ latitud: 4.6097, longitud: -74.0817 }));
     const perfil = await promise;
     expect(perfil.latitud).toBe(4.6097);
@@ -207,15 +210,15 @@ describe('ProveedoresApi', () => {
 
   it('getMisSolicitudes trae la distancia y el ETA sugerido de la oferta', async () => {
     const promise = firstValueFrom(api.getMisSolicitudes());
-    http.expectOne('/api/proveedores/me/solicitudes').flush([ofertaDto({ distanciaKm: 7.5, etaSugeridoMinutos: 15 })]);
+    http.expectOne('/api/v1/proveedores/me/solicitudes').flush([ofertaDto({ distanciaKm: 7.5, etaSugeridoMinutos: 15 })]);
     const ofertas = await promise;
     expect(ofertas[0].distanciaKm).toBe(7.5);
     expect(ofertas[0].etaSugeridoMinutos).toBe(15);
   });
 
-  it('rechazar hace POST /api/insumos/{id}/rechazar y devuelve la oferta rechazada', async () => {
+  it('rechazar hace POST /api/v1/insumos/{id}/rechazar y devuelve la oferta rechazada', async () => {
     const promise = firstValueFrom(api.rechazar('OFERTA-INSUMO-001'));
-    const req = http.expectOne('/api/insumos/OFERTA-INSUMO-001/rechazar');
+    const req = http.expectOne('/api/v1/insumos/OFERTA-INSUMO-001/rechazar');
     expect(req.request.method).toBe('POST');
     req.flush(ofertaDto({ estado: 'RECHAZADO', resueltaEn: '2026-09-16T10:00:00Z' }));
     const oferta = await promise;
@@ -223,9 +226,9 @@ describe('ProveedoresApi', () => {
     expect(oferta.resueltaEn).toBe('2026-09-16T10:00:00Z');
   });
 
-  it('entregar hace POST /api/insumos/{id}/entregar y traduce el requerimiento', async () => {
+  it('entregar hace POST /api/v1/insumos/{id}/entregar y traduce el requerimiento', async () => {
     const promise = firstValueFrom(api.entregar('REQ-INSUMO-001'));
-    const req = http.expectOne('/api/insumos/REQ-INSUMO-001/entregar');
+    const req = http.expectOne('/api/v1/insumos/REQ-INSUMO-001/entregar');
     expect(req.request.method).toBe('POST');
     req.flush(requerimientoDto({ estado: 'ENTREGADO' }));
     expect((await promise).estado).toBe('ENTREGADO');
@@ -239,7 +242,7 @@ describe('ProveedoresApi', () => {
     expect(creado.razonSocial).toBe(REGISTRO.razonSocial);
     expect(mockDb.proveedores().length).toBeGreaterThan(1);
 
-    // Sin endpoint de perfil propio (GET /api/proveedores/me no existe): el
+    // Sin endpoint de perfil propio (GET /api/v1/proveedores/me no existe): el
     // perfil/estado se lee de ProveedorRegistroService (sessionStorage), no de la API.
     expect(await firstValueFrom(api.getMisDocumentos())).toEqual([]);
     expect((await firstValueFrom(api.getDocumentos('PROV-001'))).length).toBe(mockDb.documentosDe('PROV-001').length);
@@ -306,7 +309,7 @@ describe('ProveedoresApi', () => {
 
   it('getIncumplimientos consulta los incumplimientos de ETA', async () => {
     const promise = firstValueFrom(api.getIncumplimientos());
-    const req = http.expectOne('/api/proveedores/incumplimientos');
+    const req = http.expectOne('/api/v1/proveedores/incumplimientos');
     expect(req.request.method).toBe('GET');
     const fila = {
       id: 'inc1',
@@ -323,7 +326,7 @@ describe('ProveedoresApi', () => {
 
   it('getArchivoDocumento pide el enlace temporal del archivo de un documento de proveedor', async () => {
     const promise = firstValueFrom(api.getArchivoDocumento('p1', 3));
-    http.expectOne('/api/proveedores/p1/documentos/3/archivo')
+    http.expectOne('/api/v1/proveedores/p1/documentos/3/archivo')
       .flush({ url: 'https://bucket.test/b.png?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect((await promise).url).toContain('X-Amz-Expires=300');
   });
@@ -336,7 +339,7 @@ describe('ProveedoresApi', () => {
   it('subirArchivoDocumento envía el archivo como multipart y traduce la respuesta', async () => {
     const archivo = new File([new Uint8Array([137, 80, 78, 71])], 'rut.png', { type: 'image/png' });
     const promise = firstValueFrom(api.subirArchivoDocumento(3, archivo));
-    const req = http.expectOne('/api/proveedores/me/documentos/3/archivo');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos/3/archivo');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeInstanceOf(FormData);
     expect((req.request.body as FormData).get('archivo')).toBe(archivo);
@@ -354,7 +357,7 @@ describe('ProveedoresApi', () => {
 
   it('getMiArchivoDocumento pide el enlace temporal del archivo de un documento propio', async () => {
     const promise = firstValueFrom(api.getMiArchivoDocumento(3));
-    const req = http.expectOne('/api/proveedores/me/documentos/3/archivo');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos/3/archivo');
     expect(req.request.method).toBe('GET');
     req.flush({ url: 'https://bucket.test/b.png?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect((await promise).venceEn).toBe('2026-11-30T10:05:00Z');

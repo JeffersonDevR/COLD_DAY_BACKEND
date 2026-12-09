@@ -1,6 +1,8 @@
 package com.sena.cold_day.core.modules.proveedores.infrastructure.scheduling;
 
 import org.springframework.scheduling.annotation.Scheduled;
+
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import com.sena.cold_day.core.modules.proveedores.application.usecases.AvisarEtaVencidoUseCase;
@@ -32,6 +34,7 @@ public class ProgramadorExpiracionInsumo {
         this.avisarEtaVencido = avisarEtaVencido;
     }
 
+    @SchedulerLock(name = "expiracionInsumo", lockAtMostFor = "PT1M", lockAtLeastFor = "PT0S")
     @Scheduled(fixedDelayString = "${app.insumos.barrido-ms:15000}")
     public void barrer() {
         escalarRadio.ejecutar();

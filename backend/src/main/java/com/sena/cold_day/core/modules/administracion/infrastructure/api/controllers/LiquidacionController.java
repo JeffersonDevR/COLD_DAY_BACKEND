@@ -24,7 +24,7 @@ import jakarta.validation.Valid;
  * registra el cobro al cierre y carga el comprobante de consignacion.
  */
 @RestController
-@RequestMapping("/api/liquidaciones")
+@RequestMapping("/api/v1/liquidaciones")
 public class LiquidacionController {
 
     private final RegistrarPagoUseCase registrarPago;
@@ -42,7 +42,7 @@ public class LiquidacionController {
     public LiquidacionApiResponse registrar(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId otId, @Valid @RequestBody RegistrarPagoApiRequest request) {
         return LiquidacionApiResponse.from(registrarPago.registrar(principal.usuarioId(), otId,
-                request.montoCobrado(), request.medioPago()));
+                request.amountCharged(), request.paymentMethod()));
     }
 
     /** RF-F1-24: el tecnico carga la foto del comprobante para verificacion. */
@@ -52,6 +52,6 @@ public class LiquidacionController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable LiquidacionId id, @Valid @RequestBody ComprobanteApiRequest request) {
         return LiquidacionApiResponse.from(
-                cargarComprobante.cargar(principal.usuarioId(), id, request.comprobanteUrl()));
+                cargarComprobante.cargar(principal.usuarioId(), id, request.receiptUrl()));
     }
 }

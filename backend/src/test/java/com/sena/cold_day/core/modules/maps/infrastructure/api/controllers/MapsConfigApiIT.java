@@ -17,7 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.sena.cold_day.core.modules.ot.infrastructure.config.TarifaProperties;
 
 /**
- * Map view configuration (GET /api/config/maps): the frontend reads it instead
+ * Map view configuration (GET /api/v1/config/maps): the frontend reads it instead
  * of duplicating the literals.
  *
  * <p>The suite pins the source of every value: the ones overridden here come
@@ -39,7 +39,7 @@ class MapsConfigApiIT {
 
     @Test
     void respondeLaConfiguracionDelMapaSinToken() throws Exception {
-        mockMvc.perform(get("/api/config/maps"))
+        mockMvc.perform(get("/api/v1/config/maps"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.centro.lat").value(1.25))
                 .andExpect(jsonPath("$.centro.lng").value(-72.5078))
@@ -61,7 +61,7 @@ class MapsConfigApiIT {
 
     @Test
     void entregaSoloLaBrowserKeyYNuncaLaServerKey() throws Exception {
-        mockMvc.perform(get("/api/config/maps"))
+        mockMvc.perform(get("/api/v1/config/maps"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.apiKey").value("BROWSER-KEY"))
                 .andExpect(content().string(not(containsString("SERVER-KEY-NUNCA-SE-ENTREGA"))));

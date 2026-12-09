@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { API_ORIGIN, ApiConfig } from './api.config';
+import { API_ORIGIN, ApiConfig, paginaOt } from './api.config';
 
 /**
  * El origen se inyecta desde build (variable API_ORIGIN): vacío resuelve URLs
@@ -22,18 +22,18 @@ describe('ApiConfig', () => {
   });
 
   it('compone el origen + /api + path con y sin slash inicial', () => {
-    expect(config.url('/ot')).toBe('http://test.local/api/ot');
-    expect(config.url('ot')).toBe('http://test.local/api/ot');
+    expect(config.url('/ot')).toBe('http://test.local/api/v1/ot');
+    expect(config.url('ot')).toBe('http://test.local/api/v1/ot');
   });
 
   it('compone URLs absolutas con un origen https real (build nativa desplegada)', () => {
     const remota = setup('https://api.midominio.co');
-    expect(remota.url('/ot')).toBe('https://api.midominio.co/api/ot');
-    expect(remota.url('ot')).toBe('https://api.midominio.co/api/ot');
+    expect(remota.url('/ot')).toBe('https://api.midominio.co/api/v1/ot');
+    expect(remota.url('ot')).toBe('https://api.midominio.co/api/v1/ot');
     // Rutas que consume el stream SSE de la OT y el ticket del canal:
     // EventSource exige URL absoluta cuando el backend no es el mismo origen.
-    expect(remota.url('/sse/ticket')).toBe('https://api.midominio.co/api/sse/ticket');
-    expect(remota.url('/ot/ot1/stream')).toBe('https://api.midominio.co/api/ot/ot1/stream');
+    expect(remota.url('/sse/ticket')).toBe('https://api.midominio.co/api/v1/sse/ticket');
+    expect(remota.url('/ot/ot1/stream')).toBe('https://api.midominio.co/api/v1/ot/ot1/stream');
   });
 
   it('versioned compone la version explicita en la ruta', () => {
@@ -64,5 +64,16 @@ describe('ApiConfig', () => {
 
   it('expone el alias useMock', () => {
     expect(config.useMock()).toBe(config.useMocks());
+  });
+});
+
+describe('paginaOt', () => {
+  it('no manda query con los valores por defecto', () => {
+    expect(paginaOt(0, 100)).toEqual({});
+  });
+
+  it('manda page y size cuando se pide otra pagina o tamano', () => {
+    expect(paginaOt(2, 100)).toEqual({ page: 2, size: 100 });
+    expect(paginaOt(0, 50)).toEqual({ page: 0, size: 50 });
   });
 });

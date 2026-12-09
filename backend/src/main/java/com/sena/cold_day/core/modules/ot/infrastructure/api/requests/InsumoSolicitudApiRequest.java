@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.util.List;
 
 import com.sena.cold_day.core.shared.domain.TextoPlano;
@@ -17,10 +19,10 @@ import jakarta.validation.constraints.Size;
  * is delegated to {@link InsumoLineaApiRequest}.
  */
 public record InsumoSolicitudApiRequest(
-        @Size(max = 1000) String observaciones,
-        @NotEmpty @Valid List<InsumoLineaApiRequest> insumos) {
+        @JsonAlias("observaciones") @Size(max = 1000) String notes,
+        @JsonAlias("insumos") @NotEmpty @Valid List<InsumoLineaApiRequest> supplies) {
 
     public InsumoSolicitudApiRequest {
-        observaciones = TextoPlano.limpiar(observaciones);
+        notes = TextoPlano.limpiar(notes);
     }
 }

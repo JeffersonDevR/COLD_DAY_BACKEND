@@ -71,6 +71,6 @@ frontend/src         web consola (Angular 21, Tailwind v4, PrimeNG)
 frontend/projects/mobile   app móvil (Ionic 9, Capacitor 8), android/ versionado → DESIGN.md
 frontend/tsconfig.json     alias @core/* → src/app/core (compartido web↔móvil)
 docs/design/dark-ops       prototipos de pantalla (code.html, assets); referencia, no reglas
-odd/                 tareas y auditorías históricas (contexto, no ley)
+(odd/ y docs/superpowers/ son notas históricas locales: ya no se versionan)
 landing/             tienda estática (fuera del sistema de diseño)
 ```

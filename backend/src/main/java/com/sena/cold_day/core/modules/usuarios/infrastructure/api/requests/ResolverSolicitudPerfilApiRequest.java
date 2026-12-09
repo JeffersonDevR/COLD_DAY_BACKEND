@@ -1,16 +1,18 @@
 package com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Body de {@code PATCH /api/admin/solicitudes-perfil/{id}/resolver}. */
+/** Body de {@code PATCH /api/v1/admin/solicitudes-perfil/{id}/resolver}. */
 public record ResolverSolicitudPerfilApiRequest(
-        @NotNull Boolean aprobar,
-        @Size(max = 500) String motivoRechazo) {
+        @JsonAlias("aprobar") @NotNull Boolean approve,
+        @JsonAlias("motivoRechazo") @Size(max = 500) String rejectionReason) {
 
     public ResolverSolicitudPerfilApiRequest {
-        motivoRechazo = TextoPlano.limpiar(motivoRechazo);
+        rejectionReason = TextoPlano.limpiar(rejectionReason);
     }
 }

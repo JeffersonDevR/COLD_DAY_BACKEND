@@ -92,32 +92,32 @@ class BypassFuncionalEnDevTest {
     @Test
     @DisplayName("sin JWT y sin header, la peticion se ejecuta como el admin por defecto")
     void sinHeaderSeEjecutaComoElAdminPorDefecto() throws Exception {
-        int status = mockMvc.perform(get("/api/tecnicos"))
+        int status = mockMvc.perform(get("/api/v1/tecnicos"))
                 .andReturn().getResponse().getStatus();
 
         assertThat(rolEjecutado())
                 .as("sin JWT ni header el bypass debe autenticar como el correo por defecto")
                 .isEqualTo(Rol.ADMINISTRADOR);
         assertThat(status)
-                .as("GET /api/tecnicos exige ADMINISTRADOR: 200 prueba que la peticion fue atendida")
+                .as("GET /api/v1/tecnicos exige ADMINISTRADOR: 200 prueba que la peticion fue atendida")
                 .isEqualTo(200);
     }
 
     @Test
     @DisplayName("sin JWT, con X-Dev-Usuario, la peticion se ejecuta como ese usuario")
     void elHeaderDeBypassAtiendeLaPeticionComoEseUsuario() throws Exception {
-        int status = mockMvc.perform(get("/api/tecnicos")
+        int status = mockMvc.perform(get("/api/v1/tecnicos")
                         .header("X-Dev-Usuario", ADMIN))
                 .andReturn().getResponse().getStatus();
 
         assertThat(rolEjecutado()).isEqualTo(Rol.ADMINISTRADOR);
-        assertThat(status).as("el admin sembrado si alcanza GET /api/tecnicos").isEqualTo(200);
+        assertThat(status).as("el admin sembrado si alcanza GET /api/v1/tecnicos").isEqualTo(200);
     }
 
     @Test
     @DisplayName("con X-Dev-Usuario de otro rol, el alcance se limita a ese rol")
     void elHeaderDeBypassCambiaElRolEfectivo() throws Exception {
-        int status = mockMvc.perform(get("/api/tecnicos")
+        int status = mockMvc.perform(get("/api/v1/tecnicos")
                         .header("X-Dev-Usuario", CLIENTE))
                 .andReturn().getResponse().getStatus();
 
@@ -125,7 +125,7 @@ class BypassFuncionalEnDevTest {
                 .as("el bypass debe adoptar el rol del correo del header, no el del admin por defecto")
                 .isEqualTo(Rol.CLIENTE);
         assertThat(status)
-                .as("GET /api/tecnicos exige ADMINISTRADOR: un CLIENTE autenticado debe recibir 403")
+                .as("GET /api/v1/tecnicos exige ADMINISTRADOR: un CLIENTE autenticado debe recibir 403")
                 .isEqualTo(403);
     }
 
@@ -135,7 +135,7 @@ class BypassFuncionalEnDevTest {
         Long clienteId = usuarioRepository.buscarPorCorreo(CLIENTE).orElseThrow().getId();
         String jwt = tokenIssuer.emitir(new UsuarioId(clienteId), Rol.CLIENTE, 0).valor();
 
-        int status = mockMvc.perform(get("/api/tecnicos")
+        int status = mockMvc.perform(get("/api/v1/tecnicos")
                         .header("Authorization", "Bearer " + jwt)
                         .header("X-Dev-Usuario", ADMIN))
                 .andReturn().getResponse().getStatus();
@@ -196,7 +196,7 @@ class BypassFuncionalEnDevTest {
 
         @Override
         public void addInterceptors(InterceptorRegistry registry) {
-            registry.addInterceptor(identidadObservada).addPathPatterns("/api/**");
+            registry.addInterceptor(identidadObservada).addPathPatterns("/api/v1/**");
         }
     }
 }

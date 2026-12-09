@@ -116,6 +116,57 @@ jobs:
           tail -n 250 /tmp/boot.log
           exit 1
 
+  # Construye la imagen de despliegue (Dockerfile) y la arranca con el perfil
+  # prod real contra PostGIS: atrapa un Dockerfile roto, una propiedad prod sin
+  # valor (placeholder) o Flyway/ddl-auto=validate fallando con la config de prod,
+  # cosas que migration-dry-run (perfil dev) no ve.
+  docker-prod-boot:
+    name: docker-prod-boot
+    runs-on: ubuntu-latest
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_DB: cold_day
+          POSTGRES_USER: cold_day
+          POSTGRES_PASSWORD: cold_day
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cold_day -d cold_day"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the deployment image
+        run: docker build -t coldday-backend:ci backend
+      - name: Boot the image with the prod profile
+        run: |
+          set -euo pipefail
+          docker run -d --name coldday-ci --network host \
+            -e POSTGRES_URL=jdbc:postgresql://localhost:5432/cold_day \
+            -e POSTGRES_USER=cold_day -e POSTGRES_PASSWORD=cold_day \
+            -e JWT_SECRET="$(head -c 48 /dev/urandom | base64 | tr -d '\n')" \
+            -e CORS_ALLOWED_ORIGINS=https://ci.example.test \
+            -e PORT=8090 \
+            coldday-backend:ci
+          for _ in $(seq 1 90); do
+            if curl -fsS http://localhost:8090/actuator/health >/dev/null 2>&1; then
+              echo "Image booted with the prod profile."
+              exit 0
+            fi
+            if [ "$(docker inspect -f '{{.State.Running}}' coldday-ci)" != "true" ]; then
+              echo "::error::container exited before becoming healthy"
+              docker logs coldday-ci | tail -n 200
+              exit 1
+            fi
+            sleep 2
+          done
+          echo "::error::timed out waiting for the prod boot"
+          docker logs coldday-ci | tail -n 200
+          exit 1
+
   # Flyway is forward-only: an already-applied V*.sql must never change, or
   # environments that ran it diverge. Only brand-new V*.sql files are allowed.
   migrations-append-only:

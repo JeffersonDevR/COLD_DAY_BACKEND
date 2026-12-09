@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ApiConfig } from './api.config';
+import { ApiConfig, paginaOt } from './api.config';
 import { MockDbService } from './mock-db.service';
 import { TokenStorageService } from './token-storage.service';
 import {
@@ -96,9 +96,9 @@ export class TecnicosApi {
         nombre: 'Perfil técnico (mock)',
         correo: '',
         telefono: null,
-        numeroIdentificacion: request.numeroIdentificacion,
+        numeroIdentificacion: request.idNumber,
         fotoUrl: null,
-        categoriasServicio: request.categoriasServicio,
+        categoriasServicio: request.serviceCategories,
         estadoOperativo: 'DISPONIBLE',
         estadoValidacion: 'PENDIENTE',
         motivoRechazoValidacion: null,
@@ -114,12 +114,12 @@ export class TecnicosApi {
   }
 
   /** GET /api/tecnicos/me/ots → OTs asignadas al técnico autenticado. */
-  getMisOts(): Observable<OtResponse[]> {
+  getMisOts(pagina = 0, tamano = 100): Observable<OtResponse[]> {
     if (this.apiConfig.useMocks()) {
       return of([]).pipe(delay(200));
     }
     return this.http
-      .get<OtApiResponse[]>(this.apiConfig.url('/tecnicos/me/ots'))
+      .get<OtApiResponse[]>(this.apiConfig.url('/tecnicos/me/ots'), { params: paginaOt(pagina, tamano) })
       .pipe(map(list => list.map(aOtResponse)));
   }
 
@@ -258,8 +258,8 @@ export class TecnicosApi {
   }
 
   /**
-   * PUT /api/tecnicos/me/estado con {estadoOperativo} (el backend lee la clave
-   * `estadoOperativo`, NO `estado`) → TecnicoApiResponse; la firma expone boolean.
+   * PUT /api/tecnicos/me/estado con {operationalStatus} (el backend lee la clave
+   * `operationalStatus`, NO `estado`) → TecnicoApiResponse; la firma expone boolean.
    *
    * No `tecnicoId`: el endpoint es owner-only y resuelve el técnico desde el
    * principal, así que no hay id que enviar (antes era `/{tecnicoId}/estado`).
@@ -271,7 +271,7 @@ export class TecnicosApi {
     }
     return this.http
       .put<TecnicoApiResponse>(this.apiConfig.url('/tecnicos/me/estado'), {
-        estadoOperativo: nuevoEstado,
+        operationalStatus: nuevoEstado,
       })
       .pipe(map(() => true));
   }
@@ -308,8 +308,8 @@ export class TecnicosApi {
     }
     return this.http
       .put<TecnicoApiResponse>(this.apiConfig.url('/tecnicos/me/perfil'), {
-        categoriasServicio: categorias,
-        ...(numeroIdentificacion ? { numeroIdentificacion } : {}),
+        serviceCategories: categorias,
+        ...(numeroIdentificacion ? { idNumber: numeroIdentificacion } : {}),
       })
       .pipe(map(aTecnicoResponse));
   }
@@ -414,7 +414,7 @@ export class TecnicosApi {
       this.mockDb.finalizarOtConPago(otId, medioPago, firmaDataUrl);
       return of(undefined).pipe(delay(300));
     }
-    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/finalizar`), { medioPago });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/finalizar`), { paymentMethod: medioPago });
   }
 
   /**
@@ -436,9 +436,9 @@ export class TecnicosApi {
     }
     return this.http
       .post<DocumentoTecnicoApiResponse>(this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos`), {
-        tipo,
-        fechaExpedicion,
-        fechaVencimiento,
+        type: tipo,
+        issueDate: fechaExpedicion,
+        expiryDate: fechaVencimiento,
       })
       .pipe(map(() => undefined));
   }
@@ -462,9 +462,9 @@ export class TecnicosApi {
     }
     return this.http
       .post<DocumentoTecnicoApiResponse>(this.apiConfig.url(`/tecnicos/${tecnicoId}/documentos`), {
-        tipo,
-        fechaExpedicion,
-        fechaVencimiento,
+        type: tipo,
+        issueDate: fechaExpedicion,
+        expiryDate: fechaVencimiento,
       })
       .pipe(map(aDocumentoTecnico));
   }

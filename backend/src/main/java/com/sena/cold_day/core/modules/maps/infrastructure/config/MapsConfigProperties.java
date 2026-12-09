@@ -10,7 +10,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  *
  * <p>The center, the metropolitan bounds, the zoom and the radius ladder are the
  * single source of truth for the map view: the frontend reads them from
- * {@code GET /api/config/maps} instead of duplicating the literals. The server
+ * {@code GET /api/v1/config/maps} instead of duplicating the literals. The server
  * key is never part of that response; {@code browserApiKey} is the only
  * credential the frontend may read (it is restricted by HTTP referrer).
  *

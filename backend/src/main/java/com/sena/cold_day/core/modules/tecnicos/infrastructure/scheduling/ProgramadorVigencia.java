@@ -4,6 +4,8 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 
 import org.springframework.scheduling.annotation.Scheduled;
+
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.stereotype.Component;
 
 import com.sena.cold_day.core.modules.tecnicos.application.usecases.VerificarVigenciaDocumentalUseCase;
@@ -22,6 +24,7 @@ public class ProgramadorVigencia {
         this.verificarVigencia = verificarVigencia;
     }
 
+    @SchedulerLock(name = "vigenciaTecnicos", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
     @Scheduled(cron = "${app.vigencia.cron:0 0 6 * * *}")
     public void verificarVigenciaDocumental() {
         verificarVigencia.ejecutar(LocalDate.now(ZoneId.systemDefault()));

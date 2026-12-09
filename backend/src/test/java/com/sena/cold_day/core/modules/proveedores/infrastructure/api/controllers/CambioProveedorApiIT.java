@@ -140,20 +140,20 @@ class CambioProveedorApiIT {
                 .andExpect(jsonPath("$.estado").value("SOLICITADO"))
                 .andExpect(jsonPath("$.etaMinutos").doesNotExist());
 
-        mockMvc.perform(get("/api/proveedores/me/solicitudes").header("Authorization", bearer(a)))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes").header("Authorization", bearer(a)))
                 .andExpect(jsonPath("$.length()").value(0));
-        mockMvc.perform(get("/api/proveedores/me/solicitudes").header("Authorization", bearer(b)))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes").header("Authorization", bearer(b)))
                 .andExpect(jsonPath("$.length()").value(1));
 
         // Even after another supplier takes it, the replaced one cannot act on it.
         aceptarComo(b, req, 20);
-        mockMvc.perform(post("/api/insumos/" + id(req) + "/despachar").header("Authorization", bearer(a)))
+        mockMvc.perform(post("/api/v1/insumos/" + id(req) + "/despachar").header("Authorization", bearer(a)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("Este pedido ya no es tuyo"));
-        mockMvc.perform(get("/api/proveedores/me/solicitudes").header("Authorization", bearer(a)))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes").header("Authorization", bearer(a)))
                 .andExpect(jsonPath("$.length()").value(0));
 
-        mockMvc.perform(get("/api/proveedores/incumplimientos")
+        mockMvc.perform(get("/api/v1/proveedores/incumplimientos")
                         .header("Authorization", token(fx.usuario("ADMINISTRADOR"), Rol.ADMINISTRADOR)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -161,7 +161,7 @@ class CambioProveedorApiIT {
                 .andExpect(jsonPath("$[0].razonSocial").value("Suministros 910-2"))
                 .andExpect(jsonPath("$[0].requerimientoId").value(id(req)))
                 .andExpect(jsonPath("$[0].etaMinutos").value(30));
-        mockMvc.perform(get("/api/proveedores/incumplimientos").header("Authorization", tecnico(tecnicoId)))
+        mockMvc.perform(get("/api/v1/proveedores/incumplimientos").header("Authorization", tecnico(tecnicoId)))
                 .andExpect(status().isForbidden());
     }
 
@@ -257,7 +257,7 @@ class CambioProveedorApiIT {
     }
 
     private static String ruta(RequerimientoInsumo req) {
-        return "/api/insumos/" + id(req) + "/cambiar-proveedor";
+        return "/api/v1/insumos/" + id(req) + "/cambiar-proveedor";
     }
 
     private String bearer(Proveedor proveedor) {

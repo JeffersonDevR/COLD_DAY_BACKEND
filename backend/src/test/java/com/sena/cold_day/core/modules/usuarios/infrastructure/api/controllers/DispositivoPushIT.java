@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 class DispositivoPushIT {
 
-    private static final String URL = "/api/usuarios/me/dispositivos";
+    private static final String URL = "/api/v1/usuarios/me/dispositivos";
 
     @Autowired MockMvc mockMvc;
     @Autowired DispositivoPushRepository dispositivos;
@@ -106,7 +106,7 @@ class DispositivoPushIT {
     }
 
     private long registrarCliente(String correo) throws Exception {
-        String body = mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"nombre\":\"Ana\",\"correo\":\"%s\",\"password\":\"secreto123\","
                                 + "\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\","
                                 + "\"aceptaHabeasData\":true}").formatted(correo)))

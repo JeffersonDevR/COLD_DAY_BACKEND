@@ -30,7 +30,7 @@ import com.sena.cold_day.core.modules.usuarios.infrastructure.persistence.Spring
 @AutoConfigureMockMvc
 class InyeccionSqlApiIT {
 
-    private static final String LOGIN = "/api/usuarios/login";
+    private static final String LOGIN = "/api/v1/usuarios/login";
     private static final String TAUTOLOGIA = "' OR '1'='1' --";
     private static final String DROP_TABLE = "'; DROP TABLE usuario;--";
 
@@ -44,7 +44,7 @@ class InyeccionSqlApiIT {
 
     @Test
     void sqlInjectionPayloadsAreTreatedAsLiteralData() throws Exception {
-        mockMvc.perform(post("/api/usuarios").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload()))
                 .andExpect(status().isCreated());
         assertThat(usuarioRepository.count()).isEqualTo(1);

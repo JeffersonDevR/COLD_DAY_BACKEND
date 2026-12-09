@@ -87,7 +87,7 @@ class OtApiIT {
         Long usuarioId = crearUsuario("cliente-ot@example.com", Rol.CLIENTE);
         Cliente cliente = crearCliente(usuarioId);
 
-        String body = mockMvc.perform(post("/api/ot")
+        String body = mockMvc.perform(post("/api/v1/ot")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
                 .andExpect(status().isCreated())
@@ -107,7 +107,7 @@ class OtApiIT {
                 .andReturn().getResponse().getContentAsString();
 
         String otId = com.jayway.jsonpath.JsonPath.read(body, "$.id");
-        mockMvc.perform(get("/api/ot/" + otId + "/historial")
+        mockMvc.perform(get("/api/v1/ot/" + otId + "/historial")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].estadoDestino").value("SOLICITADA"))
@@ -137,7 +137,7 @@ class OtApiIT {
                 EstadoOt.EN_CAMINO, 10.0, ahora.plusSeconds(60), ahora, ahora, null, null, null, null,
                 null, null));
 
-        mockMvc.perform(get("/api/ot/" + enCamino.getId().valor())
+        mockMvc.perform(get("/api/v1/ot/" + enCamino.getId().valor())
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clienteNombre").value("Cliente Ana"))
@@ -145,7 +145,7 @@ class OtApiIT {
 
         // A mutation response is built on the same path as the detail: the
         // technician confirming arrival must see the same names.
-        mockMvc.perform(post("/api/ot/" + enCamino.getId().valor() + "/llegada")
+        mockMvc.perform(post("/api/v1/ot/" + enCamino.getId().valor() + "/llegada")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
                 .andExpect(status().isOk())
                 // Arrival is a fact, not a transition: the state stays EN_CAMINO.
@@ -160,7 +160,7 @@ class OtApiIT {
         crearCliente(usuarioId);
         String token = jwt(usuarioId, Rol.CLIENTE);
 
-        String body = mockMvc.perform(post("/api/ot")
+        String body = mockMvc.perform(post("/api/v1/ot")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
                 .andExpect(status().isCreated())
@@ -169,7 +169,7 @@ class OtApiIT {
                 .andReturn().getResponse().getContentAsString();
         String otId = com.jayway.jsonpath.JsonPath.read(body, "$.id");
 
-        mockMvc.perform(get("/api/ot/" + otId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/ot/" + otId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clienteNombre").value("Cliente Ana"))
                 .andExpect(jsonPath("$.tecnicoNombre").value(nullValue()));
@@ -193,18 +193,18 @@ class OtApiIT {
         String dual = tokenIssuer.emitir(new UsuarioId(usuarioId), Set.of(Rol.CLIENTE, Rol.TECNICO),
                 Rol.TECNICO, 0).valor();
 
-        mockMvc.perform(get("/api/ot/" + propia.getId().valor()).header("Authorization", "Bearer " + dual))
+        mockMvc.perform(get("/api/v1/ot/" + propia.getId().valor()).header("Authorization", "Bearer " + dual))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(propia.getId().valor().toString()))
                 .andExpect(jsonPath("$.clienteId").value(cliente.getId().valor().toString()));
 
-        mockMvc.perform(get("/api/ot/" + propia.getId().valor() + "/historial")
+        mockMvc.perform(get("/api/v1/ot/" + propia.getId().valor() + "/historial")
                         .header("Authorization", "Bearer " + dual))
                 .andExpect(status().isOk());
 
         // Tracking is a privacy endpoint: access shows up as "no location yet"
         // (404), never as the authorization 403.
-        mockMvc.perform(get("/api/ot/" + propia.getId().valor() + "/tecnico-ubicacion")
+        mockMvc.perform(get("/api/v1/ot/" + propia.getId().valor() + "/tecnico-ubicacion")
                         .header("Authorization", "Bearer " + dual))
                 .andExpect(status().isNotFound());
     }
@@ -220,14 +220,14 @@ class OtApiIT {
         crearCliente(usuarioId);
         String token = jwt(usuarioId, Rol.CLIENTE);
 
-        String body = mockMvc.perform(post("/api/ot")
+        String body = mockMvc.perform(post("/api/v1/ot")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String otId = com.jayway.jsonpath.JsonPath.read(body, "$.id");
 
-        mockMvc.perform(get("/api/ot/" + otId).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/ot/" + otId).header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.historial[0].estadoDestino").value("SOLICITADA"))
                 .andExpect(jsonPath("$.historial[0].actor").value("CLIENTE"))
@@ -236,7 +236,7 @@ class OtApiIT {
     }
 
     @Test
-    void rejectsUnauthenticatedCreation() throws Exception {        mockMvc.perform(post("/api/ot").contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
+    void rejectsUnauthenticatedCreation() throws Exception {        mockMvc.perform(post("/api/v1/ot").contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -245,7 +245,7 @@ class OtApiIT {
         Long usuarioId = crearUsuario("sin-ot@example.com", Rol.CLIENTE);
         crearCliente(usuarioId);
 
-        mockMvc.perform(get("/api/ot/" + UUID.randomUUID())
+        mockMvc.perform(get("/api/v1/ot/" + UUID.randomUUID())
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
@@ -255,7 +255,7 @@ class OtApiIT {
     void returnsNotFoundWhenThePrincipalHasNoClientProfile() throws Exception {
         Long usuarioId = crearUsuario("sin-perfil-ot@example.com", Rol.CLIENTE);
 
-        mockMvc.perform(post("/api/ot")
+        mockMvc.perform(post("/api/v1/ot")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content(PAYLOAD))
                 .andExpect(status().isNotFound());
@@ -272,7 +272,7 @@ class OtApiIT {
         terminal.agotarOpciones(ActorOt.SISTEMA, ahora.plusSeconds(60));
         Ot persisted = otRepository.save(terminal);
 
-        mockMvc.perform(post("/api/ot/" + persisted.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + persisted.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -292,7 +292,7 @@ class OtApiIT {
         buscando.iniciarBusqueda(10.0, ahora.plusSeconds(60), ActorOt.CLIENTE, ahora);
         Ot persisted = otRepository.save(buscando);
 
-        mockMvc.perform(post("/api/ot/" + persisted.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + persisted.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"motivo\":\"Ya no la necesito\"}"))
@@ -316,7 +316,7 @@ class OtApiIT {
         tecnicoRepository.save(Tecnico.crear(usuarioId, "ID-" + UUID.randomUUID(),
                 Set.of(CategoriaServicio.REFRIGERACION), Set.of()));
 
-        mockMvc.perform(get("/api/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO)))
+        mockMvc.perform(get("/api/v1/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message",
@@ -332,7 +332,7 @@ class OtApiIT {
         Cliente propio = crearCliente(usuarioId);
         Ot propia = otRepository.save(otDe(propio));
 
-        mockMvc.perform(get("/api/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO)))
+        mockMvc.perform(get("/api/v1/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(propia.getId().valor().toString()))
@@ -341,7 +341,7 @@ class OtApiIT {
 
     @Test
     void myOrdersRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/clientes/me/ots")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/clientes/me/ots")).andExpect(status().isUnauthorized());
     }
 
     /** B1: the listing is scoped by the caller's client profile, never by id. */
@@ -355,7 +355,7 @@ class OtApiIT {
         Cliente clienteB = crearCliente(usuarioB);
         Ot otB = otRepository.save(otDe(clienteB));
 
-        mockMvc.perform(get("/api/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioB, Rol.CLIENTE)))
+        mockMvc.perform(get("/api/v1/clientes/me/ots").header("Authorization", "Bearer " + jwt(usuarioB, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].id").value(otB.getId().valor().toString()));
@@ -380,9 +380,9 @@ class OtApiIT {
                 Set.of(CategoriaServicio.REFRIGERACION), Set.of()));
         String token = jwt(otroUsuario, Rol.TECNICO);
 
-        mockMvc.perform(get("/api/ot/" + orden.getId().valor()).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/ot/" + orden.getId().valor()).header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/ot/" + orden.getId().valor() + "/historial")
+        mockMvc.perform(get("/api/v1/ot/" + orden.getId().valor() + "/historial")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
     }
@@ -398,9 +398,9 @@ class OtApiIT {
         crearCliente(otroUsuario);
         String token = jwt(otroUsuario, Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/ot/" + orden.getId().valor()).header("Authorization", "Bearer " + token))
+        mockMvc.perform(get("/api/v1/ot/" + orden.getId().valor()).header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/ot/" + orden.getId().valor() + "/historial")
+        mockMvc.perform(get("/api/v1/ot/" + orden.getId().valor() + "/historial")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isForbidden());
     }

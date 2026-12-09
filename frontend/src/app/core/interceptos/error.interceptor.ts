@@ -1,8 +1,9 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpStatusCode } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { ApiError } from '../models/common.models';
 import { AuthService } from '../service/auth.service';
+import { TokenStorageService } from '../service/token-storage.service';
 import { ToastService } from '../alertas/toast.service';
 
 import { ApiHttpError } from '../alertas/api-http.error';
@@ -54,14 +55,37 @@ function normalizarError(err: unknown): ApiHttpError | Error {
 }
 
 /** Endpoints de autenticación: un 401 aquí significa credenciales inválidas, no sesión expirada. */
-const AUTH_ENDPOINTS = /\/usuarios\/(login|recuperar-contrasena|reset-contrasena)/;
+const AUTH_ENDPOINTS = /\/usuarios\/(login|refresh|recuperar-contrasena|reset-contrasena)/;
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const toast = inject(ToastService);
+  const tokenStorage = inject(TokenStorageService);
 
   return next(req).pipe(
     catchError((err) => {
+      // 401 con refresh token disponible: se renueva la sesión y se reintenta UNA vez.
+      if (
+        err instanceof HttpErrorResponse &&
+        err.status === HttpStatusCode.Unauthorized &&
+        !AUTH_ENDPOINTS.test(req.url) &&
+        tokenStorage.getRefreshToken() &&
+        auth.isAuthenticated()
+      ) {
+        return auth.renovarSesion().pipe(
+          switchMap((ok) => {
+            const nuevo = tokenStorage.getRawToken();
+            if (!ok || !nuevo) return throwError(() => err);
+            return next(req.clone({ setHeaders: { Authorization: `Bearer ${nuevo}` } }));
+          }),
+          catchError((e) => manejarError(e)),
+        );
+      }
+      return manejarError(err);
+    }),
+  );
+
+  function manejarError(err: unknown) {
       const normalizado = normalizarError(err);
 
       // Sesión inválida/expirada: se limpia la sesión y se vuelve al login para
@@ -80,6 +104,5 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return throwError(() => normalizado);
-    }),
-  );
+  }
 };

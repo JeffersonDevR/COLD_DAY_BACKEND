@@ -34,7 +34,7 @@ import com.sena.cold_day.core.shared.infrastructure.sse.TicketSseInvalidoExcepti
  * feed, never to someone else's.
  */
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/v1/admin")
 public class AdminStreamController {
 
     private final SseTicketService tickets;

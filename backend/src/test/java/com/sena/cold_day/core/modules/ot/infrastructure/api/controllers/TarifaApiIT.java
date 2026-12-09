@@ -130,13 +130,13 @@ class TarifaApiIT {
 
     @Test
     void rechazaLaEstimacionSinAutenticacion() throws Exception {
-        mockMvc.perform(post("/api/ot/tarifa/estimar")
+        mockMvc.perform(post("/api/v1/ot/tarifa/estimar")
                         .contentType(MediaType.APPLICATION_JSON).content(CENTRO))
                 .andExpect(status().isUnauthorized());
     }
 
     private MockHttpServletRequestBuilder estimar(String body) {
-        return post("/api/ot/tarifa/estimar")
+        return post("/api/v1/ot/tarifa/estimar")
                 .header("Authorization", "Bearer " + jwt(usuarioId))
                 .contentType(MediaType.APPLICATION_JSON).content(body);
     }

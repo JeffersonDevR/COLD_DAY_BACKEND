@@ -54,7 +54,7 @@ class TecnicosApiIT {
     @Test
     void createsListsUpdatesAndSoftDeletesTecnico() throws Exception {
         String payload = validPayload("123", "Ana");
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON).content(payload))
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estadoOperativo").value("FUERA_DE_SERVICIO"))
                 .andExpect(jsonPath("$.estadoValidacion").value("PENDIENTE"))
@@ -64,48 +64,48 @@ class TecnicosApiIT {
 
         // Public registration works; protected reads need a JWT.
         String adminToken = adminJwt();
-        mockMvc.perform(get("/api/tecnicos").header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(get("/api/v1/tecnicos").header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].numeroIdentificacion").value("123"))
                 .andExpect(jsonPath("$[0].nombre").value("Ana"));
 
         String updated = validPayload("123", "Ana Maria");
-        mockMvc.perform(put("/api/tecnicos/" + id).header("Authorization", "Bearer " + adminToken)
+        mockMvc.perform(put("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON).content(updated))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.nombre").value("Ana Maria"));
 
-        mockMvc.perform(delete("/api/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(delete("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(get("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void rejectsDuplicateCorreoWith409() throws Exception {
-        mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("123", "Ana"))).andExpect(status().isCreated());
-        mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("456", "Ana"))).andExpect(status().isConflict());
     }
 
     @Test
     void rejectsInvalidAndUnknownRequests() throws Exception {
-        mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON).content("{}"))
+        mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.fieldErrors").isNotEmpty());
         // Own-UUID identity (design D12): an unknown but well-formed UUID path
         // variable resolves to 404 (a non-UUID segment is a 400 binding error).
-        mockMvc.perform(get("/api/tecnicos/" + UUID.randomUUID()).header("Authorization", "Bearer " + adminJwt()))
+        mockMvc.perform(get("/api/v1/tecnicos/" + UUID.randomUUID()).header("Authorization", "Bearer " + adminJwt()))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void resolvesPersistedUuidPathVariableOnGet() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("321", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String id = objectMapper.readTree(body).get("id").asText();
 
-        mockMvc.perform(get("/api/tecnicos/" + id).header("Authorization", "Bearer " + adminJwt()))
+        mockMvc.perform(get("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + adminJwt()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(id))
                 .andExpect(jsonPath("$.nombre").value("Ana"))
@@ -114,13 +114,13 @@ class TecnicosApiIT {
 
     @Test
     void tecnicoObtieneSuPropioPerfilEnMe() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("ME-1", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
 
         // The TECNICO role resolves its own profile from the principal's JWT.
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + tecnicoJwt(created)))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + tecnicoJwt(created)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(created.get("id").asText()))
                 .andExpect(jsonPath("$.nombre").value("Ana"))
@@ -129,24 +129,24 @@ class TecnicosApiIT {
 
     @Test
     void mePerfilRequiereAutenticacion() throws Exception {
-        mockMvc.perform(get("/api/tecnicos/me")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/tecnicos/me")).andExpect(status().isUnauthorized());
     }
 
     @Test
     void mePerfilRechazaAUnAdministradorSinPerfilDeTecnico() throws Exception {
         // /me es TECNICO-only: un administrador no tiene perfil de tecnico.
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + adminJwt()))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + adminJwt()))
                 .andExpect(status().isForbidden());
     }
 
     @Test
     void tecnicoActualizaSusEspecialidadesEnMePerfil() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("PERFIL-1", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
 
-        mockMvc.perform(put("/api/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoJwt(created))
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoJwt(created))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"categoriasServicio\":[\"ELECTRICIDAD\",\"AIRE_ACONDICIONADO\"]}"))
                 .andExpect(status().isOk())
@@ -156,12 +156,12 @@ class TecnicosApiIT {
 
     @Test
     void mePerfilRechazaUnaListaVaciaDeEspecialidades() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("PERFIL-2", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
 
-        mockMvc.perform(put("/api/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoJwt(created))
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoJwt(created))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"categoriasServicio\":[]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors").isNotEmpty());
@@ -169,7 +169,7 @@ class TecnicosApiIT {
 
     @Test
     void mePerfilRechazaAUnPrincipalSinRolTecnico() throws Exception {
-        mockMvc.perform(put("/api/tecnicos/me/perfil").header("Authorization", "Bearer " + adminJwt())
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + adminJwt())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"categoriasServicio\":[\"ELECTRICIDAD\"]}"))
                 .andExpect(status().isForbidden());
@@ -177,7 +177,7 @@ class TecnicosApiIT {
 
     @Test
     void validationGateBlocksOperativeChangesUntilAdminApproves() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("123", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
@@ -189,29 +189,29 @@ class TecnicosApiIT {
         String tecnicoToken = tecnicoJwt(created);
 
         // Not yet approved: operational change is forbidden (403, business rule)
-        mockMvc.perform(put("/api/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"DISPONIBLE\"}"))
                 .andExpect(status().isForbidden());
 
         // RECHAZAR works without documents and forces FUERA_DE_SERVICIO
-        mockMvc.perform(patch("/api/tecnicos/" + id + "/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/" + id + "/validacion")
                 .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"accion\":\"RECHAZAR\",\"motivo\":\"Docs vencidos\"}")).andExpect(status().isNoContent());
-        mockMvc.perform(put("/api/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"DISPONIBLE\"}"))
                 .andExpect(status().isForbidden());
 
         // Register a vigente document and approve
-        mockMvc.perform(post("/api/tecnicos/" + id + "/documentos")
+        mockMvc.perform(post("/api/v1/tecnicos/" + id + "/documentos")
                 .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tipo\":\"Cedula\",\"fechaExpedicion\":\"2024-01-01\",\"fechaVencimiento\":\"2030-01-01\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(patch("/api/tecnicos/" + id + "/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/" + id + "/validacion")
                 .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"accion\":\"APROBAR\"}")).andExpect(status().isNoContent());
 
         // Now the operational switch works
-        mockMvc.perform(put("/api/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"DISPONIBLE\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estadoOperativo").value("DISPONIBLE"))
                 .andExpect(jsonPath("$.estadoValidacion").value("APROBADO"));
@@ -219,24 +219,24 @@ class TecnicosApiIT {
 
     @Test
     void suspendsAnApprovedTechnicianWhenADocumentExpires() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("789", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         String id = objectMapper.readTree(body).get("id").asText();
         String adminToken = adminJwt();
 
-        mockMvc.perform(post("/api/tecnicos/" + id + "/documentos")
+        mockMvc.perform(post("/api/v1/tecnicos/" + id + "/documentos")
                 .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tipo\":\"Cedula\",\"fechaExpedicion\":\"2024-01-01\",\"fechaVencimiento\":\"2029-01-01\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(patch("/api/tecnicos/" + id + "/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/" + id + "/validacion")
                 .header("Authorization", "Bearer " + adminToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"accion\":\"APROBAR\"}")).andExpect(status().isNoContent());
 
         // The daily vigencia sweep runs with a fixed "today" past the expiry date.
         verificarVigencia.ejecutar(java.time.LocalDate.of(2030, 1, 1));
 
-        mockMvc.perform(get("/api/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
+        mockMvc.perform(get("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + adminToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estadoValidacion").value("SUSPENDIDO"))
                 .andExpect(jsonPath("$.estadoOperativo").value("FUERA_DE_SERVICIO"));
@@ -246,7 +246,7 @@ class TecnicosApiIT {
     void approvedTechnicianCanToggleOccupied() throws Exception {
         String tecnicoToken = registrarYAprobar("OCUPADO-1", "Ana");
 
-        mockMvc.perform(put("/api/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"OCUPADO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estadoOperativo").value("OCUPADO"))
@@ -257,7 +257,7 @@ class TecnicosApiIT {
     void approvedTechnicianCanToggleOutOfService() throws Exception {
         String tecnicoToken = registrarYAprobar("FUERA-1", "Ana");
 
-        mockMvc.perform(put("/api/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"FUERA_DE_SERVICIO\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estadoOperativo").value("FUERA_DE_SERVICIO"))
@@ -266,7 +266,7 @@ class TecnicosApiIT {
 
     @Test
     void pendingTechnicianCannotToggleOccupiedEither() throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload("PENDIENTE-1", "Ana"))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
@@ -274,7 +274,7 @@ class TecnicosApiIT {
         // The owner is blocked by the validation gate (TecnicoNoValidado), not by
         // an authorization denial: authenticating as the technician themselves
         // proves the 403 comes from the business rule.
-        mockMvc.perform(put("/api/tecnicos/me/estado")
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado")
                 .header("Authorization", "Bearer " + tecnicoJwt(created))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"OCUPADO\"}"))
                 .andExpect(status().isForbidden());
@@ -282,17 +282,17 @@ class TecnicosApiIT {
 
     /** Registers a technician, approves them, and returns their own JWT. */
     private String registrarYAprobar(String numeroIdentificacion, String nombre) throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(validPayload(numeroIdentificacion, nombre))).andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         JsonNode created = objectMapper.readTree(body);
         String id = created.get("id").asText();
         String adminToken = adminJwt();
-        mockMvc.perform(post("/api/tecnicos/" + id + "/documentos").header("Authorization", "Bearer " + adminToken)
+        mockMvc.perform(post("/api/v1/tecnicos/" + id + "/documentos").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tipo\":\"Cedula\",\"fechaExpedicion\":\"2024-01-01\",\"fechaVencimiento\":\"2030-01-01\"}"))
                 .andExpect(status().isCreated());
-        mockMvc.perform(patch("/api/tecnicos/" + id + "/validacion").header("Authorization", "Bearer " + adminToken)
+        mockMvc.perform(patch("/api/v1/tecnicos/" + id + "/validacion").header("Authorization", "Bearer " + adminToken)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
         return tecnicoJwt(created);

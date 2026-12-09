@@ -38,7 +38,7 @@ class CorsNativeOriginsIT {
     @ParameterizedTest
     @ValueSource(strings = { "capacitor://localhost", "https://localhost", "ionic://localhost" })
     void permitsListedNativeCapacitorSchemesOnPreflight(String origin) throws Exception {
-        mockMvc.perform(options("/api/usuarios/login")
+        mockMvc.perform(options("/api/v1/usuarios/login")
                         .header(HttpHeaders.ORIGIN, origin)
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization"))
@@ -52,7 +52,7 @@ class CorsNativeOriginsIT {
     /** The Angular dev server keeps preflighting exactly as before the change. */
     @Test
     void stillGrantsTheWebDevServerOrigin() throws Exception {
-        mockMvc.perform(options("/api/tecnicos/cercanos")
+        mockMvc.perform(options("/api/v1/tecnicos/cercanos")
                         .header(HttpHeaders.ORIGIN, "http://localhost:4200")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
                 .andExpect(status().isOk())
@@ -62,7 +62,7 @@ class CorsNativeOriginsIT {
 
     @Test
     void rejectsAnUnknownOriginOnPreflight() throws Exception {
-        mockMvc.perform(options("/api/usuarios/login")
+        mockMvc.perform(options("/api/v1/usuarios/login")
                         .header(HttpHeaders.ORIGIN, "https://attacker.example")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "POST")
                         .header(HttpHeaders.ACCESS_CONTROL_REQUEST_HEADERS, "authorization"))

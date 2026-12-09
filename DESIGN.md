@@ -320,4 +320,4 @@ Mapa de navegación por rol, huecos de funcionalidad, lo bloqueado por backend y
 - D1 (tab «Mis equipos») y D2 (monto real de la visita en A6) aplicados; D3/D4 resueltas como honesto-vacío y sin pantalla.
 - **Pendiente de homogeneidad y de funcionalidad:** ver `docs/design/NAVEGACION.md` §2 (huecos) y §3 (brechas por pantalla).
 - Deuda abierta con dueño en `docs/design/TAREAS-UI.md`: estados de carga/vacío/error, migración a tuteo, títulos mono→Grotesk, señal de scroll en filtros, teclado virtual, prueba en Android real, pantallas sin datos de seed, Public Sans, Tailwind CDN en prototipos. (`<cd-page>` y el split de `styles.css` ya están hechos: TU-01/TU-02.)
-- Historial de decisiones y auditorías anteriores: `docs/design/_archivo/` y `odd/tasks/ui-dark-ops-pass.md`, `odd/tasks/ionic-stitch-fidelity.md`.
+- El historial de decisiones y auditorías anteriores ya no se versiona en el repo (queda en el historial de git).

@@ -43,7 +43,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.JwtTokenIssuer;
 import com.sena.cold_day.support.FkFixtures;
 
 /**
- * The regression that matters after opening {@code POST /api/proveedores}:
+ * The regression that matters after opening {@code POST /api/v1/proveedores}:
  * self-registration must not have weakened anything V8 built.
  *
  * <p>V8 exists because a supplier could take insumo orders "without anyone ever
@@ -110,8 +110,8 @@ class ProveedorAutoRegistroApiIT {
     @Test
     void anAnonymousCallerRegistersASupplierAndGetsTheExpectedResponse() throws Exception {
         // No Authorization header at all: the endpoint is permitAll, exactly like
-        // POST /api/clientes and POST /api/tecnicos.
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        // POST /api/v1/clientes and POST /api/v1/tecnicos.
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payload("AUTO-1", "auto.1@example.com")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
@@ -126,7 +126,7 @@ class ProveedorAutoRegistroApiIT {
                 .andExpect(jsonPath("$.passwordHash").doesNotExist());
 
         // The account really exists and is usable: it logs in as a supplier.
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"auto.1@example.com\",\"password\":\"secreto123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("PROVEEDOR"));
@@ -138,7 +138,7 @@ class ProveedorAutoRegistroApiIT {
 
     @Test
     void theSelfRegisteredSupplierIsPendingEverywhereAndIsNotVisibleToOtherRoles() throws Exception {
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payload("AUTO-2", "auto.2@example.com")))
                 .andExpect(status().isCreated());
 
@@ -152,8 +152,8 @@ class ProveedorAutoRegistroApiIT {
                 .extracting(Proveedor::getEstadoValidacion).isEqualTo(EstadoValidacionProveedor.PENDIENTE);
 
         // Being public did NOT make the roster public.
-        mockMvc.perform(get("/api/proveedores")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/proveedores")
+        mockMvc.perform(get("/api/v1/proveedores")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/proveedores")
                 .header("Authorization", bearer(jwtDeRol(usuario.getId(), Rol.PROVEEDOR))))
                 .andExpect(status().isForbidden());
     }
@@ -167,8 +167,8 @@ class ProveedorAutoRegistroApiIT {
         // "rol":"ADMINISTRADOR" is sent on purpose. ProveedorApiRequest declares no
         // such component, so Jackson treats it as an unknown property and drops
         // it: ProveedorApiRequest cannot express the field, so it cannot be
-        // honoured. Same closure UsuariosApiIT proves for POST /api/usuarios.
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        // honoured. Same closure UsuariosApiIT proves for POST /api/v1/usuarios.
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payloadConRol("AUTO-3", "auto.3@example.com", "ADMINISTRADOR")))
                 .andExpect(status().isCreated());
 
@@ -178,14 +178,14 @@ class ProveedorAutoRegistroApiIT {
                 .isEqualTo(Rol.PROVEEDOR);
 
         // The escalation does not even survive a login.
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"auto.3@example.com\",\"password\":\"secreto123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("PROVEEDOR"));
 
         // And every administrator surface stays closed to the "promoted" account.
         String token = login("auto.3@example.com");
-        for (String ruta : List.of("/api/proveedores", "/api/usuarios", "/api/admin/metricas")) {
+        for (String ruta : List.of("/api/v1/proveedores", "/api/v1/usuarios", "/api/v1/admin/metricas")) {
             mockMvc.perform(get(ruta).header("Authorization", bearer(token)))
                     .andExpect(status().isForbidden());
         }
@@ -197,7 +197,7 @@ class ProveedorAutoRegistroApiIT {
 
     @Test
     void aSelfRegisteredPendingSupplierCannotAcceptAnInsumoAndCanOnlyAfterAnAdminApproves() throws Exception {
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payload("AUTO-4", "auto.4@example.com")))
                 .andExpect(status().isCreated());
 
@@ -210,7 +210,7 @@ class ProveedorAutoRegistroApiIT {
 
         // The supplier is active and holds a live offer, and is still refused: the
         // blocker is the validation gate, not eligibility.
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .content("{\"etaMinutos\":30}")
                 .header("Authorization", bearer(token)))
@@ -219,29 +219,29 @@ class ProveedorAutoRegistroApiIT {
 
         // A supplier cannot approve itself; only an administrator can move it out
         // of PENDIENTE. Nothing in self-registration changed that.
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                 .header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isForbidden());
 
         // An approval with no documentation is still a 400, not a shortcut.
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                 .header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isBadRequest());
 
-        mockMvc.perform(post("/api/proveedores/me/documentos")
+        mockMvc.perform(post("/api/v1/proveedores/me/documentos")
                 .header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content(documento("RUT", VIGENTE)))
                 .andExpect(status().isCreated());
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                 .header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
 
         // Same supplier, same offer, now accepted: self-registration produced a
         // fully functional supplier the moment the gate was satisfied.
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                 .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                 .content("{\"etaMinutos\":30}")
                 .header("Authorization", bearer(token)))
@@ -269,7 +269,7 @@ class ProveedorAutoRegistroApiIT {
     }
 
     private String login(String correo) throws Exception {
-        String body = mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"correo\":\"%s\",\"password\":\"secreto123\"}".formatted(correo)))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();

@@ -51,6 +51,12 @@ Módulos: `ot`, `proveedores`, `usuarios`, `tecnicos`, `administracion`, `maps`,
 - Códigos: 400 validación, 401 sin sesión, 403 sin permiso, 404 no existe, 409 conflicto de concurrencia/unicidad, 429 rate limit (con `Retry-After`), 502 proveedor externo.
 - Un `ControllerAdvice` por módulo para sus excepciones de dominio + `GlobalControllerAdvice` para lo transversal.
 
+### Versionado de la API
+- Toda ruta REST vive bajo **`/api/v1/`** (el prefijo se escribe completo en cada `@RequestMapping`; `SecurityConfig`, `RateLimitFilter` y el frontend usan el mismo prefijo). El frontend lo toma de `API_DEFAULT_VERSION` en `api.config.ts`.
+- Cambio **compatible** (campo nuevo, endpoint nuevo): no sube versión. Cambio **incompatible** (renombrar/quitar campo, cambiar semántica): se abre `/api/v2/` para ese recurso y `/v1` se mantiene hasta que no queden instalaciones que lo usen.
+- Las instalaciones móviles no se actualizan solas: la app envía `X-App-Build` (versionCode) y el backend responde `426` por debajo de `APP_MIN_BUILD` (`VersionMinimaAppFilter`). Súbelo cuando un cambio rompa a las versiones viejas.
+- Un `@RequestMapping` por recurso: `/me/...` va bajo su recurso (`/tecnicos/me/...`). No agregues controladores con `@RequestMapping("/api/v1")` genérico.
+
 ## 4. Datos, transacciones y concurrencia
 
 - **BE-P1** *(automática)* Prohibido listar tablas completas desde un caso de uso (`findAll()`, `listarTodas()`, `findByActivoTrue()` sin límite). Toda lista de admin/métricas pagina o limita. Hoy hay 13 usos: es la deuda de mayor impacto (TB-01).

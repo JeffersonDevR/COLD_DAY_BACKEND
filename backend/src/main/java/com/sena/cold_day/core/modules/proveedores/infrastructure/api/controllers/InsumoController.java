@@ -39,7 +39,7 @@ import jakarta.validation.Valid;
  * with 401 and a non-supplier with 403.
  */
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 public class InsumoController {
 
     private final ListarSolicitudesProveedorUseCase listar;
@@ -75,7 +75,7 @@ public class InsumoController {
     public SolicitudInsumoApiResponse aceptar(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OfertaInsumoId ofertaId, @Valid @RequestBody AceptarInsumoApiRequest request) {
         return SolicitudInsumoApiResponse.from(
-                aceptar.aceptar(principal.usuarioId(), ofertaId, request.etaMinutos()));
+                aceptar.aceptar(principal.usuarioId(), ofertaId, request.etaMinutes()));
     }
 
     /** Explicit decline (spec disp.R5): records {@code RECHAZADO} without binding. */

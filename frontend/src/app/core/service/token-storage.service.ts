@@ -22,6 +22,7 @@ export interface DecodedToken {
 }
 
 export const TOKEN_KEY = 'coldday.token';
+export const REFRESH_KEY = 'coldday.refresh';
 
 @Injectable({
   providedIn: 'root'
@@ -48,11 +49,28 @@ export class TokenStorageService {
     return null;
   }
 
+  /** Refresh token opaco: renueva el JWT sin pedir la contraseña. */
+  saveRefreshToken(token: string): void {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(REFRESH_KEY, token);
+    }
+    this.persistencia?.guardarRefresh?.(token);
+  }
+
+  getRefreshToken(): string | null {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      return window.localStorage.getItem(REFRESH_KEY);
+    }
+    return null;
+  }
+
   clearToken(): void {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.removeItem(TOKEN_KEY);
+      window.localStorage.removeItem(REFRESH_KEY);
     }
     this.persistencia?.guardar(null);
+    this.persistencia?.guardarRefresh?.(null);
     this._currentToken.set(null);
   }
 

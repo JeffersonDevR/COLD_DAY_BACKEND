@@ -3,7 +3,7 @@ package com.sena.cold_day.core.modules.usuarios.infrastructure.api.responses;
 import com.sena.cold_day.core.modules.usuarios.application.dto.MiPerfilResponse;
 
 /**
- * API view of {@code GET /api/usuarios/me}. {@code clientePerfilId},
+ * API view of {@code GET /api/v1/usuarios/me}. {@code clientePerfilId},
  * {@code tecnicoPerfilId} and {@code proveedorPerfilId} serialized as strings
  * (scalar wire contract, null when the usuario has no such profile row yet).
  */

@@ -16,6 +16,7 @@ import { VISIBILITY_SOURCE } from '@core/service/visible-tab-polling';
 import { provideColombianLocale } from '@core/i18n/locale';
 import { routes } from './app.routes';
 import { mobileErrorInterceptor } from './core/mobile-error.interceptor';
+import { appBuildInterceptor, inicializarBuild, leerVersionInyectada } from './core/app-build';
 import { provideAvisoSesion } from './core/toast.service';
 import { visibilidadMovil } from './core/app-visibility';
 import { TOKEN_PERSISTENCIA } from '@core/service/token-persistencia';
@@ -39,7 +40,7 @@ export const appConfig: ApplicationConfig = {
     provideIonicAngular({ mode: 'md' }),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([authInterceptor, mobileErrorInterceptor])),
+    provideHttpClient(withInterceptors([authInterceptor, appBuildInterceptor, mobileErrorInterceptor])),
     { provide: API_ORIGIN, useValue: MOBILE_API_ORIGIN },
     // En nativo la visibilidad sale del ciclo de vida del sistema, no del WebView.
     { provide: VISIBILITY_SOURCE, useFactory: visibilidadMovil },
@@ -52,5 +53,6 @@ export const appConfig: ApplicationConfig = {
     // Enlaces profundos: no-op mientras DEEP_LINKS.habilitado sea false (la app
     // todavía no está publicada). Ver core/deep-links.ts para el manifiesto.
     provideAppInitializer(() => registrarDeepLinks(inject(Router))),
+    provideAppInitializer(() => inicializarBuild(leerVersionInyectada())),
   ],
 };

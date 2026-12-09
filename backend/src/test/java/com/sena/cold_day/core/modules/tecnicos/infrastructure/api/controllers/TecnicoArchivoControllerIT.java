@@ -55,14 +55,14 @@ class TecnicoArchivoControllerIT {
 
     /** Tecnico registrado con un documento declarado; devuelve [tecnicoId, usuarioId, docId]. */
     private String[] tecnicoConDocumento(String identificacion, String correo) throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                 .content(("{\"numeroIdentificacion\":\"%s\",\"nombre\":\"Ana\",\"correo\":\"%s\","
                         + "\"password\":\"secreto123\",\"telefono\":\"3001234567\","
                         + "\"categoriasServicio\":[\"REFRIGERACION\"],\"aceptaHabeasData\":true}")
                         .formatted(identificacion, correo)))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
         JsonNode t = objectMapper.readTree(body);
-        String doc = mockMvc.perform(post("/api/tecnicos/" + t.get("id").asText() + "/documentos")
+        String doc = mockMvc.perform(post("/api/v1/tecnicos/" + t.get("id").asText() + "/documentos")
                 .header("Authorization", "Bearer " + admin()).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tipo\":\"Cedula\",\"fechaExpedicion\":\"2024-01-01\",\"fechaVencimiento\":\"2030-01-01\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -87,7 +87,7 @@ class TecnicoArchivoControllerIT {
     }
 
     private String subir(String[] t, String token) throws Exception {
-        return mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
+        return mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + token)).andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
     }
@@ -95,10 +95,10 @@ class TecnicoArchivoControllerIT {
     @Test
     void subirRequiereSesionYRolTecnico() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf()))
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf()))
                 .andExpect(status().isUnauthorized());
         String cliente = tokenIssuer.emitir(new UsuarioId(997L), Rol.CLIENTE, 0).valor();
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + cliente)).andExpect(status().isForbidden());
         assertThat(almacen.objetos()).isEmpty();
     }
@@ -113,7 +113,7 @@ class TecnicoArchivoControllerIT {
         assertThat(json).doesNotContain("documentos/tecnicos").doesNotContain("clave");
         assertThat(almacen.objetos().keySet()).hasSize(1)
                 .allMatch(k -> k.startsWith("documentos/tecnicos/" + t[0] + "/") && k.endsWith(".pdf"));
-        mockMvc.perform(get("/api/tecnicos/me/documentos").header("Authorization", "Bearer " + tecnico(t)))
+        mockMvc.perform(get("/api/v1/tecnicos/me/documentos").header("Authorization", "Bearer " + tecnico(t)))
                 .andExpect(jsonPath("$[0].tieneArchivo").value(true));
     }
 
@@ -128,12 +128,12 @@ class TecnicoArchivoControllerIT {
     @Test
     void noReemplazaConLaCuentaAprobadaPeroSiAdjuntaSiNoTeniaArchivo() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
-        mockMvc.perform(patch("/api/tecnicos/" + t[0] + "/validacion").header("Authorization", "Bearer " + admin())
+        mockMvc.perform(patch("/api/v1/tecnicos/" + t[0] + "/validacion").header("Authorization", "Bearer " + admin())
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
 
         subir(t, tecnico(t)); // sin archivo previo: permitido aunque la cuenta este aprobada
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isConflict());
         assertThat(almacen.objetos()).hasSize(1);
     }
@@ -143,9 +143,9 @@ class TecnicoArchivoControllerIT {
         String[] a = tecnicoConDocumento("111", "a@example.com");
         String[] b = tecnicoConDocumento("222", "b@example.com");
 
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + a[2] + "/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + a[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/987654/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/987654/archivo").file(pdf())
                 .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
         assertThat(almacen.objetos()).isEmpty();
     }
@@ -154,12 +154,12 @@ class TecnicoArchivoControllerIT {
     void rechazaSinParteArchivoYArchivosInvalidos() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         String token = tecnico(t);
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo")
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo")
                 .header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest());
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo")
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo")
                 .file(new MockMultipartFile("archivo", "x.pdf", "application/pdf", new byte[0]))
                 .header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest());
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo")
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo")
                 .file(new MockMultipartFile("archivo", "x.pdf", "application/pdf", "MZ-ejecutable".getBytes()))
                 .header("Authorization", "Bearer " + token)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Solo se aceptan archivos JPG, PNG o PDF"));
@@ -170,7 +170,7 @@ class TecnicoArchivoControllerIT {
     void sinBucketConfiguradoResponde503() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         almacen.disponible(false);
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isServiceUnavailable());
     }
 
@@ -179,7 +179,7 @@ class TecnicoArchivoControllerIT {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         subir(t, tecnico(t));
 
-        String json = mockMvc.perform(get("/api/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo")
+        String json = mockMvc.perform(get("/api/v1/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo")
                 .header("Authorization", "Bearer " + rrhh())).andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andReturn().getResponse().getContentAsString();
@@ -192,7 +192,7 @@ class TecnicoArchivoControllerIT {
     @Test
     void consultaRequiereSesionYPermisoYResponde404SinArchivo() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
-        String ruta = "/api/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo";
+        String ruta = "/api/v1/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo";
         mockMvc.perform(get(ruta)).andExpect(status().isUnauthorized());
         mockMvc.perform(get(ruta).header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isForbidden());
         mockMvc.perform(get(ruta).header("Authorization", "Bearer " + rrhh())).andExpect(status().isNotFound());
@@ -201,7 +201,7 @@ class TecnicoArchivoControllerIT {
     @Test
     void usuarioTecnicoSinPerfilActivoResponde404() throws Exception {
         String sinPerfil = tokenIssuer.emitir(new UsuarioId(424242L), Rol.TECNICO, 0).valor();
-        mockMvc.perform(multipart("/api/tecnicos/me/documentos/1/archivo").file(pdf())
+        mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/1/archivo").file(pdf())
                 .header("Authorization", "Bearer " + sinPerfil)).andExpect(status().isNotFound());
         assertThat(almacen.objetos()).isEmpty();
     }
@@ -210,7 +210,7 @@ class TecnicoArchivoControllerIT {
     void falloDelBucketResponde502SinDetalleDelSdk() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         almacen.fallando(true);
-        String cuerpo = mockMvc.perform(multipart("/api/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
+        String cuerpo = mockMvc.perform(multipart("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo").file(pdf())
                 .header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isBadGateway())
                 .andReturn().getResponse().getContentAsString();
         assertThat(cuerpo).doesNotContain("detalle-sdk");
@@ -218,7 +218,7 @@ class TecnicoArchivoControllerIT {
         almacen.fallando(false);
         subir(t, tecnico(t));
         almacen.fallando(true);
-        String cuerpoLectura = mockMvc.perform(get("/api/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo")
+        String cuerpoLectura = mockMvc.perform(get("/api/v1/tecnicos/" + t[0] + "/documentos/" + t[2] + "/archivo")
                 .header("Authorization", "Bearer " + rrhh())).andExpect(status().isBadGateway())
                 .andReturn().getResponse().getContentAsString();
         assertThat(cuerpoLectura).doesNotContain("detalle-sdk");
@@ -228,7 +228,7 @@ class TecnicoArchivoControllerIT {
     void elTecnicoAbreSuPropioArchivoConUnEnlaceDeCincoMinutos() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         subir(t, tecnico(t));
-        String ruta = "/api/tecnicos/me/documentos/" + t[2] + "/archivo";
+        String ruta = "/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo";
 
         String json = mockMvc.perform(get(ruta).header("Authorization", "Bearer " + tecnico(t)))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
@@ -242,7 +242,7 @@ class TecnicoArchivoControllerIT {
     void abrirElPropioArchivoRequiereSesionYRolTecnico() throws Exception {
         String[] t = tecnicoConDocumento("111", "a@example.com");
         subir(t, tecnico(t));
-        String ruta = "/api/tecnicos/me/documentos/" + t[2] + "/archivo";
+        String ruta = "/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo";
 
         mockMvc.perform(get(ruta)).andExpect(status().isUnauthorized());
         for (String token : new String[] { rrhh(), admin(),
@@ -258,19 +258,19 @@ class TecnicoArchivoControllerIT {
         subir(a, tecnico(a));
 
         // El documento de A sin archivo propio de B: 404, sin revelar que existe.
-        mockMvc.perform(get("/api/tecnicos/me/documentos/" + a[2] + "/archivo")
+        mockMvc.perform(get("/api/v1/tecnicos/me/documentos/" + a[2] + "/archivo")
                 .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
         // Un documento propio pero sin archivo.
-        mockMvc.perform(get("/api/tecnicos/me/documentos/" + b[2] + "/archivo")
+        mockMvc.perform(get("/api/v1/tecnicos/me/documentos/" + b[2] + "/archivo")
                 .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/tecnicos/me/documentos/987654/archivo")
+        mockMvc.perform(get("/api/v1/tecnicos/me/documentos/987654/archivo")
                 .header("Authorization", "Bearer " + tecnico(b))).andExpect(status().isNotFound());
     }
 
     @Test
     void abrirElPropioArchivoSinPerfilActivoResponde404() throws Exception {
         String sinPerfil = tokenIssuer.emitir(new UsuarioId(424242L), Rol.TECNICO, 0).valor();
-        mockMvc.perform(get("/api/tecnicos/me/documentos/1/archivo").header("Authorization", "Bearer " + sinPerfil))
+        mockMvc.perform(get("/api/v1/tecnicos/me/documentos/1/archivo").header("Authorization", "Bearer " + sinPerfil))
                 .andExpect(status().isNotFound());
     }
 
@@ -280,7 +280,7 @@ class TecnicoArchivoControllerIT {
         subir(t, tecnico(t));
         almacen.fallando(true);
 
-        String cuerpo = mockMvc.perform(get("/api/tecnicos/me/documentos/" + t[2] + "/archivo")
+        String cuerpo = mockMvc.perform(get("/api/v1/tecnicos/me/documentos/" + t[2] + "/archivo")
                 .header("Authorization", "Bearer " + tecnico(t))).andExpect(status().isBadGateway())
                 .andReturn().getResponse().getContentAsString();
 

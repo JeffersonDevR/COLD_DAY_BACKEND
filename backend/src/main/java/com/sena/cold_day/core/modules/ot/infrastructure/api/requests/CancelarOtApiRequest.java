@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.ActorOt;
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
@@ -16,10 +18,10 @@ import jakarta.validation.constraints.Size;
  * caller leaves it {@code null} and the use case infers the actor.
  */
 public record CancelarOtApiRequest(
-        @Size(max = 500) String motivo,
-        ActorOt actorRol) {
+        @JsonAlias("motivo") @Size(max = 500) String reason,
+        @JsonAlias("actorRol") ActorOt actorRole) {
 
     public CancelarOtApiRequest {
-        motivo = TextoPlano.limpiar(motivo);
+        reason = TextoPlano.limpiar(reason);
     }
 }

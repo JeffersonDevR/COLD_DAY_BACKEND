@@ -5,7 +5,7 @@ import java.util.Optional;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /**
- * Port for the profile-row lookups of {@code GET /api/usuarios/me} (roadmap B3).
+ * Port for the profile-row lookups of {@code GET /api/v1/usuarios/me} (roadmap B3).
  * It answers exactly the question the dual-profile mobile app asks after 
  * login: "which of my cliente/tecnico/proveedor profiles already exist?".
  *
