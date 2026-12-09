@@ -105,7 +105,7 @@ public class AdminController {
     @PreAuthorize("hasAuthority('GESTIONAR_CONSIGNACIONES')")
     public LiquidacionApiResponse revocar(@PathVariable LiquidacionId id,
             @Valid @RequestBody RechazoLiquidacionApiRequest request) {
-        return LiquidacionApiResponse.from(revocacion.revocar(id, request.motivo()));
+        return LiquidacionApiResponse.from(revocacion.revocar(id, request.reason()));
     }
 
     /** RF-F1-25: bandeja de disputas abiertas para mediacion. */
