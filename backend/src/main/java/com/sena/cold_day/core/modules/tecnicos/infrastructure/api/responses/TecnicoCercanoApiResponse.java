@@ -23,7 +23,7 @@ public record TecnicoCercanoApiResponse(
      * del tecnico a cualquier cuenta (el alta de cliente es publica) permitia
      * reconstruir su ubicacion en vivo barriendo centros y radios. La posicion
      * exacta sigue disponible para los participantes de la OT a traves de
-     * {@code GET /api/ot/{id}/tecnico-ubicacion}.
+     * {@code GET /api/v1/ot/{id}/tecnico-ubicacion}.
      */
     private static final int DECIMALES_COORDENADA = 2;
 

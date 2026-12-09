@@ -28,7 +28,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.JwtTokenIssuer;
 /**
  * End-to-end supplier surface (spec P1/P2/P4/P5, prov.S1.1–S5.1).
  *
- * <p>{@code POST /api/proveedores} is public since supplier self-registration
+ * <p>{@code POST /api/v1/proveedores} is public since supplier self-registration
  * was opened, so the creation tests here no longer carry a token. What they do
  * carry is the invariant the opening must not break: the role is derived
  * server-side and the supplier is born {@code PENDIENTE}.
@@ -57,7 +57,7 @@ class ProveedorApiIT {
 
     @Test
     void adminProvisionsSupplierWithProveedorRoleAndNoCredentials() throws Exception {
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-1", "prov.a@coldday.com.co")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
@@ -76,7 +76,7 @@ class ProveedorApiIT {
     @Test
     void rejectsInvalidSupplierDataWith400AndCreatesNothing() throws Exception {
         // Missing nombre: razonSocial and nit are no longer required at registration.
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"prov.b@coldday.com.co\",\"password\":\"secreto123\","
                         + "\"aceptaHabeasData\":true}"))
@@ -85,7 +85,7 @@ class ProveedorApiIT {
 
         // Habeas Data consent is a mandatory registration invariant, and now the
         // supplier asserts it for themselves instead of an administrator.
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"Ana\",\"correo\":\"prov.b@coldday.com.co\",\"password\":\"secreto123\","
                         + "\"razonSocial\":\"X\",\"nit\":\"NIT-B\",\"aceptaHabeasData\":false}"))
@@ -97,11 +97,11 @@ class ProveedorApiIT {
 
     @Test
     void rejectsDuplicateCorreoWith409() throws Exception {
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-2", "prov.c@coldday.com.co")))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-3", "prov.c@coldday.com.co")))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -109,12 +109,12 @@ class ProveedorApiIT {
 
     @Test
     void rejectsDuplicateNitWith409AndRollsBackTheAccount() throws Exception {
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-DUP", "prov.d1@coldday.com.co")))
                 .andExpect(status().isCreated());
 
         // Same NIT, different correo: the UNIQUE(nit) violation is a 409, never a 500.
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-DUP", "prov.d2@coldday.com.co")))
                 .andExpect(status().isConflict());
 
@@ -126,13 +126,13 @@ class ProveedorApiIT {
     @Test
     void registrationIsPublicSoAnyRoleAndAnonymousCanCreateTheirOwnSupplier() throws Exception {
         // Anonymous: the caller IS the supplier, which is the whole point.
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payload("NIT-4", "prov.e@coldday.com.co")))
                 .andExpect(status().isCreated());
 
         // An authenticated non-administrator registers exactly the same way;
         // there is no longer a role gate on the creation call.
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(tecnicoJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(tecnicoJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload("NIT-4B", "prov.e2@coldday.com.co")))
                 .andExpect(status().isCreated());
 
@@ -145,7 +145,7 @@ class ProveedorApiIT {
     void aSelfRegisteredSupplierIsBornPendingBecauseTheV8DefaultWasDropped() throws Exception {
         // estado_validacion has NO database default since V8, so every insert must
         // state it. Proveedor.crear does, and the wire says so.
-        mockMvc.perform(post("/api/proveedores").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/proveedores").contentType(MediaType.APPLICATION_JSON)
                 .content(payload("NIT-PEND", "prov.p@coldday.com.co")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.estadoValidacion").value("PENDIENTE"))
@@ -166,7 +166,7 @@ class ProveedorApiIT {
         createSupplier("NIT-INACT", "prov.g2@coldday.com.co");
         deactivate("prov.g2@coldday.com.co");
 
-        mockMvc.perform(get("/api/proveedores").header("Authorization", bearer(adminJwt())))
+        mockMvc.perform(get("/api/v1/proveedores").header("Authorization", bearer(adminJwt())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[?(@.nit=='NIT-ACT')].activo").value(true))
@@ -179,7 +179,7 @@ class ProveedorApiIT {
     @Test
     void nonAdminCannotListSuppliers() throws Exception {
         for (String token : new String[] { tecnicoJwt(), proveedorJwt(), clienteJwt() }) {
-            mockMvc.perform(get("/api/proveedores").header("Authorization", bearer(token)))
+            mockMvc.perform(get("/api/v1/proveedores").header("Authorization", bearer(token)))
                     .andExpect(status().isForbidden());
         }
     }
@@ -189,15 +189,15 @@ class ProveedorApiIT {
         createSupplier("NIT-6", "prov.h@coldday.com.co");
 
         // prov.S1.1: the issued credentials carry the PROVEEDOR role.
-        mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"prov.h@coldday.com.co\",\"password\":\"secreto123\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.rol").value("PROVEEDOR"));
 
         // prov.S3.3: a supplier is blocked from unrelated operations (admin and tecnico surfaces).
-        mockMvc.perform(get("/api/proveedores").header("Authorization", bearer(proveedorJwt())))
+        mockMvc.perform(get("/api/v1/proveedores").header("Authorization", bearer(proveedorJwt())))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/tecnicos/me/ots").header("Authorization", bearer(proveedorJwt())))
+        mockMvc.perform(get("/api/v1/tecnicos/me/ots").header("Authorization", bearer(proveedorJwt())))
                 .andExpect(status().isForbidden());
     }
 
@@ -206,18 +206,18 @@ class ProveedorApiIT {
         createSupplier("NIT-UB1", "prov.ub1@coldday.com.co");
         String token = propioJwt("prov.ub1@coldday.com.co");
 
-        mockMvc.perform(get("/api/proveedores/me").header("Authorization", bearer(token)))
+        mockMvc.perform(get("/api/v1/proveedores/me").header("Authorization", bearer(token)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.latitud").doesNotExist())
                 .andExpect(jsonPath("$.longitud").doesNotExist());
 
-        mockMvc.perform(put("/api/proveedores/me/ubicacion").header("Authorization", bearer(token))
+        mockMvc.perform(put("/api/v1/proveedores/me/ubicacion").header("Authorization", bearer(token))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"latitud\":4.6097,\"longitud\":-74.0817}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.latitud").value(4.6097))
                 .andExpect(jsonPath("$.longitud").value(-74.0817));
 
-        mockMvc.perform(get("/api/proveedores/me").header("Authorization", bearer(token)))
+        mockMvc.perform(get("/api/v1/proveedores/me").header("Authorization", bearer(token)))
                 .andExpect(jsonPath("$.latitud").value(4.6097))
                 .andExpect(jsonPath("$.longitud").value(-74.0817));
     }
@@ -229,7 +229,7 @@ class ProveedorApiIT {
 
         for (String body : new String[] { "{\"latitud\":91,\"longitud\":0}", "{\"latitud\":0,\"longitud\":-181}",
                 "{\"latitud\":4.6}", "{}" }) {
-            mockMvc.perform(put("/api/proveedores/me/ubicacion").header("Authorization", bearer(token))
+            mockMvc.perform(put("/api/v1/proveedores/me/ubicacion").header("Authorization", bearer(token))
                     .contentType(MediaType.APPLICATION_JSON).content(body))
                     .andExpect(status().isBadRequest());
         }
@@ -238,7 +238,7 @@ class ProveedorApiIT {
     @Test
     void putUbicacionSinRolProveedorEs403() throws Exception {
         for (String token : new String[] { tecnicoJwt(), clienteJwt(), adminJwt() }) {
-            mockMvc.perform(put("/api/proveedores/me/ubicacion").header("Authorization", bearer(token))
+            mockMvc.perform(put("/api/v1/proveedores/me/ubicacion").header("Authorization", bearer(token))
                     .contentType(MediaType.APPLICATION_JSON).content("{\"latitud\":4.6,\"longitud\":-74.0}"))
                     .andExpect(status().isForbidden());
         }
@@ -250,7 +250,7 @@ class ProveedorApiIT {
     }
 
     private void createSupplier(String nit, String correo) throws Exception {
-        mockMvc.perform(post("/api/proveedores").header("Authorization", bearer(adminJwt()))
+        mockMvc.perform(post("/api/v1/proveedores").header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content(payload(nit, correo)))
                 .andExpect(status().isCreated());
     }

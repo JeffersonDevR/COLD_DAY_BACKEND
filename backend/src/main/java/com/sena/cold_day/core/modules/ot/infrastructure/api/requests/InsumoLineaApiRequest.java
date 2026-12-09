@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.InsumoLinea;
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
@@ -16,15 +18,15 @@ import jakarta.validation.constraints.Size;
  * diagnóstico JSON column.
  */
 public record InsumoLineaApiRequest(
-        @NotBlank @Size(max = 500) String descripcion,
-        @Min(1) int cantidad) {
+        @JsonAlias("descripcion") @NotBlank @Size(max = 500) String description,
+        @JsonAlias("cantidad") @Min(1) int quantity) {
 
     public InsumoLineaApiRequest {
-        descripcion = TextoPlano.limpiar(descripcion);
+        description = TextoPlano.limpiar(description);
     }
 
     /** Maps the validated wire line to the despacho domain value object. */
     public InsumoLinea toDomain() {
-        return new InsumoLinea(descripcion, cantidad);
+        return new InsumoLinea(description, quantity);
     }
 }

@@ -100,7 +100,7 @@ class OfertaApiIT {
         OfertaOt oferta = ofertaRepository.save(OfertaOt.crear(ot.getId(), tecnicoId, 10.0,
                 Instant.now(), Instant.now().plusSeconds(60)));
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ot.getId().valor().toString()))
@@ -132,10 +132,10 @@ class OfertaApiIT {
                 Instant.now(), Instant.now().plusSeconds(60)));
         String token = jwt(usuarioId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -150,7 +150,7 @@ class OfertaApiIT {
         OfertaOt expirada = ofertaRepository.save(OfertaOt.crear(ot.getId(), tecnicoId, 10.0,
                 ahora.minusSeconds(120), ahora.minusSeconds(60)));
 
-        mockMvc.perform(post("/api/ofertas/" + expirada.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + expirada.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
@@ -171,7 +171,7 @@ class OfertaApiIT {
         OfertaOt oferta = ofertaRepository.save(OfertaOt.crear(ot.getId(), dueno, 10.0,
                 Instant.now(), Instant.now().plusSeconds(60)));
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(intrusoId)))
                 .andExpect(status().isConflict());
 
@@ -187,7 +187,7 @@ class OfertaApiIT {
         OfertaOt oferta = ofertaRepository.save(OfertaOt.crear(ot.getId(), tecnicoId, 10.0,
                 Instant.now(), Instant.now().plusSeconds(60)));
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar"))
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -202,7 +202,7 @@ class OfertaApiIT {
         ofertaRepository.save(OfertaOt.crear(ot.getId(), tecnicoId, 15.0,
                 ahora.minusSeconds(120), ahora.minusSeconds(60)));
 
-        mockMvc.perform(get("/api/tecnicos/me/ofertas")
+        mockMvc.perform(get("/api/v1/tecnicos/me/ofertas")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -229,7 +229,7 @@ class OfertaApiIT {
         ofertaRepository.save(OfertaOt.crear(ot.getId(), tecnicoId, 10.0,
                 ahora, ahora.plusSeconds(60)));
 
-        mockMvc.perform(get("/api/tecnicos/me/ofertas")
+        mockMvc.perform(get("/api/v1/tecnicos/me/ofertas")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].ot").exists())
@@ -252,7 +252,7 @@ class OfertaApiIT {
         Long usuarioId = crearUsuario("tecnico-sin-ofertas@example.com");
         crearTecnicoDisponible(usuarioId);
 
-        mockMvc.perform(get("/api/tecnicos/me/ofertas")
+        mockMvc.perform(get("/api/v1/tecnicos/me/ofertas")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));

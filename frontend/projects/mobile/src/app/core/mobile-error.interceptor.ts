@@ -1,14 +1,15 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
-import { catchError, throwError } from 'rxjs';
+import { catchError, switchMap, throwError } from 'rxjs';
 import { ApiHttpError } from '@core/alertas/api-http.error';
 import { mensajeErrorAccion } from '@core/alertas/mensaje-error';
 import { ApiError } from '@core/models/common.models';
 import { AuthService } from '@core/service/auth.service';
+import { TokenStorageService } from '@core/service/token-storage.service';
 import { MobileToastService } from './toast.service';
 
 /** Endpoints de autenticación: un 401 acá son credenciales, no sesión vencida. */
-const AUTH_ENDPOINTS = /\/usuarios\/(login|recuperar-contrasena|reset-contrasena)/;
+const AUTH_ENDPOINTS = /\/usuarios\/(login|refresh|recuperar-contrasena|reset-contrasena)/;
 
 /**
  * Acciones cuya pantalla es la ÚNICA voz del fallo: ya muestran el error con su
@@ -22,45 +23,45 @@ const AUTH_ENDPOINTS = /\/usuarios\/(login|recuperar-contrasena|reset-contrasena
  */
 const ACCION_SILENCIOSA_ENDPOINTS: readonly RegExp[] = [
   // Altas públicas de A2.
-  /\/api\/(clientes|tecnicos|proveedores)$/,
+  /\/api\/v\d+\/(clientes|tecnicos|proveedores)$/,
   // Alta rápida del perfil de cliente (A5).
-  /\/api\/clientes\/perfil$/,
+  /\/api\/v\d+\/clientes\/perfil$/,
   // Solicitud de perfil (T5): la pantalla explica el 409 y el 422 con su propio copy.
-  /\/api\/solicitudes-perfil$/,
+  /\/api\/v\d+\/solicitudes-perfil$/,
   // Creación de la OT (A5).
-  /\/api\/ot$/,
+  /\/api\/v\d+\/ot$/,
   // Listado del panel del cliente (A4).
-  /\/api\/clientes\/me\/ots$/,
+  /\/api\/v\d+\/clientes\/me\/ots$/,
   // Ubicación del cliente: es telemetría del formulario y la página la ignora
   // a propósito (no debe bloquear la creación de la OT).
-  /\/api\/clientes\/me\/ubicacion$/,
+  /\/api\/v\d+\/clientes\/me\/ubicacion$/,
   // Ubicación del técnico: telemetría en segundo plano, una por lectura del GPS.
   // Un toast por tick sería ruido; el tracking explica el motivo (sin perfil activo).
-  /\/api\/tecnicos\/me\/ubicacion$/,
+  /\/api\/v\d+\/tecnicos\/me\/ubicacion$/,
   // A6 — Seguimiento de OT: la pantalla es la única voz (banner con
   // Reintentar para la carga, toast propio para las acciones, silencio para
   // el sondeo y el stream).
-  /\/api\/ot\/[^/]+$/,
-  /\/api\/ot\/[^/]+\/tecnico-ubicacion$/,
-  /\/api\/ot\/[^/]+\/cancelar$/,
-  /\/api\/ot\/[^/]+\/pagar-visita$/,
+  /\/api\/v\d+\/ot\/[^/]+$/,
+  /\/api\/v\d+\/ot\/[^/]+\/tecnico-ubicacion$/,
+  /\/api\/v\d+\/ot\/[^/]+\/cancelar$/,
+  /\/api\/v\d+\/ot\/[^/]+\/pagar-visita$/,
   // A8 — the acta screen is the only voice (its 400/409/403 copy is the page's).
-  /\/api\/ot\/[^/]+\/acta$/,
-  /\/api\/disputas\/ot\/[^/]+$/,
-  /\/api\/sse\/ticket$/,
+  /\/api\/v\d+\/ot\/[^/]+\/acta$/,
+  /\/api\/v\d+\/disputas\/ot\/[^/]+$/,
+  /\/api\/v\d+\/sse\/ticket$/,
   // Maps: `MapsApi` resuelve con fallback local o `null`, y la pantalla cuenta
   // el resultado final. El error HTTP del proxy no es la última palabra.
-  /\/api\/maps\//,
+  /\/api\/v\d+\/maps\//,
   // Configuración de mapas: el servicio tiene respaldo local y no es una
   // acción del usuario, así que un fallo acá no merece un toast.
-  /\/api\/config\/maps$/,
+  /\/api\/v\d+\/config\/maps$/,
   // Registro del token push: ocurre solo, en segundo plano, justo tras iniciar
   // sesión. Si falla (p. ej. un backend sin el endpoint) el usuario no hizo
   // ninguna acción y un toast de error sería ruido.
-  /\/api\/usuarios\/me\/dispositivos$/,
+  /\/api\/v\d+\/usuarios\/me\/dispositivos$/,
   // ETA incumplido: cambiar de proveedor y despachar compiten entre sí y la
   // pantalla muestra el motivo que manda el servidor.
-  /\/api\/insumos\/[^/]+\/(cambiar-proveedor|despachar)$/,
+  /\/api\/v\d+\/insumos\/[^/]+\/(cambiar-proveedor|despachar)$/,
 ];
 
 function esAccionSilenciosa(url: string): boolean {
@@ -114,9 +115,9 @@ export function normalizarErrorMobile(err: unknown): ApiHttpError | Error {
 export const mobileErrorInterceptor: HttpInterceptorFn = (req, next) => {
   const auth = inject(AuthService);
   const toast = inject(MobileToastService);
+  const tokenStorage = inject(TokenStorageService);
 
-  return next(req).pipe(
-    catchError((err: unknown) => {
+  const manejar = (err: unknown) => {
       const normalizado = normalizarErrorMobile(err);
       if (!(normalizado instanceof ApiHttpError)) {
         return throwError(() => normalizado);
@@ -142,6 +143,28 @@ export const mobileErrorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return throwError(() => normalizado);
+  };
+
+  return next(req).pipe(
+    catchError((err: unknown) => {
+      // 401 con refresh token: se renueva la sesión y se reintenta UNA vez antes de cerrar sesión.
+      if (
+        err instanceof HttpErrorResponse &&
+        err.status === 401 &&
+        !AUTH_ENDPOINTS.test(req.url) &&
+        tokenStorage.getRefreshToken() &&
+        auth.isAuthenticated()
+      ) {
+        return auth.renovarSesion().pipe(
+          switchMap((ok) => {
+            const nuevo = tokenStorage.getRawToken();
+            if (!ok || !nuevo) return throwError(() => err);
+            return next(req.clone({ setHeaders: { Authorization: `Bearer ${nuevo}` } }));
+          }),
+          catchError((e: unknown) => manejar(e)),
+        );
+      }
+      return manejar(err);
     }),
   );
 };

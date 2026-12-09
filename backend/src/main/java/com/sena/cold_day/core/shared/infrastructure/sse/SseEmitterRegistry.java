@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import jakarta.annotation.PreDestroy;
+import org.springframework.context.SmartLifecycle;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
@@ -31,7 +31,7 @@ import tools.jackson.databind.ObjectMapper;
  * problem.
  */
 @Component
-public class SseEmitterRegistry {
+public class SseEmitterRegistry implements SmartLifecycle {
 
     /**
      * Tope de emisores vivos por clave. Sin el, un usuario autenticado puede abrir
@@ -135,10 +135,33 @@ public class SseEmitterRegistry {
         emisores.clear();
     }
 
-    /** Cierra los stream vivos al apagar la instancia (antes era codigo muerto). */
-    @PreDestroy
-    void apagar() {
+    private volatile boolean activo = true;
+
+    /**
+     * Cierra los streams vivos AL EMPEZAR el apagado. Un SSE es una peticion de larga
+     * duracion: si siguiera abierto, el apagado ordenado (server.shutdown=graceful)
+     * esperaria todo el timeout por ella. Con la fase mas alta este bean se detiene
+     * antes que el servidor web y los clientes reconectan a la instancia nueva.
+     */
+    @Override
+    public void stop() {
+        activo = false;
         limpiar();
+    }
+
+    @Override
+    public void start() {
+        activo = true;
+    }
+
+    @Override
+    public boolean isRunning() {
+        return activo;
+    }
+
+    @Override
+    public int getPhase() {
+        return Integer.MAX_VALUE;
     }
 
     /** Number of live emitters under {@code key}. */

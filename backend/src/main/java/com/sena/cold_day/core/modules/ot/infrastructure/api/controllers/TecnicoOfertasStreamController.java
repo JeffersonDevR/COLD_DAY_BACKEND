@@ -34,7 +34,7 @@ import com.sena.cold_day.core.shared.infrastructure.sse.TicketSseInvalidoExcepti
  * nothing to tamper with.
  */
 @RestController
-@RequestMapping("/api/tecnicos/me/ofertas")
+@RequestMapping("/api/v1/tecnicos/me/ofertas")
 public class TecnicoOfertasStreamController {
 
     private final AutorizacionPropietario autorizacion;

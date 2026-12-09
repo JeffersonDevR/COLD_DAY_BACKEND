@@ -26,10 +26,10 @@ public class OpenApiConfig {
                         .title("Cold Day API")
                         .version("v1")
                         .description("API Cold Day. Autenticacion con JWT Bearer: "
-                                + "haz login en POST /api/usuarios/login y pega el token en Authorize. "
-                                + "Publicos sin token: POST /api/usuarios, /api/usuarios/login, "
-                                + "/api/usuarios/recuperar-contrasena, /api/usuarios/reset-contrasena, "
-                                + "POST /api/tecnicos y la documentacion.")
+                                + "haz login en POST /api/v1/usuarios/login y pega el token en Authorize. "
+                                + "Publicos sin token: POST /api/v1/usuarios, /api/v1/usuarios/login, "
+                                + "/api/v1/usuarios/recuperar-contrasena, /api/v1/usuarios/reset-contrasena, "
+                                + "POST /api/v1/tecnicos y la documentacion.")
                         )
                 .components(new Components().addSecuritySchemes(JWT_SCHEME,
                         new SecurityScheme()

@@ -101,7 +101,7 @@ class ProveedorDocumentacionApiIT {
     void supplierRegistersAndListsItsOwnDocuments() throws Exception {
         Proveedor proveedor = crearProveedor("DOC-1", "doc.1@example.com");
 
-        mockMvc.perform(post("/api/proveedores/me/documentos")
+        mockMvc.perform(post("/api/v1/proveedores/me/documentos")
                         .header("Authorization", bearer(jwt(proveedor)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(documento("RUT", VIGENTE.toString())))
@@ -110,7 +110,7 @@ class ProveedorDocumentacionApiIT {
                 .andExpect(jsonPath("$.tipo").value("RUT"))
                 .andExpect(jsonPath("$.fechaVencimiento").value(VIGENTE.toString()));
 
-        mockMvc.perform(get("/api/proveedores/me/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/me/documentos")
                         .header("Authorization", bearer(jwt(proveedor))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -118,7 +118,7 @@ class ProveedorDocumentacionApiIT {
                 .andExpect(jsonPath("$[0].fechaVencimiento").value(VIGENTE.toString()));
 
         // A document is a metadata-only declaration: there is no file field on the wire.
-        mockMvc.perform(get("/api/proveedores/me/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/me/documentos")
                         .header("Authorization", bearer(jwt(proveedor))))
                 .andExpect(jsonPath("$[0].archivoUrl").doesNotExist())
                 .andExpect(jsonPath("$[0].nombre").doesNotExist());
@@ -130,15 +130,15 @@ class ProveedorDocumentacionApiIT {
 
         for (String token : new String[] { jwtDeRol(501L, Rol.ADMINISTRADOR), jwtDeRol(502L, Rol.TECNICO),
                 jwtDeRol(503L, Rol.CLIENTE) }) {
-            mockMvc.perform(get("/api/proveedores/me/documentos").header("Authorization", bearer(token)))
+            mockMvc.perform(get("/api/v1/proveedores/me/documentos").header("Authorization", bearer(token)))
                     .andExpect(status().isForbidden());
-            mockMvc.perform(post("/api/proveedores/me/documentos").header("Authorization", bearer(token))
+            mockMvc.perform(post("/api/v1/proveedores/me/documentos").header("Authorization", bearer(token))
                     .contentType(MediaType.APPLICATION_JSON).content(documento("RUT", VIGENTE.toString())))
                     .andExpect(status().isForbidden());
         }
 
-        mockMvc.perform(get("/api/proveedores/me/documentos")).andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/proveedores/me/documentos").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(get("/api/v1/proveedores/me/documentos")).andExpect(status().isUnauthorized());
+        mockMvc.perform(post("/api/v1/proveedores/me/documentos").contentType(MediaType.APPLICATION_JSON)
                 .content(documento("RUT", VIGENTE.toString()))).andExpect(status().isUnauthorized());
     }
 
@@ -146,7 +146,7 @@ class ProveedorDocumentacionApiIT {
     void registeringADocumentWithoutATypeIsBadRequest() throws Exception {
         Proveedor proveedor = crearProveedor("DOC-3", "doc.3@example.com");
 
-        mockMvc.perform(post("/api/proveedores/me/documentos")
+        mockMvc.perform(post("/api/v1/proveedores/me/documentos")
                         .header("Authorization", bearer(jwt(proveedor)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipo\":\"\",\"fechaVencimiento\":\"" + VIGENTE + "\"}"))
@@ -164,7 +164,7 @@ class ProveedorDocumentacionApiIT {
         Proveedor intruso = crearProveedor("DOC-5", "doc.5@example.com");
         registrarDocumento(dueno, "RUT", VIGENTE);
 
-        mockMvc.perform(get("/api/proveedores/" + dueno.getId().valor() + "/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/" + dueno.getId().valor() + "/documentos")
                         .header("Authorization", bearer(jwt(intruso))))
                 .andExpect(status().isForbidden())
                 // A denial raised inside the controller is rendered by the security
@@ -172,17 +172,17 @@ class ProveedorDocumentacionApiIT {
                 .andExpect(jsonPath("$[0].status").value(403));
 
         // The owner reads its own documentation through the same path.
-        mockMvc.perform(get("/api/proveedores/" + dueno.getId().valor() + "/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/" + dueno.getId().valor() + "/documentos")
                         .header("Authorization", bearer(jwt(dueno))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1));
 
         // Roles outside the supplier module are refused before ownership is even asked.
         for (String token : new String[] { jwtDeRol(504L, Rol.TECNICO), jwtDeRol(505L, Rol.CLIENTE) }) {
-            mockMvc.perform(get("/api/proveedores/" + dueno.getId().valor() + "/documentos")
+            mockMvc.perform(get("/api/v1/proveedores/" + dueno.getId().valor() + "/documentos")
                     .header("Authorization", bearer(token))).andExpect(status().isForbidden());
         }
-        mockMvc.perform(get("/api/proveedores/" + dueno.getId().valor() + "/documentos"))
+        mockMvc.perform(get("/api/v1/proveedores/" + dueno.getId().valor() + "/documentos"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -190,7 +190,7 @@ class ProveedorDocumentacionApiIT {
     void aMalformedSupplierIdIsBadRequest() throws Exception {
         Proveedor proveedor = crearProveedor("DOC-6", "doc.6@example.com");
 
-        mockMvc.perform(get("/api/proveedores/no-es-uuid/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/no-es-uuid/documentos")
                         .header("Authorization", bearer(adminJwt())))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
@@ -205,13 +205,13 @@ class ProveedorDocumentacionApiIT {
         Proveedor proveedor = crearProveedor("VAL-1", "val.1@example.com");
         registrarDocumento(proveedor, "RUT", VIGENTE);
 
-        mockMvc.perform(get("/api/proveedores/" + proveedor.getId().valor() + "/documentos")
+        mockMvc.perform(get("/api/v1/proveedores/" + proveedor.getId().valor() + "/documentos")
                         .header("Authorization", bearer(adminJwt())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].tipo").value("RUT"));
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
@@ -225,7 +225,7 @@ class ProveedorDocumentacionApiIT {
     void theValidationDecisionIsAdministratorOnly() throws Exception {
         Proveedor proveedor = crearProveedor("VAL-2", "val.2@example.com");
         registrarDocumento(proveedor, "RUT", VIGENTE);
-        String ruta = "/api/proveedores/" + proveedor.getId().valor() + "/validacion";
+        String ruta = "/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion";
 
         // A supplier cannot approve itself.
         mockMvc.perform(patch(ruta).header("Authorization", bearer(jwt(proveedor)))
@@ -256,7 +256,7 @@ class ProveedorDocumentacionApiIT {
 
         // Before the decision: the supplier is active and holds a live offer, and it
         // is still refused — proving the gate, not the eligibility rule, is the blocker.
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(proveedor))))
@@ -264,13 +264,13 @@ class ProveedorDocumentacionApiIT {
                 .andExpect(jsonPath("$.status").value(403));
 
         registrarDocumento(proveedor, "RUT", VIGENTE);
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
 
         // Same supplier, same offer, now accepted.
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(proveedor))))
@@ -288,7 +288,7 @@ class ProveedorDocumentacionApiIT {
         registrarDocumento(proveedor, "RUT", VIGENTE);
         OfertaInsumo oferta = ofertaPara(proveedor);
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accion\":\"RECHAZAR\",\"motivo\":\"RUT vencido\"}"))
@@ -300,14 +300,14 @@ class ProveedorDocumentacionApiIT {
         });
 
         // A rejected supplier is as unable to operate as a pending one.
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(proveedor))))
                 .andExpect(status().isForbidden());
 
         // And it can be re-evaluated: the state is retriable, not terminal.
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
@@ -323,7 +323,7 @@ class ProveedorDocumentacionApiIT {
     void rejectingWithoutAMotiveIsBadRequest() throws Exception {
         Proveedor proveedor = crearProveedor("E2E-3", "e2e.3@example.com");
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"RECHAZAR\"}"))
                 .andExpect(status().isBadRequest())
@@ -339,13 +339,13 @@ class ProveedorDocumentacionApiIT {
         Proveedor proveedor = crearProveedor("E2E-4", "e2e.4@example.com");
         OfertaInsumo oferta = ofertaPara(proveedor);
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(proveedor))))
@@ -362,7 +362,7 @@ class ProveedorDocumentacionApiIT {
         registrarDocumento(proveedor, "RUT", VENCIDO);
         OfertaInsumo oferta = ofertaPara(proveedor);
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isBadRequest())
@@ -371,7 +371,7 @@ class ProveedorDocumentacionApiIT {
         assertThat(proveedores.buscarPorId(proveedor.getId())).hasValueSatisfying(
                 intacto -> assertThat(intacto.getEstadoValidacion())
                         .isEqualTo(EstadoValidacionProveedor.PENDIENTE));
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(proveedor))))
@@ -384,7 +384,7 @@ class ProveedorDocumentacionApiIT {
         registrarDocumento(proveedor, "RUT", VIGENTE);
         registrarDocumento(proveedor, "CEDULA", VENCIDO);
 
-        mockMvc.perform(patch("/api/proveedores/" + proveedor.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + proveedor.getId().valor() + "/validacion")
                         .header("Authorization", bearer(adminJwt()))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isBadRequest());
@@ -402,23 +402,23 @@ class ProveedorDocumentacionApiIT {
         Proveedor pendiente = crearProveedor("RES-1", "res.1@example.com");
         Proveedor aprobado = crearProveedor("RES-2", "res.2@example.com");
         registrarDocumento(aprobado, "RUT", VIGENTE);
-        mockMvc.perform(patch("/api/proveedores/" + aprobado.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + aprobado.getId().valor() + "/validacion")
                 .header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get("/api/proveedores").header("Authorization", bearer(adminJwt())))
+        mockMvc.perform(get("/api/v1/proveedores").header("Authorization", bearer(adminJwt())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.nit=='RES-1')].estadoValidacion").value("PENDIENTE"))
                 .andExpect(jsonPath("$[?(@.nit=='RES-2')].estadoValidacion").value("APROBADO"));
 
         // The rejected state is visible too, so an operator can act on it.
-        mockMvc.perform(patch("/api/proveedores/" + pendiente.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + pendiente.getId().valor() + "/validacion")
                 .header("Authorization", bearer(adminJwt()))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"accion\":\"RECHAZAR\",\"motivo\":\"Falta RUT\"}"))
                 .andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/proveedores").header("Authorization", bearer(adminJwt())))
+        mockMvc.perform(get("/api/v1/proveedores").header("Authorization", bearer(adminJwt())))
                 .andExpect(jsonPath("$[?(@.nit=='RES-1')].estadoValidacion").value("RECHAZADO"));
     }
 
@@ -448,7 +448,7 @@ class ProveedorDocumentacionApiIT {
     }
 
     private void registrarDocumento(Proveedor proveedor, String tipo, LocalDate vencimiento) throws Exception {
-        mockMvc.perform(post("/api/proveedores/me/documentos")
+        mockMvc.perform(post("/api/v1/proveedores/me/documentos")
                         .header("Authorization", bearer(jwt(proveedor)))
                         .contentType(MediaType.APPLICATION_JSON).content(documento(tipo, vencimiento.toString())))
                 .andExpect(status().isCreated());

@@ -6,7 +6,7 @@ import { TecnicoResponse } from '../models/common.models';
 const tecnico: TecnicoResponse = { id: 'TEC-1', nombre: 'Juan', correo: 'j@x.co' };
 
 describe('cargarTecnicoAutenticado', () => {
-  it('resuelve el técnico desde el token vía GET /api/tecnicos/me', () => {
+  it('resuelve el técnico desde el token vía GET /api/v1/tecnicos/me', () => {
     const tecnicosApi = { getMiPerfil: vi.fn(() => of(tecnico)) } as unknown as TecnicosApi;
     let recibido: TecnicoResponse | undefined;
 

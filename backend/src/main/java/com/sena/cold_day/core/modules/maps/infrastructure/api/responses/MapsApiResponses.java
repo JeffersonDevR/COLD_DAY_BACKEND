@@ -45,7 +45,7 @@ public final class MapsApiResponses {
     }
 
     /**
-     * Map view configuration served to the frontend (GET /api/config/maps).
+     * Map view configuration served to the frontend (GET /api/v1/config/maps).
      * Mirrors the usual map shapes ({@code LatLngLiteral} and
      * {@code LatLngBoundsLiteral}) so the frontend can hand them straight to the
      * map component. {@code proveedor} names the map engine the frontend loads.

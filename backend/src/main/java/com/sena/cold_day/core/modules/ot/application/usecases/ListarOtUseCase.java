@@ -40,23 +40,35 @@ public class ListarOtUseCase {
     }
 
     @Transactional(readOnly = true)
-    public List<OtResumenResponse> listarTodas() {
-        return enriquecer(otRepository.listarTodas());
+    public List<OtResumenResponse> listarTodas(int pagina, int tamano) {
+        return enriquecer(otRepository.listarTodas(pagina(pagina), tamano(tamano)));
     }
 
     @Transactional(readOnly = true)
-    public List<OtResumenResponse> listarPorCliente(UsuarioId usuarioId) {
+    public List<OtResumenResponse> listarPorCliente(UsuarioId usuarioId, int pagina, int tamano) {
         Cliente cliente = clienteRepository.findByUsuarioId(usuarioId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(
                         "No existe un perfil de cliente para el usuario: " + usuarioId.valor()));
-        return enriquecer(otRepository.buscarPorCliente(cliente.getId()));
+        return enriquecer(otRepository.buscarPorCliente(cliente.getId(), pagina(pagina), tamano(tamano)));
     }
 
     @Transactional(readOnly = true)
-    public List<OtResumenResponse> listarPorTecnico(UsuarioId usuarioId) {
+    public List<OtResumenResponse> listarPorTecnico(UsuarioId usuarioId, int pagina, int tamano) {
         Tecnico tecnico = tecnicoRepository.findByUsuarioIdAndActivoTrue(usuarioId.valor())
                 .orElseThrow(() -> new PerfilTecnicoNoEncontradoException(usuarioId.valor()));
-        return enriquecer(otRepository.buscarPorTecnico(tecnico.getId()));
+        return enriquecer(otRepository.buscarPorTecnico(tecnico.getId(), pagina(pagina), tamano(tamano)));
+    }
+
+    public static final int TAMANO_POR_DEFECTO = 100;
+    public static final int TAMANO_MAXIMO = 200;
+
+    private static int pagina(int pagina) {
+        return Math.max(0, pagina);
+    }
+
+    /** Acota el tamano de pagina: 1..200 (un valor invalido no rompe, se corrige). */
+    private static int tamano(int tamano) {
+        return tamano < 1 ? TAMANO_POR_DEFECTO : Math.min(tamano, TAMANO_MAXIMO);
     }
 
     private List<OtResumenResponse> enriquecer(List<Ot> ots) {

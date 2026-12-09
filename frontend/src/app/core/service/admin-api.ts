@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ApiConfig } from './api.config';
+import { ApiConfig, paginaOt } from './api.config';
 import { MockDbService } from './mock-db.service';
 import {
   MetricasAdminResponse,
@@ -85,12 +85,12 @@ export class AdminApi {
   }
 
   /** GET /api/admin/ot → listado global de OTs para monitoreo. */
-  getTodasOts(): Observable<OtResponse[]> {
+  getTodasOts(pagina = 0, tamano = 100): Observable<OtResponse[]> {
     if (this.apiConfig.useMocks()) {
       return of(this.mockDb.ordenesTrabajo()).pipe(delay(250));
     }
     return this.http
-      .get<OtApiResponse[]>(this.apiConfig.url('/admin/ot'))
+      .get<OtApiResponse[]>(this.apiConfig.url('/admin/ot'), { params: paginaOt(pagina, tamano) })
       .pipe(map(list => list.map(aOtResponse)));
   }
 
@@ -119,7 +119,7 @@ export class AdminApi {
     }
     // Pendiente(backend): el backend resuelve el admin desde el principal autenticado;
     // la clave del body es `conAcuerdo`, NO `acuerdo`. `adminNombre` no se envía.
-    const body: ResolverDisputaApiRequest = { conAcuerdo: acuerdo, resolucion };
+    const body: ResolverDisputaApiRequest = { withAgreement: acuerdo, resolution: resolucion };
     return this.http.post<void>(this.apiConfig.url(`/admin/disputas/${disputaId}/resolver`), body);
   }
 
@@ -131,10 +131,10 @@ export class AdminApi {
     // Pendiente(backend): el backend aprueba SOLO con la acción literal "APROBAR";
     // cualquier otro valor rechaza. `motivo` solo se envía cuando viene informado.
     const body: ValidacionTecnicoApiRequest = {
-      accion: nuevoEstado === 'APROBADO' ? 'APROBAR' : 'RECHAZAR',
+      action: nuevoEstado === 'APROBADO' ? 'APROBAR' : 'RECHAZAR',
     };
     if (motivo) {
-      body.motivo = motivo;
+      body.reason = motivo;
     }
     return this.http.patch<void>(this.apiConfig.url(`/tecnicos/${tecnicoId}/validacion`), body);
   }

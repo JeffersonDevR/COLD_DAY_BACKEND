@@ -9,7 +9,7 @@ import java.util.HexFormat;
  * <p>Emitted server-side from {@link SecureRandom}: 8 bytes rendered as 16
  * uppercase hex characters, prefixed with {@code CD-ACT-}. The order id is
  * deliberately NOT part of it. The OT id is the path segment of
- * {@code GET /api/ot/{id}}, so any client can read it; a code computed from it
+ * {@code GET /api/v1/ot/{id}}, so any client can read it; a code computed from it
  * would be reproducible by anyone and would prove nothing, it would only look
  * authentic. 64 bits of entropy is far beyond guessing and keeps the code
  * short enough to read over the phone.

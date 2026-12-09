@@ -22,16 +22,16 @@ class ValidacionProveedorApiRequestTest {
 
     @Test
     void accionIsRequired() {
-        assertThat(camposInvalidos(new ValidacionProveedorApiRequest(null, null))).contains("accion");
-        assertThat(camposInvalidos(new ValidacionProveedorApiRequest("   ", null))).contains("accion");
+        assertThat(camposInvalidos(new ValidacionProveedorApiRequest(null, null))).contains("action");
+        assertThat(camposInvalidos(new ValidacionProveedorApiRequest("   ", null))).contains("action");
         assertThat(camposInvalidos(new ValidacionProveedorApiRequest("APROBAR", null))).isEmpty();
     }
 
     @Test
     void motivoIsTrimmedButOptional() {
-        assertThat(new ValidacionProveedorApiRequest("RECHAZAR", "  falta   soporte  ").motivo())
+        assertThat(new ValidacionProveedorApiRequest("RECHAZAR", "  falta   soporte  ").reason())
                 .isEqualTo("falta soporte");
-        assertThat(new ValidacionProveedorApiRequest("RECHAZAR", null).motivo()).isNull();
+        assertThat(new ValidacionProveedorApiRequest("RECHAZAR", null).reason()).isNull();
     }
 
     private static Set<String> camposInvalidos(ValidacionProveedorApiRequest request) {

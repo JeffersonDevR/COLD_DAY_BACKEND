@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
 import jakarta.validation.constraints.Email;
@@ -13,11 +15,11 @@ import jakarta.validation.constraints.Size;
  * BCrypt trunca en 72 bytes.
  */
 public record CredencialesApiRequest(
-        @NotBlank @Email String correo,
+        @JsonAlias("correo") @NotBlank @Email String email,
         @NotBlank @Size(max = 72) String password) {
 
     public CredencialesApiRequest {
         // password is intentionally NOT normalized.
-        correo = TextoPlano.limpiar(correo);
+        email = TextoPlano.limpiar(email);
     }
 }

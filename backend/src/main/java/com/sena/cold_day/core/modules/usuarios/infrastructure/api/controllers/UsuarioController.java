@@ -18,6 +18,7 @@ import com.sena.cold_day.core.modules.usuarios.application.dto.TokenResponse;
 import com.sena.cold_day.core.modules.usuarios.application.dto.UsuarioRequest;
 import com.sena.cold_day.core.modules.usuarios.application.dto.UsuarioResponse;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.AutenticarUsuarioUseCase;
+import com.sena.cold_day.core.modules.usuarios.application.usecases.RenovarSesionUseCase;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.ListarUsuariosUseCase;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.ObtenerMiPerfilUseCase;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.RecuperarContrasenaUseCase;
@@ -25,20 +26,23 @@ import com.sena.cold_day.core.modules.usuarios.application.usecases.RegistrarUsu
 import com.sena.cold_day.core.modules.usuarios.application.usecases.RestablecerContrasenaUseCase;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.CredencialesApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RecuperarContrasenaApiRequest;
+import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RefreshApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RestablecerContrasenaApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.UsuarioApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.responses.MiPerfilApiResponse;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.responses.UsuarioApiResponse;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 
+import jakarta.annotation.security.PermitAll;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/usuarios")
+@RequestMapping("/api/v1/usuarios")
 public class UsuarioController {
 
     private final RegistrarUsuarioUseCase registrar;
     private final AutenticarUsuarioUseCase autenticar;
+    private final RenovarSesionUseCase renovarSesion;
     private final RecuperarContrasenaUseCase recuperar;
     private final RestablecerContrasenaUseCase restablecer;
     private final ListarUsuariosUseCase listarUsuarios;
@@ -46,7 +50,9 @@ public class UsuarioController {
 
     public UsuarioController(RegistrarUsuarioUseCase registrar, AutenticarUsuarioUseCase autenticar,
             RecuperarContrasenaUseCase recuperar, RestablecerContrasenaUseCase restablecer,
-            ListarUsuariosUseCase listarUsuarios, ObtenerMiPerfilUseCase obtenerMiPerfil) {
+            ListarUsuariosUseCase listarUsuarios, ObtenerMiPerfilUseCase obtenerMiPerfil,
+            RenovarSesionUseCase renovarSesion) {
+        this.renovarSesion = renovarSesion;
         this.registrar = registrar;
         this.autenticar = autenticar;
         this.recuperar = recuperar;
@@ -78,35 +84,43 @@ public class UsuarioController {
      * not break.
      *
      * @deprecated This endpoint predates the modularisation of the system into
-     *             {@code /api/clientes}, {@code /api/tecnicos}, etc., and it is
+     *             {@code /api/v1/clientes}, {@code /api/v1/tecnicos}, etc., and it is
      *             {@code permitAll}, so it cannot be the way to choose a role:
      *             the role is no longer accepted from the client and the server
      *             always assigns the least-privilege role {@link Rol#CLIENTE}.
-     *             Use {@code POST /api/clientes} or {@code POST /api/tecnicos}
+     *             Use {@code POST /api/v1/clientes} or {@code POST /api/v1/tecnicos}
      *             for the intended flow.
      */
     @Deprecated(forRemoval = true)
     @PostMapping
     public ResponseEntity<UsuarioApiResponse> crear(@Valid @RequestBody UsuarioApiRequest request) {
         UsuarioResponse response = registrar.registrar(toApplicationRequest(request));
-        return ResponseEntity.created(URI.create("/api/usuarios/" + response.id()))
+        return ResponseEntity.created(URI.create("/api/v1/usuarios/" + response.id()))
                 .body(UsuarioApiResponse.from(response));
     }
 
     @PostMapping("/login")
     public TokenResponse login(@Valid @RequestBody CredencialesApiRequest request) {
-        return autenticar.autenticar(request.correo(), request.password());
+        return autenticar.autenticar(request.email(), request.password());
+    }
+
+    /** Canjea un refresh token por un JWT nuevo y un refresh nuevo (rotacion). */
+    // Publico: el refresh token ES la credencial (permitAll en SecurityConfig, con cupo en RateLimitFilter).
+    @PermitAll
+    @PostMapping("/refresh")
+    public TokenResponse refrescar(@Valid @RequestBody RefreshApiRequest request) {
+        return renovarSesion.renovar(request.refreshToken());
     }
 
     @PostMapping("/recuperar-contrasena")
     public ResponseEntity<Void> recuperarContrasena(@Valid @RequestBody RecuperarContrasenaApiRequest request) {
-        recuperar.solicitar(request.correo());
+        recuperar.solicitar(request.email());
         return ResponseEntity.accepted().build();
     }
 
     @PostMapping("/reset-contrasena")
     public ResponseEntity<Void> restablecerContrasena(@Valid @RequestBody RestablecerContrasenaApiRequest request) {
-        restablecer.restablecer(request.token(), request.nuevaPassword());
+        restablecer.restablecer(request.token(), request.newPassword());
         return ResponseEntity.noContent().build();
     }
 
@@ -116,8 +130,8 @@ public class UsuarioController {
      * allow self-registering as {@code ADMINISTRADOR}. Least privilege applies.
      */
     private UsuarioRequest toApplicationRequest(UsuarioApiRequest request) {
-        return new UsuarioRequest(request.nombre(), request.correo(), request.password(),
-                request.telefono(), request.fotoUrl(), Rol.CLIENTE,
-                Boolean.TRUE.equals(request.aceptaHabeasData()));
+        return new UsuarioRequest(request.name(), request.email(), request.password(),
+                request.phone(), request.photoUrl(), Rol.CLIENTE,
+                Boolean.TRUE.equals(request.acceptsDataPolicy()));
     }
 }

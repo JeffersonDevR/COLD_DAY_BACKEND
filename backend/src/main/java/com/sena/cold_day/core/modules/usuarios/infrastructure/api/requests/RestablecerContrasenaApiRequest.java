@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
@@ -10,5 +12,5 @@ import jakarta.validation.constraints.Size;
  */
 public record RestablecerContrasenaApiRequest(
         @NotBlank String token,
-        @NotBlank @Size(min = 8, max = 72) String nuevaPassword) {
+        @JsonAlias("nuevaPassword") @NotBlank @Size(min = 8, max = 72) String newPassword) {
 }

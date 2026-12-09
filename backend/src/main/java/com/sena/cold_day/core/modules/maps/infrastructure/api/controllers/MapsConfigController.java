@@ -22,7 +22,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
  * restricted by HTTP referrer and is the only one exposed.
  */
 @RestController
-@RequestMapping("/api/config/maps")
+@RequestMapping("/api/v1/config/maps")
 @Tag(name = "Maps Config", description = "Map view configuration (center, bounds, zoom, radius ladder)")
 public class MapsConfigController {
 

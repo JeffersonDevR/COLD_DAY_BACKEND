@@ -20,7 +20,7 @@ describe('MapaConfigService', () => {
   it('toma el centro, los límites, el zoom y la escala de radios del backend', async () => {
     const carga = service.cargar();
 
-    const req = http.expectOne('/api/config/maps');
+    const req = http.expectOne('/api/v1/config/maps');
     expect(req.request.method).toBe('GET');
     req.flush({
       apiKey: 'BROWSER-KEY',
@@ -46,17 +46,17 @@ describe('MapaConfigService', () => {
     const primera = service.cargar();
     const segunda = service.cargar();
 
-    http.expectOne('/api/config/maps').flush({ centro: { lat: 1.25, lng: -70 } });
+    http.expectOne('/api/v1/config/maps').flush({ centro: { lat: 1.25, lng: -70 } });
     await Promise.all([primera, segunda]);
 
-    http.expectNone('/api/config/maps');
+    http.expectNone('/api/v1/config/maps');
     expect(service.centro().lat).toBe(1.25);
   });
 
   it('si el backend no responde conserva los valores por defecto', async () => {
     const carga = service.cargar();
 
-    http.expectOne('/api/config/maps').flush('nope', { status: 500, statusText: 'Error' });
+    http.expectOne('/api/v1/config/maps').flush('nope', { status: 500, statusText: 'Error' });
     await carga;
 
     expect(service.centro()).toEqual({ lat: 7.8939, lng: -72.5078 });
@@ -71,7 +71,7 @@ describe('MapaConfigService', () => {
   it('toma el proveedor de mapas del backend, recortado y en minúsculas', async () => {
     const carga = service.cargar();
 
-    http.expectOne('/api/config/maps').flush({ proveedor: ' Mapbox ' });
+    http.expectOne('/api/v1/config/maps').flush({ proveedor: ' Mapbox ' });
     await carga;
 
     expect(service.proveedor()).toBe('mapbox');
@@ -79,7 +79,7 @@ describe('MapaConfigService', () => {
 
   it('usa mapbox si el backend no manda proveedor, lo manda vacío o no responde', async () => {
     const sinCampo = service.cargar();
-    http.expectOne('/api/config/maps').flush({ proveedor: '  ' });
+    http.expectOne('/api/v1/config/maps').flush({ proveedor: '  ' });
     await sinCampo;
     expect(service.proveedor()).toBe('mapbox');
 
@@ -88,7 +88,7 @@ describe('MapaConfigService', () => {
     const otro = TestBed.inject(MapaConfigService);
     const http2 = TestBed.inject(HttpTestingController);
     const caida = otro.cargar();
-    http2.expectOne('/api/config/maps').flush('nope', { status: 500, statusText: 'Error' });
+    http2.expectOne('/api/v1/config/maps').flush('nope', { status: 500, statusText: 'Error' });
     await caida;
     expect(otro.proveedor()).toBe('mapbox');
   });
@@ -96,7 +96,7 @@ describe('MapaConfigService', () => {
   it('completa lo que el backend no envía con los valores por defecto', async () => {
     const carga = service.cargar();
 
-    http.expectOne('/api/config/maps').flush({ centro: { lat: 1.25 } });
+    http.expectOne('/api/v1/config/maps').flush({ centro: { lat: 1.25 } });
     await carga;
 
     expect(service.centro()).toEqual({ lat: 1.25, lng: -72.5078 });

@@ -65,7 +65,7 @@ class CuentasApiIT {
         verify(notificador).invitar(invitacion.capture());
         assertThat(invitacion.getValue().correo()).isEqualTo("laura@example.com");
 
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + invitacion.getValue().token()
                                 + "\",\"nuevaPassword\":\"clave-nueva-1\"}"))
                 .andExpect(status().isNoContent());
@@ -73,11 +73,11 @@ class CuentasApiIT {
 
         Long id = usuarios.findByCorreo("laura@example.com").orElseThrow().getId();
         String sesion = tokenIssuer.emitir(new UsuarioId(id), Rol.RECURSOS_HUMANOS, 1).valor();
-        mockMvc.perform(get("/api/tecnicos").header("Authorization", "Bearer " + sesion))
+        mockMvc.perform(get("/api/v1/tecnicos").header("Authorization", "Bearer " + sesion))
                 .andExpect(status().isOk());
 
         cambiarEstado(id, false).andExpect(status().isNoContent());
-        mockMvc.perform(get("/api/tecnicos").header("Authorization", "Bearer " + sesion))
+        mockMvc.perform(get("/api/v1/tecnicos").header("Authorization", "Bearer " + sesion))
                 .andExpect(status().isUnauthorized());
         entrar("laura@example.com").andExpect(status().isUnauthorized());
 
@@ -95,7 +95,7 @@ class CuentasApiIT {
         cambiarEstado(id, false).andExpect(status().isNoContent());
         cambiarEstado(id, true).andExpect(status().isNoContent());
 
-        mockMvc.perform(post("/api/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/usuarios/reset-contrasena").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"token\":\"" + invitacion.getValue().token()
                                 + "\",\"nuevaPassword\":\"clave-nueva-1\"}"))
                 .andExpect(status().isBadRequest());
@@ -112,7 +112,7 @@ class CuentasApiIT {
         crear("Ana", "ana@example.com", "CONTABLE").andExpect(status().isCreated());
         Long id = usuarios.findByCorreo("ana@example.com").orElseThrow().getId();
         String ticket = tickets.emitir(new AuthenticatedUser(new UsuarioId(id), Rol.CONTABLE));
-        mockMvc.perform(get("/api/admin/stream").param("ticket", ticket).accept(MediaType.TEXT_EVENT_STREAM))
+        mockMvc.perform(get("/api/v1/admin/stream").param("ticket", ticket).accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isOk());
         assertThat(emisores.contar(AdminActividadSseListener.claveAdmin())).isEqualTo(1);
 
@@ -139,7 +139,7 @@ class CuentasApiIT {
                 "secreto123", "3001234567", null, Rol.CLIENTE, true, encoder))).getId();
         crear("Ana", "ana@example.com", "CONTABLE").andExpect(status().isCreated());
 
-        mockMvc.perform(get("/api/admin/cuentas").header("Authorization", "Bearer " + admin()))
+        mockMvc.perform(get("/api/v1/admin/cuentas").header("Authorization", "Bearer " + admin()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].correo").value("ana@example.com"));
@@ -149,13 +149,13 @@ class CuentasApiIT {
     @Test
     void unContableNoAdministraCuentas() throws Exception {
         String contable = tokenIssuer.emitir(new UsuarioId(900_100L), Rol.CONTABLE, 0).valor();
-        mockMvc.perform(get("/api/admin/cuentas").header("Authorization", "Bearer " + contable))
+        mockMvc.perform(get("/api/v1/admin/cuentas").header("Authorization", "Bearer " + contable))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(post("/api/admin/cuentas").header("Authorization", "Bearer " + contable)
+        mockMvc.perform(post("/api/v1/admin/cuentas").header("Authorization", "Bearer " + contable)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"nombre\":\"Y\",\"correo\":\"y@example.com\",\"rol\":\"CONTABLE\"}"))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(patch("/api/admin/cuentas/1/estado").header("Authorization", "Bearer " + contable)
+        mockMvc.perform(patch("/api/v1/admin/cuentas/1/estado").header("Authorization", "Bearer " + contable)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"activa\":false}"))
                 .andExpect(status().isForbidden());
     }
@@ -165,20 +165,20 @@ class CuentasApiIT {
     }
 
     private ResultActions crear(String nombre, String correo, String rol) throws Exception {
-        return mockMvc.perform(post("/api/admin/cuentas").header("Authorization", "Bearer " + admin())
+        return mockMvc.perform(post("/api/v1/admin/cuentas").header("Authorization", "Bearer " + admin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"%s\",\"correo\":\"%s\",\"rol\":\"%s\"}".formatted(nombre, correo, rol)));
     }
 
     private ResultActions cambiarEstado(Long id, boolean activa) throws Exception {
-        return mockMvc.perform(patch("/api/admin/cuentas/" + id + "/estado")
+        return mockMvc.perform(patch("/api/v1/admin/cuentas/" + id + "/estado")
                 .header("Authorization", "Bearer " + admin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"activa\":" + activa + "}"));
     }
 
     private ResultActions entrar(String correo) throws Exception {
-        return mockMvc.perform(post("/api/usuarios/login").contentType(MediaType.APPLICATION_JSON)
+        return mockMvc.perform(post("/api/v1/usuarios/login").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"correo\":\"" + correo + "\",\"password\":\"clave-nueva-1\"}"));
     }
 }

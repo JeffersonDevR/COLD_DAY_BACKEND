@@ -22,7 +22,7 @@ import jakarta.validation.Valid;
  * del administrador ({@code AdminController}).
  */
 @RestController
-@RequestMapping("/api/disputas")
+@RequestMapping("/api/v1/disputas")
 public class DisputaController {
 
     private final GestionarDisputaUseCase gestionar;
@@ -36,6 +36,6 @@ public class DisputaController {
     public DisputaApiResponse abrir(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId otId, @Valid @RequestBody AbrirDisputaApiRequest request) {
         return DisputaApiResponse.from(
-                gestionar.abrir(principal.usuarioId(), otId, request.motivo()));
+                gestionar.abrir(principal.usuarioId(), otId, request.reason()));
     }
 }

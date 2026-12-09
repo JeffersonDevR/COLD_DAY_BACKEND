@@ -15,7 +15,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.AuthenticatedUser;
  * holding a valid JWT can obtain a ticket.
  */
 @RestController
-@RequestMapping("/api/sse")
+@RequestMapping("/api/v1/sse")
 public class SseTicketController {
 
     private final SseTicketService tickets;

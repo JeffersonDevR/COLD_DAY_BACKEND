@@ -31,8 +31,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 @AutoConfigureMockMvc
 class RateLimitIT {
 
-    private static final String LOGIN = "/api/usuarios/login";
-    private static final String RECUPERAR = "/api/usuarios/recuperar-contrasena";
+    private static final String LOGIN = "/api/v1/usuarios/login";
+    private static final String RECUPERAR = "/api/v1/usuarios/recuperar-contrasena";
     private static final String CREDENCIALES_MALAS =
             "{\"correo\":\"nadie@example.com\",\"password\":\"mal\"}";
 
@@ -88,10 +88,10 @@ class RateLimitIT {
     void unaRutaNoAuthNoSeLimitaNuncaAHaberCupo() throws Exception {
         String ip = "10.9.9.3";
 
-        // GET /api/usuarios no esta limitado: seis intentos sin token siguen
+        // GET /api/v1/usuarios no esta limitado: seis intentos sin token siguen
         // devolviendo el 401 normal de la capa de seguridad, nunca 429.
         for (int intento = 1; intento <= 6; intento++) {
-            mockMvc.perform(get("/api/usuarios").with(desde(ip)))
+            mockMvc.perform(get("/api/v1/usuarios").with(desde(ip)))
                     .andExpect(status().isUnauthorized());
         }
     }

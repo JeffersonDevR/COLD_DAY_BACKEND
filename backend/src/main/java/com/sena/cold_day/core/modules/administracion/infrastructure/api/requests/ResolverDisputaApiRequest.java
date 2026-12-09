@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.administracion.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
 import jakarta.validation.constraints.NotBlank;
@@ -11,10 +13,10 @@ import jakarta.validation.constraints.Size;
  * se finaliza; sin acuerdo se cancela sin cobro.
  */
 public record ResolverDisputaApiRequest(
-        @NotNull Boolean conAcuerdo,
-        @NotBlank @Size(max = 1000) String resolucion) {
+        @JsonAlias("conAcuerdo") @NotNull Boolean withAgreement,
+        @JsonAlias("resolucion") @NotBlank @Size(max = 1000) String resolution) {
 
     public ResolverDisputaApiRequest {
-        resolucion = TextoPlano.limpiar(resolucion);
+        resolution = TextoPlano.limpiar(resolution);
     }
 }

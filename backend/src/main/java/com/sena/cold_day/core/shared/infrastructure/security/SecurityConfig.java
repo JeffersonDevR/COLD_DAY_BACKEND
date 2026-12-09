@@ -68,7 +68,9 @@ public class SecurityConfig {
                         // Health check publico para la plataforma de despliegue (Railway).
                         .requestMatchers("/actuator/health", "/actuator/health/**")
                         .permitAll()
-                        .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**")
+                        // Metricas operativas (Hikari, JVM, HTTP): solo administradores.
+                        .requestMatchers("/actuator/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/swagger-ui.html","/swagger-ui/**", "/v3/api-docs/**")
                         .permitAll()
                         // Map view configuration: the map loader reads it before
                         // the user signs in (login and registration show a map)
@@ -76,55 +78,56 @@ public class SecurityConfig {
                         // metropolitan bounds, the zoom and the radius ladder.
                         // The server key never leaves the backend; only the
                         // browser key (restricted by HTTP referrer) is served.
-                        .requestMatchers(HttpMethod.GET, "/api/config/maps").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/config/maps").permitAll()
                         // Registro publico: cada uno crea su propia cuenta, ninguno
                         // alcanza datos de terceros. El rol SIEMPRE lo deriva el
                         // servidor (Rol.TECNICO / CLIENTE / PROVEEDOR dentro del
                         // caso de uso); ningun request acepta un "rol" del cuerpo.
-                        // POST /api/proveedores es el mismo patron: el proveedor se
+                        // POST /api/v1/proveedores es el mismo patron: el proveedor se
                         // nace PENDIENTE y exigirValidado() sigue cerrando el paso
                         // a insumos hasta que un administrador lo apruebe.
-                        .requestMatchers(HttpMethod.POST, "/api/usuarios", "/api/usuarios/login",
-                                "/api/usuarios/recuperar-contrasena", "/api/usuarios/reset-contrasena",
-                                "/api/tecnicos", "/api/clientes", "/api/proveedores").permitAll()
-                        .requestMatchers(HttpMethod.PATCH, "/api/tecnicos/*/validacion")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/usuarios", "/api/v1/usuarios/login",
+                                "/api/v1/usuarios/recuperar-contrasena", "/api/v1/usuarios/reset-contrasena",
+                                "/api/v1/usuarios/refresh",
+                                "/api/v1/tecnicos", "/api/v1/clientes", "/api/v1/proveedores").permitAll()
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/tecnicos/*/validacion")
                         .hasAuthority(Permiso.VALIDAR_DOCUMENTACION.name())
                         // Admin activity stream: same ticket-based contract as
                         // the other EventSource channels. The ticket proves
                         // identity AND carries the roles, so the ADMINISTRADOR
                         // check lives in the controller (the JWT filter cannot
                         // see a ticket). This rule MUST stay before
-                        // /api/admin/** so the broad admin rule does not reject
-                        // the stream; every other /api/admin path stays
+                        // /api/v1/admin/** so the broad admin rule does not reject
+                        // the stream; every other /api/v1/admin path stays
                         // admin-only.
-                        .requestMatchers(HttpMethod.GET, "/api/admin/stream").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/stream").permitAll()
                         // Rutas del panel compartidas con otros roles internos: van
                         // antes de la regla general, que sigue siendo solo administrador.
-                        .requestMatchers(HttpMethod.GET, "/api/admin/metricas", "/api/admin/ot")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/metricas", "/api/v1/admin/ot")
                         .hasAuthority(Permiso.VER_OPERACION.name())
-                        .requestMatchers("/api/admin/liquidaciones", "/api/admin/liquidaciones/**")
+                        .requestMatchers("/api/v1/admin/liquidaciones", "/api/v1/admin/liquidaciones/**")
                         .hasAuthority(Permiso.GESTIONAR_CONSIGNACIONES.name())
-                        .requestMatchers("/api/admin/disputas", "/api/admin/disputas/**")
+                        .requestMatchers("/api/v1/admin/disputas", "/api/v1/admin/disputas/**")
                         .hasAuthority(Permiso.GESTIONAR_DISPUTAS.name())
-                        .requestMatchers("/api/admin/cuentas", "/api/admin/cuentas/**")
+                        .requestMatchers("/api/v1/admin/cuentas", "/api/v1/admin/cuentas/**")
                         .hasAuthority(Permiso.GESTIONAR_CUENTAS.name())
-                        .requestMatchers("/api/admin/**").hasRole("ADMINISTRADOR")
+                        .requestMatchers("/api/v1/admin/**").hasRole("ADMINISTRADOR")
                         // SSE stream: EventSource cannot send the Authorization
                         // header, so this single path is opened and authenticated
                         // by a single-use ticket query parameter instead of the
                         // JWT filter. It is the narrowest possible rule: the
-                        // ticket endpoint (/api/sse/ticket) stays behind
-                        // anyRequest().authenticated(), and no other /api/ot or
-                        // /api/sse path is widened.
-                        .requestMatchers(HttpMethod.GET, "/api/ot/*/stream").permitAll()
+                        // ticket endpoint (/api/v1/sse/ticket) stays behind
+                        // anyRequest().authenticated(), and no other /api/v1/ot or
+                        // /api/v1/sse path is widened.
+                        .requestMatchers(HttpMethod.GET, "/api/v1/ot/*/stream").permitAll()
                         // Same contract for the technician offer stream: it is
                         // opened by ticket, and the ticket proves identity before
                         // the technician profile is resolved. Without this rule
                         // the EventSource request would be rejected by the JWT
                         // filter, which cannot see the ticket. The sibling
-                        // /api/tecnicos/me/ofertas read endpoint stays
+                        // /api/v1/tecnicos/me/ofertas read endpoint stays
                         // authenticated.
-                        .requestMatchers(HttpMethod.GET, "/api/tecnicos/me/ofertas/stream").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/tecnicos/me/ofertas/stream").permitAll()
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 // Rate limit de los 4 endpoints publicos de auth: va antes del
@@ -157,7 +160,7 @@ public class SecurityConfig {
         CorsConfiguration cfg = new CorsConfiguration();
         cfg.setAllowedOrigins(props.allowedOrigins());
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
-        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept"));
+        cfg.setAllowedHeaders(List.of("Authorization", "Content-Type", "Accept", "X-App-Build"));
         cfg.setAllowCredentials(false);
         cfg.setMaxAge(3600L);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

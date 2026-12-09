@@ -68,7 +68,7 @@ class PerfilAcquisitionIT {
         tecnicoRepository.deleteAll();
         String token = jwt(usuarioId, Rol.TECNICO, 0);
 
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-1\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isCreated())
@@ -81,7 +81,7 @@ class PerfilAcquisitionIT {
 
         // The pre-acquisition token is revoked; the caller must use the replacement
         // returned by the acquisition instead of signing in again.
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-1b\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isUnauthorized());
@@ -93,7 +93,7 @@ class PerfilAcquisitionIT {
         long usuarioId = registrarClientePublico("gate-cli@example.com");
         String token = jwt(usuarioId, Rol.CLIENTE, 0);
 
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-G\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -102,7 +102,7 @@ class PerfilAcquisitionIT {
                 .andExpect(jsonPath("$.message").value(
                         org.hamcrest.Matchers.containsString("solicitud de cambio de perfil al administrador")));
 
-        mockMvc.perform(post("/api/clientes/perfil").header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/api/v1/clientes/perfil").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -117,7 +117,7 @@ class PerfilAcquisitionIT {
         long usuarioId = registrarClientePublico("claim-tecnico@example.com");
         String tokenConClaimTecnico = jwt(usuarioId, Rol.TECNICO, 0);
 
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + tokenConClaimTecnico)
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + tokenConClaimTecnico)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-C\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isUnprocessableEntity())
@@ -132,12 +132,12 @@ class PerfilAcquisitionIT {
     void rejectsDuplicateTecnicoProfileWith409() throws Exception {
         long usuarioId = registrarTecnicoPublico("dual-tec-dup@example.com");
         tecnicoRepository.deleteAll();
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-2\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 1))
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 1))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-2b\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isConflict());
@@ -148,7 +148,7 @@ class PerfilAcquisitionIT {
         long usuarioId = registrarTecnicoPublico("dual-tec-m5@example.com");
         tecnicoRepository.deleteAll();
 
-        mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-3\",\"categoriasServicio\":[\"REFRIGERACION\"],"
                                 + "\"rol\":\"ADMINISTRADOR\"}"))
@@ -167,7 +167,7 @@ class PerfilAcquisitionIT {
         long usuarioId = registrarTecnicoPublico("dual-cli@example.com");
         String token = jwt(usuarioId, Rol.TECNICO, 0);
 
-        mockMvc.perform(post("/api/clientes/perfil").header("Authorization", "Bearer " + token)
+        mockMvc.perform(post("/api/v1/clientes/perfil").header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isCreated())
@@ -189,7 +189,7 @@ class PerfilAcquisitionIT {
         long usuarioId = registrarTecnicoPublico("dual-token-cli@example.com");
         String revocado = jwt(usuarioId, Rol.TECNICO, 0);
 
-        String body = mockMvc.perform(post("/api/clientes/perfil").header("Authorization", "Bearer " + revocado)
+        String body = mockMvc.perform(post("/api/v1/clientes/perfil").header("Authorization", "Bearer " + revocado)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isCreated())
@@ -208,12 +208,12 @@ class PerfilAcquisitionIT {
         assertThat(claims.get("nombre", String.class)).isEqualTo("Ana");
 
         // The replacement authenticates a follow-up request as a CLIENTE...
-        mockMvc.perform(get("/api/clientes/me/ots").header("Authorization", "Bearer " + renovado))
+        mockMvc.perform(get("/api/v1/clientes/me/ots").header("Authorization", "Bearer " + renovado))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isArray());
 
         // ...while the token that was in flight stays revoked (ver bump).
-        mockMvc.perform(get("/api/clientes/me/ots").header("Authorization", "Bearer " + revocado))
+        mockMvc.perform(get("/api/v1/clientes/me/ots").header("Authorization", "Bearer " + revocado))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -227,7 +227,7 @@ class PerfilAcquisitionIT {
         tecnicoRepository.deleteAll();
         String revocado = jwt(usuarioId, Rol.TECNICO, 0);
 
-        String body = mockMvc.perform(post("/api/tecnicos/perfil").header("Authorization", "Bearer " + revocado)
+        String body = mockMvc.perform(post("/api/v1/tecnicos/perfil").header("Authorization", "Bearer " + revocado)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-9\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isCreated())
@@ -242,26 +242,26 @@ class PerfilAcquisitionIT {
         assertThat(claims.get("ver", Integer.class)).isEqualTo(1);
         assertThat(claims.get("nombre", String.class)).isEqualTo("Ana");
 
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + renovado))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + renovado))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.usuarioId").value(usuarioId))
                 // A plain read never mints a session: the additive field stays
                 // scoped to the acquisition response instead of spreading as null.
                 .andExpect(jsonPath("$.token").doesNotExist());
 
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + revocado))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + revocado))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     void rejectsDuplicateClienteProfileWith409() throws Exception {
         long usuarioId = registrarTecnicoPublico("dual-cli-dup@example.com");
-        mockMvc.perform(post("/api/clientes/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
+        mockMvc.perform(post("/api/v1/clientes/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 0))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isCreated());
 
-        mockMvc.perform(post("/api/clientes/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 1))
+        mockMvc.perform(post("/api/v1/clientes/perfil").header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO, 1))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 2\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isConflict());
@@ -269,16 +269,16 @@ class PerfilAcquisitionIT {
 
     @Test
     void requiresAuthenticationForBothEndpoints() throws Exception {
-        mockMvc.perform(post("/api/tecnicos/perfil").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/tecnicos/perfil").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"numeroIdentificacion\":\"T-4\",\"categoriasServicio\":[\"REFRIGERACION\"]}"))
                 .andExpect(status().isUnauthorized());
-        mockMvc.perform(post("/api/clientes/perfil").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/clientes/perfil").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\"}"))
                 .andExpect(status().isUnauthorized());
     }
 
     private long registrarClientePublico(String correo) throws Exception {
-        String body = mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"nombre\":\"Ana\",\"correo\":\"%s\",\"password\":\"secreto123\","
                                 + "\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\","
                                 + "\"aceptaHabeasData\":true}").formatted(correo)))
@@ -287,7 +287,7 @@ class PerfilAcquisitionIT {
     }
 
     private long registrarTecnicoPublico(String correo) throws Exception {
-        String body = mockMvc.perform(post("/api/tecnicos").contentType(MediaType.APPLICATION_JSON)
+        String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)
                         .content(("{\"numeroIdentificacion\":\"P-1\",\"nombre\":\"Ana\",\"correo\":\"%s\","
                                 + "\"password\":\"secreto123\",\"categoriasServicio\":[\"REFRIGERACION\"],"
                                 + "\"aceptaHabeasData\":true}").formatted(correo)))

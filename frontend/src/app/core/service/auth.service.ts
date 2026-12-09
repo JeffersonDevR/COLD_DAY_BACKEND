@@ -3,6 +3,9 @@ import { RUTA_SIN_PANEL, rutaDePanel } from '../navihationError/panel-resolver';
 import { Injectable, PLATFORM_ID, inject, signal, computed } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
+import { HttpBackend, HttpClient } from '@angular/common/http';
+import { Observable, of, shareReplay, finalize, map, catchError } from 'rxjs';
+import { ApiConfig } from './api.config';
 import { DecodedToken, TokenStorageService } from './token-storage.service';
 import { CLAVE_COMPARTIR_UBICACION } from './tecnico-presencia.service';
 import { AVISO_SESION } from '../alertas/aviso-sesion';
@@ -16,6 +19,10 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly avisoSesion = inject(AVISO_SESION);
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly apiConfig = inject(ApiConfig);
+  /** Cliente sin interceptores: la renovación no debe pasar por la lógica de 401. */
+  private readonly httpSinInterceptores = new HttpClient(inject(HttpBackend));
+  private renovacionEnCurso$: Observable<boolean> | null = null;
 
   /** Temporizador que cierra la sesión justo cuando expira el JWT. */
   private expiryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -56,7 +63,7 @@ export class AuthService {
    */
   private restoreSession(): void {
     const decoded = this.tokenStorage.getDecodedToken();
-    if (!decoded?.rol || this.tokenExpirado(decoded.exp)) {
+    if (!decoded?.rol || (this.tokenExpirado(decoded.exp) && !this.tokenStorage.getRefreshToken())) {
       this.tokenStorage.clearToken();
       return;
     }
@@ -102,11 +109,47 @@ export class AuthService {
     if (!exp) return;
 
     const ms = exp * 1000 - Date.now();
+    if (this.tokenStorage.getRefreshToken()) {
+      // Con refresh token la sesión se renueva sola un minuto antes de expirar el JWT.
+      this.expiryTimer = setTimeout(() => this.renovarOCerrar(), Math.max(ms - 60_000, 0));
+      return;
+    }
     if (ms <= 0) {
       this.expirarSesion();
       return;
     }
     this.expiryTimer = setTimeout(() => this.expirarSesion(), ms);
+  }
+
+  private renovarOCerrar(): void {
+    this.renovarSesion().subscribe((ok) => {
+      if (!ok) this.expirarSesion();
+    });
+  }
+
+  /**
+   * Canjea el refresh token por un JWT nuevo (POST /usuarios/refresh). Una sola renovación a la
+   * vez: las peticiones que reciben 401 a la vez comparten el mismo resultado, porque el refresh
+   * token es de un solo uso. Devuelve false si no hay refresh token o el backend lo rechaza.
+   */
+  renovarSesion(): Observable<boolean> {
+    const refreshToken = this.tokenStorage.getRefreshToken();
+    if (!refreshToken) return of(false);
+    if (this.renovacionEnCurso$) return this.renovacionEnCurso$;
+    this.renovacionEnCurso$ = this.httpSinInterceptores
+      .post<TokenResponse>(this.apiConfig.url('/usuarios/refresh'), { refreshToken })
+      .pipe(
+        map((res) => {
+          this.tokenStorage.saveToken(res.token);
+          if (res.refreshToken) this.tokenStorage.saveRefreshToken(res.refreshToken);
+          this.programarExpiracionSesion();
+          return true;
+        }),
+        catchError(() => of(false)),
+        finalize(() => (this.renovacionEnCurso$ = null)),
+        shareReplay(1),
+      );
+    return this.renovacionEnCurso$;
   }
 
   private expirarSesion(): void {
@@ -148,6 +191,7 @@ export class AuthService {
     usuarioCompleto?: UsuarioResponse,
   ): UsuarioResponse {
     this.tokenStorage.saveToken(res.token);
+    if (res.refreshToken) this.tokenStorage.saveRefreshToken(res.refreshToken);
     const decoded = this.tokenStorage.getDecodedToken();
     const roles = decoded?.roles ?? res.roles;
     let usuario: UsuarioResponse;

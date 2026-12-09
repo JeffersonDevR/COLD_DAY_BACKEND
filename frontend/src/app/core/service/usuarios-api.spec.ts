@@ -24,16 +24,16 @@ describe('UsuariosApi', () => {
 
   afterEach(() => http.verify());
 
-  it('login hace POST /api/usuarios/login', async () => {
+  it('login hace POST /api/v1/usuarios/login', async () => {
     const promise = firstValueFrom(api.login('a@x.co', 'secreta'));
-    const req = http.expectOne('/api/usuarios/login');
+    const req = http.expectOne('/api/v1/usuarios/login');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ correo: 'a@x.co', password: 'secreta' });
+    expect(req.request.body).toEqual({ email: 'a@x.co', password: 'secreta' });
     req.flush({ token: 't', expiracion: 'e', rol: 'CLIENTE', roles: ['CLIENTE', 'TECNICO'] });
     expect(await promise).toEqual({ token: 't', expiracion: 'e', rol: 'CLIENTE', roles: ['CLIENTE', 'TECNICO'] });
   });
 
-  it('registro hace POST /api/usuarios y traduce la respuesta', async () => {
+  it('registro hace POST /api/v1/usuarios y traduce la respuesta', async () => {
     const request: UsuarioRequest = {
       nombre: 'Ana',
       correo: 'a@x.co',
@@ -42,9 +42,9 @@ describe('UsuariosApi', () => {
       aceptaHabeasData: true,
     };
     const promise = firstValueFrom(api.registro(request));
-    const req = http.expectOne('/api/usuarios');
+    const req = http.expectOne('/api/v1/usuarios');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toMatchObject({ nombre: 'Ana', correo: 'a@x.co', aceptaHabeasData: true });
+    expect(req.request.body).toMatchObject({ name: 'Ana', email: 'a@x.co', acceptsDataPolicy: true });
     req.flush({
       id: 1,
       nombre: 'Ana',
@@ -63,7 +63,7 @@ describe('UsuariosApi', () => {
 
   it('solicitarRecuperacion en modo real pide revisar el correo y no devuelve token', async () => {
     const promise = firstValueFrom(api.solicitarRecuperacion('a@x.co'));
-    const req = http.expectOne('/api/usuarios/recuperar-contrasena');
+    const req = http.expectOne('/api/v1/usuarios/recuperar-contrasena');
     expect(req.request.method).toBe('POST');
     req.flush(null);
     const res = await promise;
@@ -73,8 +73,8 @@ describe('UsuariosApi', () => {
 
   it('resetPassword envía nuevaPassword', async () => {
     const promise = firstValueFrom(api.resetPassword('tok', 'nueva'));
-    const req = http.expectOne('/api/usuarios/reset-contrasena');
-    expect(req.request.body).toEqual({ token: 'tok', nuevaPassword: 'nueva' });
+    const req = http.expectOne('/api/v1/usuarios/reset-contrasena');
+    expect(req.request.body).toEqual({ token: 'tok', newPassword: 'nueva' });
     req.flush(null);
     expect((await promise).mensaje).toContain('actualizada');
   });

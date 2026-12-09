@@ -24,7 +24,7 @@ import com.sena.cold_day.core.shared.infrastructure.storage.ValidadorArchivo;
 
 /** Archivos de los documentos del proveedor: lo sube el dueno, lo abre quien valida documentacion. */
 @RestController
-@RequestMapping("/api/proveedores")
+@RequestMapping("/api/v1/proveedores")
 public class ProveedorArchivoController {
 
     private final AdjuntarArchivoDocumentoProveedorUseCase adjuntar;

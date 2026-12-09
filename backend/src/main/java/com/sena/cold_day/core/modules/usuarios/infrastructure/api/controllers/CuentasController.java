@@ -23,7 +23,7 @@ import jakarta.validation.Valid;
 
 /** Cuentas del panel (contable, Recursos Humanos). */
 @RestController
-@RequestMapping("/api/admin/cuentas")
+@RequestMapping("/api/v1/admin/cuentas")
 public class CuentasController {
 
     private final GestionarCuentasInternasUseCase cuentas;
@@ -42,8 +42,8 @@ public class CuentasController {
     @PreAuthorize("hasAuthority('GESTIONAR_CUENTAS')")
     public ResponseEntity<CuentaApiResponse> crear(@Valid @RequestBody CuentaInternaApiRequest request) {
         CuentaApiResponse creada = CuentaApiResponse.from(
-                cuentas.crear(request.nombre(), request.correo(), request.rol()));
-        return ResponseEntity.created(URI.create("/api/admin/cuentas/" + creada.id())).body(creada);
+                cuentas.crear(request.name(), request.email(), request.role()));
+        return ResponseEntity.created(URI.create("/api/v1/admin/cuentas/" + creada.id())).body(creada);
     }
 
     @PatchMapping("/{id}/estado")

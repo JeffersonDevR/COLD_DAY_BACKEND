@@ -259,14 +259,14 @@ describe('backend.mappers — contratos existentes', () => {
   it('normaliza los formularios de creación de OT y diagnóstico', () => {
     expect(aOtApiRequest({
       categoriaServicio: 'ELECTRICIDAD', descripcionFalla: 'corto', direccion: 'calle 9', latitud: 1, longitud: 2,
-    })).toMatchObject({ categoriaServicio: 'ELECTRICIDAD', direccion: 'calle 9', latitud: 1, longitud: 2 });
+    })).toMatchObject({ serviceCategory: 'ELECTRICIDAD', address: 'calle 9', latitude: 1, longitude: 2 });
     expect(aDiagnosticoApiRequest({ diagnostico: 'falla', manoDeObra: 1000, repuestos: 500 })).toEqual({
-      fallaDetectada: 'falla', observaciones: undefined, costoManoObra: 1000, costoRepuestos: 500, insumos: [],
+      detectedFault: 'falla', notes: undefined, laborCost: 1000, partsCost: 500, supplies: [],
     });
     expect(aDiagnosticoApiRequest({
       fallaDetectada: 'x', costoManoObra: 10, costoRepuestos: 20,
       insumos: [{ descripcion: 'Capacitor', cantidad: 2 }],
-    }).insumos).toEqual([{ descripcion: 'Capacitor', cantidad: 2 }]);
+    }).supplies).toEqual([{ description: 'Capacitor', quantity: 2 }]);
   });
 
   it('mapea historial y tiempo de expiración de una oferta técnica', () => {
@@ -286,7 +286,7 @@ describe('backend.mappers — contratos existentes', () => {
     const vm = aOfertaTecnico(oferta);
     expect(vm.segundosRestantes).toBeGreaterThan(0);
     // La OT embebida se puebla desde el resumen de la oferta, sin un
-    // GET /api/ot/{id} aparte.
+    // GET /api/v1/ot/{id} aparte.
     expect(vm.ot).toMatchObject({
       id: 'ot1', codigo: 'OT-2026-0011', categoriaServicio: 'REFRIGERACION', descripcionFalla: 'no enfría',
       direccion: 'calle 1', clienteNombre: 'Ana', estado: 'BUSCANDO_TECNICO',

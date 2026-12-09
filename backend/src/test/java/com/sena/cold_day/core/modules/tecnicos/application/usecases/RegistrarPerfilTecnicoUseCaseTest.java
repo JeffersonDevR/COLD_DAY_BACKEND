@@ -145,7 +145,7 @@ class RegistrarPerfilTecnicoUseCaseTest {
         when(tecnicoRepository.save(any(Tecnico.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         var response = useCase.registrar(new UsuarioId(7L),
-                new TecnicoPerfilRequest(api.numeroIdentificacion(), api.categoriasServicio(), api.certificaciones()));
+                new TecnicoPerfilRequest(api.idNumber(), api.serviceCategories(), api.certifications()));
 
         // Identity comes from the principal, not the body; the profile is TECNICO by construction.
         assertThat(response.usuarioId()).isEqualTo(7L);

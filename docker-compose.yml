@@ -31,7 +31,7 @@ services:
     env_file:
       - ./backend/.env
     environment:
-      SPRING_PROFILES_ACTIVE: prod,postgres
+      SPRING_PROFILES_ACTIVE: prod
       # validate es el default del perfil postgres desde que Flyway gestiona el
       # esquema (ver db/migration/ y ARQUITECTURA.md §14): Hibernate solo
       # compara contra lo que Flyway ya aplicó, nunca emite DDL.

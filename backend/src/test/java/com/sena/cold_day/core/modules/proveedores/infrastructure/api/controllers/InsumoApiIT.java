@@ -233,7 +233,7 @@ class InsumoApiIT {
         Proveedor primero = crearProveedorActivo("901-1", "http.prov.1@example.com");
         RequerimientoInsumo req = solicitar.solicitar(otId(), tecnicoId(), DESTINO, LINEAS, "Compresor ruidoso").orElseThrow();
 
-        mockMvc.perform(get("/api/proveedores/me/solicitudes")
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -244,10 +244,10 @@ class InsumoApiIT {
                 .andExpect(jsonPath("$[0].requerimiento.items[0].cantidad").value(2));
 
         // The supplier surface is closed to other roles and to anonymous callers.
-        mockMvc.perform(get("/api/proveedores/me/solicitudes")
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes")
                         .header("Authorization", bearer(jwtDeRol(500L, Rol.TECNICO))))
                 .andExpect(status().isForbidden());
-        mockMvc.perform(get("/api/proveedores/me/solicitudes"))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -259,7 +259,7 @@ class InsumoApiIT {
         OfertaInsumo dePrimero = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), primero.getId());
         OfertaInsumo deSegundo = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), segundo.getId());
 
-        mockMvc.perform(post("/api/insumos/" + dePrimero.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + dePrimero.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(primero))))
@@ -267,7 +267,7 @@ class InsumoApiIT {
                 .andExpect(jsonPath("$.estado").value("ASIGNADO"));
 
         // disp.S3.2: the sibling offer lost the gate -> 409 and is invalidated.
-        mockMvc.perform(post("/api/insumos/" + deSegundo.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + deSegundo.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(segundo))))
@@ -286,7 +286,7 @@ class InsumoApiIT {
 
         for (String body : new String[] { "{\"etaMinutos\":0}", "{\"etaMinutos\":-3}", "{\"etaMinutos\":241}",
                 "{\"etaMinutos\":null}", "{}" }) {
-            mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+            mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                             .contentType(org.springframework.http.MediaType.APPLICATION_JSON).content(body)
                             .header("Authorization", bearer(jwt(primero))))
                     .andExpect(status().isBadRequest());
@@ -307,7 +307,7 @@ class InsumoApiIT {
         RequerimientoInsumo req = solicitar.solicitar(otId(), tecnicoId(), DESTINO, LINEAS, null).orElseThrow();
         OfertaInsumo dePrimero = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), primero.getId());
 
-        mockMvc.perform(post("/api/insumos/" + dePrimero.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + dePrimero.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":45}")
                         .header("Authorization", bearer(jwt(primero))))
@@ -317,7 +317,7 @@ class InsumoApiIT {
                 .andExpect(jsonPath("$.distanciaKm").isNumber())
                 .andExpect(jsonPath("$.aceptadaEn").isNotEmpty());
 
-        mockMvc.perform(get("/api/proveedores/me/solicitudes").header("Authorization", bearer(jwt(primero))))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes").header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].estado").value("ACEPTADA"))
@@ -327,7 +327,7 @@ class InsumoApiIT {
                 .andExpect(jsonPath("$[0].etaSugeridoMinutos").value(4));
 
         // The sibling offer was cancelled: it is no longer actionable and not listed.
-        mockMvc.perform(get("/api/proveedores/me/solicitudes").header("Authorization", bearer(jwt(segundo))))
+        mockMvc.perform(get("/api/v1/proveedores/me/solicitudes").header("Authorization", bearer(jwt(segundo))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
     }
@@ -338,7 +338,7 @@ class InsumoApiIT {
         RequerimientoInsumo req = solicitar.solicitar(otId(), tecnicoId(), DESTINO, LINEAS, null).orElseThrow();
         OfertaInsumo oferta = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), primero.getId());
 
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/rechazar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/rechazar")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("RECHAZADO"));
@@ -355,39 +355,39 @@ class InsumoApiIT {
         OfertaInsumo dePrimero = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), primero.getId());
 
         // disp.S7.1: a supplier that did not win the request cannot confirm delivery.
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/entregar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/entregar")
                         .header("Authorization", bearer(jwt(segundo))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
-        mockMvc.perform(post("/api/insumos/" + dePrimero.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + dePrimero.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk());
 
         // Delivering without dispatching first is a conflict, never a silent skip.
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/entregar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/entregar")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isConflict());
 
         // Another supplier cannot dispatch it either.
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/despachar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/despachar")
                         .header("Authorization", bearer(jwt(segundo))))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/despachar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/despachar")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("DESPACHADO"))
                 .andExpect(jsonPath("$.despachadaEn").isNotEmpty());
 
         // Dispatching twice is a conflict.
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/despachar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/despachar")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isConflict());
 
-        mockMvc.perform(post("/api/insumos/" + req.getId().valor() + "/entregar")
+        mockMvc.perform(post("/api/v1/insumos/" + req.getId().valor() + "/entregar")
                         .header("Authorization", bearer(jwt(primero))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ENTREGADO"));
@@ -401,7 +401,7 @@ class InsumoApiIT {
         Long huerfano = crearUsuario("http.prov.huerfano@example.com");
 
         // A PROVEEDOR account with no linked Proveedor cannot act (spec disp.R3, AD7).
-        mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwtDeRol(huerfano, Rol.PROVEEDOR))))
@@ -413,14 +413,14 @@ class InsumoApiIT {
     void anUnknownOfferIsAConflictAndAnUnknownRequestIsNotFound() throws Exception {
         Proveedor activo = crearProveedorActivo("901-8", "http.prov.8@example.com");
 
-        mockMvc.perform(post("/api/insumos/" + UUID.randomUUID() + "/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/" + UUID.randomUUID() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", bearer(jwt(activo))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
-        mockMvc.perform(post("/api/insumos/" + UUID.randomUUID() + "/entregar")
+        mockMvc.perform(post("/api/v1/insumos/" + UUID.randomUUID() + "/entregar")
                         .header("Authorization", bearer(jwt(activo))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
@@ -430,7 +430,7 @@ class InsumoApiIT {
     void aMalformedOfferIdIsBadRequest() throws Exception {
         Proveedor activo = crearProveedorActivo("901-9", "http.prov.9@example.com");
 
-        mockMvc.perform(post("/api/insumos/not-a-uuid/aceptar")
+        mockMvc.perform(post("/api/v1/insumos/not-a-uuid/aceptar")
                         .header("Authorization", bearer(jwt(activo))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));

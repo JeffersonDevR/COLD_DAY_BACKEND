@@ -99,7 +99,7 @@ class SseOtStreamIT {
 
     @Test
     void ticketRequiresAuthentication() throws Exception {
-        mockMvc.perform(post("/api/sse/ticket"))
+        mockMvc.perform(post("/api/v1/sse/ticket"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -107,7 +107,7 @@ class SseOtStreamIT {
     void ticketReturnsCodeAndTtlForAnAuthenticatedUser() throws Exception {
         Long usuarioId = crearUsuario("ticket@example.com", Rol.CLIENTE);
 
-        mockMvc.perform(post("/api/sse/ticket")
+        mockMvc.perform(post("/api/v1/sse/ticket")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.codigo").isNotEmpty())
@@ -116,7 +116,7 @@ class SseOtStreamIT {
 
     @Test
     void invalidTicketIsRejectedWith401() throws Exception {
-        mockMvc.perform(get("/api/ot/" + UUID.randomUUID() + "/stream")
+        mockMvc.perform(get("/api/v1/ot/" + UUID.randomUUID() + "/stream")
                         .param("ticket", "no-es-un-ticket")
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized())
@@ -130,12 +130,12 @@ class SseOtStreamIT {
         OtId otId = crearOtBuscando(cliente);
         String ticket = ticketDe(clienteUsuario, Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted());
 
-        mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized());
@@ -153,7 +153,7 @@ class SseOtStreamIT {
 
         String ticketDeA = ticketDe(tecnicoAUsuario, Rol.TECNICO);
 
-        mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticketDeA)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isForbidden())
@@ -166,7 +166,7 @@ class SseOtStreamIT {
         crearCliente(clienteUsuario);
         String ticket = ticketDe(clienteUsuario, Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/ot/" + UUID.randomUUID() + "/stream")
+        mockMvc.perform(get("/api/v1/ot/" + UUID.randomUUID() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isNotFound())
@@ -188,7 +188,7 @@ class SseOtStreamIT {
         OtId otId = crearOtAsignada(cliente, tecnico);
         String ticket = ticketDe(tecnicoUsuario, Rol.TECNICO);
 
-        MvcResult stream = mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        MvcResult stream = mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())
@@ -220,7 +220,7 @@ class SseOtStreamIT {
         String clave = oferta.getOtId().valor().toString();
 
         String ticket = ticketDe(clienteUsuario, Rol.CLIENTE);
-        MvcResult stream = mockMvc.perform(get("/api/ot/" + clave + "/stream")
+        MvcResult stream = mockMvc.perform(get("/api/v1/ot/" + clave + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())
@@ -254,7 +254,7 @@ class SseOtStreamIT {
         iniciarDesplazamiento.iniciar(new UsuarioId(tecnicoUsuario), otId);
 
         String ticket = ticketDe(clienteUsuario, Rol.CLIENTE);
-        MvcResult stream = mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        MvcResult stream = mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())
@@ -288,7 +288,7 @@ class SseOtStreamIT {
         OtId otId = crearOtAsignadaSinPago(cliente, tecnico);
 
         String ticket = ticketDe(tecnicoUsuario, Rol.TECNICO);
-        MvcResult stream = mockMvc.perform(get("/api/ot/" + otId.valor() + "/stream")
+        MvcResult stream = mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())

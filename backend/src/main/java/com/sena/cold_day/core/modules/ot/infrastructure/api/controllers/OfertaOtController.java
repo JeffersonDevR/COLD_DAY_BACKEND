@@ -28,7 +28,7 @@ import jakarta.validation.Valid;
  * (RF-F1-09) and polls its own vigente offers. Both actions resolve the
  * technician from the authenticated principal, never from the body.
  */
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 @RestController
 public class OfertaOtController {
 
@@ -53,9 +53,9 @@ public class OfertaOtController {
     public OtApiResponse aceptar(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OfertaOtId id,
             @Valid @RequestBody(required = false) AceptarOfertaApiRequest request) {
-        int auxiliaresRequeridos = request == null || request.auxiliaresRequeridos() == null
+        int auxiliaresRequeridos = request == null || request.requiredHelpers() == null
                 ? 0
-                : request.auxiliaresRequeridos();
+                : request.requiredHelpers();
         // Acceptance is the first mutation on an assigned OT: carry the names the
         // technician's page renders instead of echoing bare UUIDs.
         OtResponse asignada = aceptar.aceptar(principal.usuarioId(), id, auxiliaresRequeridos);

@@ -25,16 +25,16 @@ public class DispositivoPushController {
         this.dispositivos = dispositivos;
     }
 
-    @PostMapping("/api/usuarios/me/dispositivos")
+    @PostMapping("/api/v1/usuarios/me/dispositivos")
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void registrar(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody DispositivoPushApiRequest request) {
-        String plataforma = request.plataforma() == null ? "ANDROID" : request.plataforma();
+        String plataforma = request.platform() == null ? "ANDROID" : request.platform();
         dispositivos.registrar(principal.usuarioId(), request.token(), plataforma);
     }
 
-    @DeleteMapping("/api/usuarios/me/dispositivos")
+    @DeleteMapping("/api/v1/usuarios/me/dispositivos")
     @PreAuthorize("isAuthenticated()")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void darDeBaja(@AuthenticationPrincipal AuthenticatedUser principal,

@@ -24,7 +24,7 @@ import tools.jackson.databind.ObjectMapper;
 /**
  * Limita los intentos por IP en los cuatro endpoints publicos de
  * autenticacion (registro, login, recuperacion y reset de contrasena), que
- * hoy son {@code permitAll} y sin cupo: {@code /api/usuarios/login} acepta
+ * hoy son {@code permitAll} y sin cupo: {@code /api/v1/usuarios/login} acepta
  * intentos infinitos de adivinar la contrasena.
  * <p>
  * Devuelve {@code 429} con {@code Retry-After} al superar
@@ -67,18 +67,28 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     /** Las unicas rutas con cupo: coincidencia exacta de metodo + path. */
     private static final Set<String> RUTAS_LIMITADAS = Set.of(
-            "/api/usuarios",
-            "/api/usuarios/login",
-            "/api/usuarios/recuperar-contrasena",
-            "/api/usuarios/reset-contrasena",
+            "/api/v1/usuarios",
+            "/api/v1/usuarios/login",
+            "/api/v1/usuarios/refresh",
+            "/api/v1/usuarios/recuperar-contrasena",
+            "/api/v1/usuarios/reset-contrasena",
             // Altas publicas: cada una ejecuta bcrypt (coste 12) y crea cuenta +
             // perfil. Sin cupo, unas decenas de peticiones concurrentes saturan la
             // CPU de una instancia pequena y ademas permiten crear cuentas en masa.
-            "/api/clientes",
-            "/api/tecnicos",
-            "/api/proveedores");
+            "/api/v1/clientes",
+            "/api/v1/tecnicos",
+            "/api/v1/proveedores");
 
     private static final String METODO_LIMITADO = "POST";
+
+    /**
+     * Prefijo de los endpoints que consumen cuota de Mapbox (se factura por peticion). Cupo
+     * propio y mas holgado que el de auth, por IP, para que una cuenta (el registro es publico)
+     * no agote la cuota. Cualquier metodo.
+     */
+    private static final String PREFIJO_MAPS = "/api/v1/maps/";
+
+    private static final int MAX_INTENTOS_MAPS = 120;
 
     /** Tope duro de claves simultaneas: la memoria nunca crece sin limite. */
     private static final int MAX_CLAVES = 10_000;
@@ -108,9 +118,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        String clave = request.getRemoteAddr() + "|" + request.getRequestURI();
+        boolean maps = request.getRequestURI().startsWith(PREFIJO_MAPS);
+        String clave = request.getRemoteAddr() + "|" + (maps ? PREFIJO_MAPS : request.getRequestURI());
         int intentos = contar(clave);
-        if (intentos > props.maxIntentos()) {
+        if (intentos > (maps ? MAX_INTENTOS_MAPS : props.maxIntentos())) {
             responder429(response);
             return;
         }
@@ -118,9 +129,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
     }
 
     private boolean aplica(HttpServletRequest request) {
-        return props.habilitado()
-                && METODO_LIMITADO.equalsIgnoreCase(request.getMethod())
-                && RUTAS_LIMITADAS.contains(request.getRequestURI());
+        if (!props.habilitado()) {
+            return false;
+        }
+        return request.getRequestURI().startsWith(PREFIJO_MAPS)
+                || (METODO_LIMITADO.equalsIgnoreCase(request.getMethod())
+                        && RUTAS_LIMITADAS.contains(request.getRequestURI()));
     }
 
     /** Cuenta el intento de forma atomica y devuelve el total acumulado. */

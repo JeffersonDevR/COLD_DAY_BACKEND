@@ -148,7 +148,7 @@ class JwtAuthenticationFilterTest {
     }
 
     private Authentication authenticate(String jwt) throws Exception {
-        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/ot");
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/ot");
         request.addHeader("Authorization", "Bearer " + jwt);
         new JwtAuthenticationFilter(PROPS, USUARIOS)
                 .doFilter(request, new MockHttpServletResponse(), new MockFilterChain());

@@ -44,7 +44,12 @@ public interface OtRepository {
 
     List<Ot> buscarPorTecnico(TecnicoId tecnicoId);
 
-    List<Ot> listarTodas();
+    /** Pagina de OTs, la mas reciente primero (nunca hidrata el historico completo). */
+    List<Ot> listarTodas(int pagina, int tamano);
+
+    List<Ot> buscarPorCliente(ClienteId clienteId, int pagina, int tamano);
+
+    List<Ot> buscarPorTecnico(TecnicoId tecnicoId, int pagina, int tamano);
 
     /**
      * Proyeccion barata para el tablero: una fila por OT con solo estado, categoria

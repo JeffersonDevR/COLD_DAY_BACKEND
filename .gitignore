@@ -49,3 +49,26 @@ landing/README.md
 
 # Cuentas de servicio de Firebase: jamas al repositorio
 *firebase-adminsdk*.json
+
+# Notas, planes y herramientas locales: no se versionan (el repo guarda solo lo necesario)
+odd/
+docs/superpowers/plans/
+docs/superpowers/specs/*
+!docs/superpowers/specs/2026-11-26-rediseno-seguimiento-design.md
+!docs/superpowers/specs/2026-11-27-rediseno-paneles-design.md
+!docs/superpowers/specs/2026-11-27-observaciones-historial-recarga-design.md
+docs/design/_archivo/
+docs/design/stitch-sync-*/
+docs/design/dark-ops.bak-*/
+docs/design/dark-ops/diff-implementacion.md
+docs/design/renovacion-reglas-stitch.md
+docs/design/README.md
+docs/ios-preparacion.md
+docs/informe-*.md
+.atl/
+.agents/
+.impeccable/
+.vscode/
+.claude/launch.json
+frontend/projects/mobile/public/probe.html
+frontend/projects/mobile/public/cuenta-redesign-preview.html

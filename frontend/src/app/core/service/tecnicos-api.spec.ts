@@ -52,37 +52,37 @@ describe('TecnicosApi', () => {
 
   afterEach(() => http.verify());
 
-  it('registrar hace POST /api/tecnicos', async () => {
+  it('registrar hace POST /api/v1/tecnicos', async () => {
     const promise = firstValueFrom(
       api.registrar({
-        nombre: 'Juan',
-        correo: 'j@x.co',
+        name: 'Juan',
+        email: 'j@x.co',
         password: 'p',
-        numeroIdentificacion: '123',
-        categoriasServicio: ['REFRIGERACION'],
-        aceptaHabeasData: true,
+        idNumber: '123',
+        serviceCategories: ['REFRIGERACION'],
+        acceptsDataPolicy: true,
       }),
     );
-    const req = http.expectOne('/api/tecnicos');
+    const req = http.expectOne('/api/v1/tecnicos');
     expect(req.request.method).toBe('POST');
     req.flush({ id: 't1', nombre: 'Juan' });
     expect((await promise).id).toBe('t1');
   });
 
-  it('crearMiPerfil hace POST /api/tecnicos/perfil con el cuerpo del segundo perfil', async () => {
+  it('crearMiPerfil hace POST /api/v1/tecnicos/perfil con el cuerpo del segundo perfil', async () => {
     const promise = firstValueFrom(
       api.crearMiPerfil({
-        numeroIdentificacion: '1098765001',
-        categoriasServicio: ['REFRIGERACION'],
-        certificaciones: [],
+        idNumber: '1098765001',
+        serviceCategories: ['REFRIGERACION'],
+        certifications: [],
       }),
     );
-    const req = http.expectOne('/api/tecnicos/perfil');
+    const req = http.expectOne('/api/v1/tecnicos/perfil');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      numeroIdentificacion: '1098765001',
-      categoriasServicio: ['REFRIGERACION'],
-      certificaciones: [],
+      idNumber: '1098765001',
+      serviceCategories: ['REFRIGERACION'],
+      certifications: [],
     });
     // El rol NO viaja en el cuerpo: lo aplica el servidor desde el tipo de perfil.
     expect(req.request.body).not.toHaveProperty('rol');
@@ -109,7 +109,7 @@ describe('TecnicosApi', () => {
   it('crearMiPerfil en modo mock resuelve sin petición HTTP', async () => {
     config.setUseMocks(true);
     const creado = await firstValueFrom(
-      api.crearMiPerfil({ numeroIdentificacion: '999', categoriasServicio: ['LAVADORAS'] }),
+      api.crearMiPerfil({ idNumber: '999', serviceCategories: ['LAVADORAS'] }),
     );
     expect(creado.numeroIdentificacion).toBe('999');
     expect(creado.categoriasServicio).toEqual(['LAVADORAS']);
@@ -132,7 +132,7 @@ describe('TecnicosApi', () => {
     );
 
     const creado = await firstValueFrom(
-      api.crearMiPerfil({ numeroIdentificacion: '999', categoriasServicio: ['LAVADORAS'] }),
+      api.crearMiPerfil({ idNumber: '999', serviceCategories: ['LAVADORAS'] }),
     );
 
     expect(creado.token).toBeTruthy();
@@ -148,13 +148,13 @@ describe('TecnicosApi', () => {
 
   it('getMisOts traduce la lista', async () => {
     const promise = firstValueFrom(api.getMisOts());
-    http.expectOne('/api/tecnicos/me/ots').flush([otDto()]);
+    http.expectOne('/api/v1/tecnicos/me/ots').flush([otDto()]);
     expect((await promise)[0].id).toBe('ot1');
   });
 
   it('getMisDocumentos traduce documentos', async () => {
     const promise = firstValueFrom(api.getMisDocumentos());
-    http.expectOne('/api/tecnicos/me/documentos').flush([
+    http.expectOne('/api/v1/tecnicos/me/documentos').flush([
       { id: 1, tecnicoId: { valor: 't1' }, tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: null, vigente: true },
     ]);
     const docs = await promise;
@@ -164,7 +164,7 @@ describe('TecnicosApi', () => {
 
   it('getTecnicosCercanos envía lat, lng, radioKm y categoria', async () => {
     const promise = firstValueFrom(api.getTecnicosCercanos({ latitud: 4.6, longitud: -74.1 }, 8, 'REFRIGERACION'));
-    const req = http.expectOne((r) => r.url === '/api/tecnicos/cercanos');
+    const req = http.expectOne((r) => r.url === '/api/v1/tecnicos/cercanos');
     expect(req.request.params.get('lat')).toBe('4.6');
     expect(req.request.params.get('lng')).toBe('-74.1');
     expect(req.request.params.get('radioKm')).toBe('8');
@@ -187,7 +187,7 @@ describe('TecnicosApi', () => {
 
   it('getTecnicosCercanos omite categoria si no viene', async () => {
     const promise = firstValueFrom(api.getTecnicosCercanos({ latitud: 1, longitud: 2 }, 5));
-    const req = http.expectOne((r) => r.url === '/api/tecnicos/cercanos');
+    const req = http.expectOne((r) => r.url === '/api/v1/tecnicos/cercanos');
     expect(req.request.params.has('categoria')).toBe(false);
     req.flush([]);
     expect(await promise).toEqual([]);
@@ -195,7 +195,7 @@ describe('TecnicosApi', () => {
 
   it('getTecnicos traduce la lista', async () => {
     const promise = firstValueFrom(api.getTecnicos());
-    http.expectOne('/api/tecnicos').flush([
+    http.expectOne('/api/v1/tecnicos').flush([
       {
         id: 't1',
         usuarioId: 6,
@@ -215,9 +215,9 @@ describe('TecnicosApi', () => {
     expect((await promise)[0].nombre).toBe('Juan');
   });
 
-  it('getMiPerfil hace GET /api/tecnicos/me y traduce la respuesta', async () => {
+  it('getMiPerfil hace GET /api/v1/tecnicos/me y traduce la respuesta', async () => {
     const promise = firstValueFrom(api.getMiPerfil());
-    const req = http.expectOne('/api/tecnicos/me');
+    const req = http.expectOne('/api/v1/tecnicos/me');
     expect(req.request.method).toBe('GET');
     req.flush({
       id: 't1',
@@ -239,7 +239,7 @@ describe('TecnicosApi', () => {
 
   it('getOfertasParaTecnico hace UNA sola petición y mapea la OT anidada', async () => {
     const promise = firstValueFrom(api.getOfertasParaTecnico('TEC-001'));
-    const req = http.expectOne('/api/tecnicos/me/ofertas');
+    const req = http.expectOne('/api/v1/tecnicos/me/ofertas');
     expect(req.request.method).toBe('GET');
     req.flush([
       {
@@ -268,9 +268,9 @@ describe('TecnicosApi', () => {
     expect(ofertas[0].ot.categoriaServicio).toBe('REFRIGERACION');
     expect(ofertas[0].ot.clienteNombre).toBe('Ana');
     // Guarda de regresión: quien sostiene una oferta PENDIENTE no es
-    // participante de la OT, así que NUNCA se consulta GET /api/ot/{id}
+    // participante de la OT, así que NUNCA se consulta GET /api/v1/ot/{id}
     // (devolvía 403 y tumbaba toda la lista).
-    http.expectNone((r) => r.url.startsWith('/api/ot/'));
+    http.expectNone((r) => r.url.startsWith('/api/v1/ot/'));
   });
 
   it('getOfertasParaTecnico descarta la oferta sin orden en vez de romper la lista', async () => {
@@ -282,7 +282,7 @@ describe('TecnicosApi', () => {
       creadaEn: '2026-01-01T00:00:00',
       expiraEn: new Date(Date.now() + 60_000).toISOString(),
     };
-    http.expectOne('/api/tecnicos/me/ofertas').flush([
+    http.expectOne('/api/v1/tecnicos/me/ofertas').flush([
       // Rama defensiva del backend: la oferta existe pero su orden no se pudo
       // resolver. Leer `ot.id` acá tumbaría TODA la lista.
       { ...base, id: 'sin-orden', otId: 'ot-x', ot: null },
@@ -310,13 +310,13 @@ describe('TecnicosApi', () => {
 
   it('getOfertasParaTecnico no consulta OTs si no hay ofertas', async () => {
     const promise = firstValueFrom(api.getOfertasParaTecnico('TEC-001'));
-    http.expectOne('/api/tecnicos/me/ofertas').flush([]);
+    http.expectOne('/api/v1/tecnicos/me/ofertas').flush([]);
     expect(await promise).toEqual([]);
   });
 
   it('aceptarOferta devuelve true', async () => {
     const promise = firstValueFrom(api.aceptarOferta('of1', 'TEC-001'));
-    const req = http.expectOne('/api/ofertas/of1/aceptar');
+    const req = http.expectOne('/api/v1/ofertas/of1/aceptar');
     expect(req.request.method).toBe('POST');
     req.flush(otDto());
     expect(await promise).toBe(true);
@@ -326,24 +326,24 @@ describe('TecnicosApi', () => {
     await expect(firstValueFrom(api.aceptarOt('ot1', 'TEC-001'))).rejects.toThrow('Pendiente en el backend');
   });
 
-  it('cambiarEstadoOperativo hace PUT /api/tecnicos/me/estado y delega el alias', async () => {
+  it('cambiarEstadoOperativo hace PUT /api/v1/tecnicos/me/estado y delega el alias', async () => {
     const promise = firstValueFrom(api.cambiarEstadoOperativo('OCUPADO'));
-    const req = http.expectOne('/api/tecnicos/me/estado');
+    const req = http.expectOne('/api/v1/tecnicos/me/estado');
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ estadoOperativo: 'OCUPADO' });
+    expect(req.request.body).toEqual({ operationalStatus: 'OCUPADO' });
     req.flush({});
     expect(await promise).toBe(true);
 
     const alias = firstValueFrom(api.actualizarEstadoOperativo('DISPONIBLE'));
-    http.expectOne('/api/tecnicos/me/estado').flush({});
+    http.expectOne('/api/v1/tecnicos/me/estado').flush({});
     expect(await alias).toBe(true);
   });
 
-  it('actualizarMisEspecialidades hace PUT /api/tecnicos/me/perfil con el cuerpo exacto', async () => {
+  it('actualizarMisEspecialidades hace PUT /api/v1/tecnicos/me/perfil con el cuerpo exacto', async () => {
     const promise = firstValueFrom(api.actualizarMisEspecialidades(['REFRIGERACION', 'ELECTRICIDAD']));
-    const req = http.expectOne('/api/tecnicos/me/perfil');
+    const req = http.expectOne('/api/v1/tecnicos/me/perfil');
     expect(req.request.method).toBe('PUT');
-    expect(req.request.body).toEqual({ categoriasServicio: ['REFRIGERACION', 'ELECTRICIDAD'] });
+    expect(req.request.body).toEqual({ serviceCategories: ['REFRIGERACION', 'ELECTRICIDAD'] });
     req.flush({
       id: 't1',
       usuarioId: 6,
@@ -376,9 +376,9 @@ describe('TecnicosApi', () => {
     ]);
   });
 
-  it('llegarADomicilio hace POST /api/ot/{id}/llegada sin cuerpo', async () => {
+  it('llegarADomicilio hace POST /api/v1/ot/{id}/llegada sin cuerpo', async () => {
     const promise = firstValueFrom(api.llegarADomicilio('ot1'));
-    const req = http.expectOne('/api/ot/ot1/llegada');
+    const req = http.expectOne('/api/v1/ot/ot1/llegada');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeNull();
     req.flush(null);
@@ -395,27 +395,27 @@ describe('TecnicosApi', () => {
 
   it('registrarDiagnostico, finalizarServicio y subirDocumento usan sus endpoints', async () => {
     const diag = firstValueFrom(api.registrarDiagnostico('ot1', { fallaDetectada: 'x' }));
-    const diagReq = http.expectOne('/api/ot/ot1/diagnostico');
-    expect(diagReq.request.body).toMatchObject({ fallaDetectada: 'x', costoManoObra: 0, costoRepuestos: 0 });
+    const diagReq = http.expectOne('/api/v1/ot/ot1/diagnostico');
+    expect(diagReq.request.body).toMatchObject({ detectedFault: 'x', laborCost: 0, partsCost: 0 });
     diagReq.flush(null);
     await diag;
 
     const fin = firstValueFrom(api.finalizarServicio('ot1', 'EFECTIVO'));
-    const finReq = http.expectOne('/api/ot/ot1/finalizar');
-    expect(finReq.request.body).toEqual({ medioPago: 'EFECTIVO' });
+    const finReq = http.expectOne('/api/v1/ot/ot1/finalizar');
+    expect(finReq.request.body).toEqual({ paymentMethod: 'EFECTIVO' });
     finReq.flush(null);
     await fin;
 
     const doc = firstValueFrom(api.subirDocumento('TEC-001', 'CEDULA', 'url', '2025-01-01', '2027-01-01'));
-    const docReq = http.expectOne('/api/tecnicos/TEC-001/documentos');
-    expect(docReq.request.body).toEqual({ tipo: 'CEDULA', fechaExpedicion: '2025-01-01', fechaVencimiento: '2027-01-01' });
+    const docReq = http.expectOne('/api/v1/tecnicos/TEC-001/documentos');
+    expect(docReq.request.body).toEqual({ type: 'CEDULA', issueDate: '2025-01-01', expiryDate: '2027-01-01' });
     docReq.flush({ id: 1, tecnicoId: { valor: 'TEC-001' }, tipo: 'CEDULA', fechaExpedicion: '2025-01-01', fechaVencimiento: null, vigente: true });
     expect(await doc).toBeUndefined();
   });
 
-  it('getInsumosOt hace GET /api/ot/{id}/insumos y traduce el listado', async () => {
+  it('getInsumosOt hace GET /api/v1/ot/{id}/insumos y traduce el listado', async () => {
     const promise = firstValueFrom(api.getInsumosOt('ot1'));
-    const req = http.expectOne('/api/ot/ot1/insumos');
+    const req = http.expectOne('/api/v1/ot/ot1/insumos');
     expect(req.request.method).toBe('GET');
     req.flush([
       {
@@ -466,13 +466,13 @@ describe('TecnicosApi', () => {
         insumos: [{ descripcion: '  Capacitor 45uF  ', cantidad: 1 }],
       }),
     );
-    const req = http.expectOne('/api/ot/ot1/insumos');
+    const req = http.expectOne('/api/v1/ot/ot1/insumos');
     expect(req.request.method).toBe('POST');
     // Textos recortados y observaciones null cuando viene vacía: el backend
     // exige al menos un insumo (@NotEmpty → 400), ese gate vive en la página.
     expect(req.request.body).toEqual({
-      observaciones: 'Entrega en sitio',
-      insumos: [{ descripcion: 'Capacitor 45uF', cantidad: 1 }],
+      notes: 'Entrega en sitio',
+      supplies: [{ description: 'Capacitor 45uF', quantity: 1 }],
     });
     req.flush({
       id: 'req-nuevo',
@@ -513,9 +513,9 @@ describe('TecnicosApi', () => {
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it('actualizarUbicacion hace PUT /api/tecnicos/me/ubicacion', async () => {
-    const promise = firstValueFrom(api.actualizarUbicacion({ latitud: 1, longitud: 2 }));
-    const req = http.expectOne('/api/tecnicos/me/ubicacion');
+  it('actualizarUbicacion hace PUT /api/v1/tecnicos/me/ubicacion', async () => {
+    const promise = firstValueFrom(api.actualizarUbicacion({ latitude: 1, longitude: 2 }));
+    const req = http.expectOne('/api/v1/tecnicos/me/ubicacion');
     expect(req.request.method).toBe('PUT');
     req.flush(null);
     await promise;
@@ -534,10 +534,10 @@ describe('TecnicosApi', () => {
     expect(ok).toBe(true);
   });
 
-  it('cambiarProveedorInsumo hace POST /api/insumos/{id}/cambiar-proveedor', async () => {
+  it('cambiarProveedorInsumo hace POST /api/v1/insumos/{id}/cambiar-proveedor', async () => {
     config.setUseMocks(false);
     const promise = firstValueFrom(api.cambiarProveedorInsumo('REQ-1'));
-    const req = http.expectOne('/api/insumos/REQ-1/cambiar-proveedor');
+    const req = http.expectOne('/api/v1/insumos/REQ-1/cambiar-proveedor');
     expect(req.request.method).toBe('POST');
     req.flush({
       id: 'REQ-1',
@@ -585,7 +585,7 @@ describe('TecnicosApi', () => {
 
   it('getArchivoDocumento pide el enlace temporal del archivo de un documento', async () => {
     const promise = firstValueFrom(api.getArchivoDocumento('t1', '7'));
-    http.expectOne('/api/tecnicos/t1/documentos/7/archivo')
+    http.expectOne('/api/v1/tecnicos/t1/documentos/7/archivo')
       .flush({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect(await promise).toEqual({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
   });
@@ -597,9 +597,9 @@ describe('TecnicosApi', () => {
 
   it('declararDocumento crea el documento y devuelve su id (hace falta para adjuntarle el archivo)', async () => {
     const promise = firstValueFrom(api.declararDocumento('t1', 'CEDULA', '2024-01-01', '2030-01-01'));
-    const req = http.expectOne('/api/tecnicos/t1/documentos');
+    const req = http.expectOne('/api/v1/tecnicos/t1/documentos');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: '2030-01-01' });
+    expect(req.request.body).toEqual({ type: 'CEDULA', issueDate: '2024-01-01', expiryDate: '2030-01-01' });
     req.flush({ id: 9, tecnicoId: 't1', tipo: 'CEDULA', fechaExpedicion: '2024-01-01', fechaVencimiento: '2030-01-01', vigente: true });
     expect(await promise).toMatchObject({ id: '9', tipo: 'CEDULA', tieneArchivo: false });
   });
@@ -607,7 +607,7 @@ describe('TecnicosApi', () => {
   it('subirArchivoDocumento envía el archivo como multipart y traduce la respuesta', async () => {
     const archivo = new File([new Uint8Array([37, 80, 68, 70])], 'cedula.pdf', { type: 'application/pdf' });
     const promise = firstValueFrom(api.subirArchivoDocumento('9', archivo));
-    const req = http.expectOne('/api/tecnicos/me/documentos/9/archivo');
+    const req = http.expectOne('/api/v1/tecnicos/me/documentos/9/archivo');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeInstanceOf(FormData);
     expect((req.request.body as FormData).get('archivo')).toBe(archivo);
@@ -625,7 +625,7 @@ describe('TecnicosApi', () => {
 
   it('getMiArchivoDocumento pide el enlace temporal del archivo de un documento propio', async () => {
     const promise = firstValueFrom(api.getMiArchivoDocumento('9'));
-    const req = http.expectOne('/api/tecnicos/me/documentos/9/archivo');
+    const req = http.expectOne('/api/v1/tecnicos/me/documentos/9/archivo');
     expect(req.request.method).toBe('GET');
     req.flush({ url: 'https://bucket.test/a.pdf?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect((await promise).url).toContain('X-Amz-Expires=300');

@@ -76,7 +76,7 @@ class GeolocalizacionApiIT {
         Long usuarioId = crearUsuario("tecnico@example.com", Rol.TECNICO);
         Tecnico tecnico = crearTecnico(usuarioId, CategoriaServicio.REFRIGERACION);
 
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":4.65,\"longitud\":-74.05}"))
@@ -94,7 +94,7 @@ class GeolocalizacionApiIT {
         Long usuarioId = crearUsuario("tecnico-lat@example.com", Rol.TECNICO);
         Tecnico tecnico = crearTecnico(usuarioId, CategoriaServicio.REFRIGERACION);
 
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":91.0,\"longitud\":-74.05}"))
@@ -114,7 +114,7 @@ class GeolocalizacionApiIT {
 
         // Longitude 200 is invalid, but -122.4 (valid) must not be rejected;
         // this exercises the corrected Point longitude range.
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":37.77,\"longitud\":200.0}"))
@@ -130,7 +130,7 @@ class GeolocalizacionApiIT {
     void returnsNotFoundWhenThePrincipalHasNoTechnicianProfile() throws Exception {
         Long usuarioId = crearUsuario("sin-perfil@example.com", Rol.TECNICO);
 
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":4.65,\"longitud\":-74.05}"))
@@ -140,7 +140,7 @@ class GeolocalizacionApiIT {
 
     @Test
     void requiresAuthentication() throws Exception {
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":4.65,\"longitud\":-74.05}"))
                 .andExpect(status().isUnauthorized());
@@ -151,7 +151,7 @@ class GeolocalizacionApiIT {
         Long usuarioId = crearUsuario("cliente@example.com", Rol.CLIENTE);
         Cliente cliente = crearCliente(usuarioId);
 
-        mockMvc.perform(put("/api/clientes/me/ubicacion")
+        mockMvc.perform(put("/api/v1/clientes/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":4.71,\"longitud\":-74.07}"))
@@ -176,7 +176,7 @@ class GeolocalizacionApiIT {
         Long usuarioId = crearUsuario("tracking@example.com", Rol.TECNICO);
         Tecnico tecnico = crearTecnico(usuarioId, CategoriaServicio.REFRIGERACION);
 
-        mockMvc.perform(put("/api/tecnicos/me/ubicacion")
+        mockMvc.perform(put("/api/v1/tecnicos/me/ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"latitud\":4.65,\"longitud\":-74.05}"))
@@ -206,7 +206,7 @@ class GeolocalizacionApiIT {
         tecnico.actualizarUbicacion(new Point(4.65, -74.05), Instant.now().minusSeconds(30));
         tecnicoRepository.save(tecnico);
 
-        mockMvc.perform(get("/api/ot/" + otId.valor() + "/tecnico-ubicacion")
+        mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/tecnico-ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.latitud").value(4.65))
@@ -229,7 +229,7 @@ class GeolocalizacionApiIT {
                 Instant.now().minus(Tecnico.UBICACION_VIGENCIA.multipliedBy(3)));
         tecnicoRepository.save(tecnico);
 
-        mockMvc.perform(get("/api/ot/" + otId.valor() + "/tecnico-ubicacion")
+        mockMvc.perform(get("/api/v1/ot/" + otId.valor() + "/tecnico-ubicacion")
                         .header("Authorization", "Bearer " + jwt(usuarioId, Rol.CLIENTE)))
                 .andExpect(status().isNotFound());
     }

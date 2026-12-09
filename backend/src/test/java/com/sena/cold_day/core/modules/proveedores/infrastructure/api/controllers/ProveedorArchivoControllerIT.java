@@ -74,7 +74,7 @@ class ProveedorArchivoControllerIT {
     }
 
     private long documento(Proveedor p) throws Exception {
-        String json = mockMvc.perform(post("/api/proveedores/me/documentos")
+        String json = mockMvc.perform(post("/api/v1/proveedores/me/documentos")
                 .header("Authorization", "Bearer " + token(p)).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"tipo\":\"RUT\",\"fechaVencimiento\":\"2031-01-01\"}"))
                 .andExpect(status().isCreated()).andReturn().getResponse().getContentAsString();
@@ -86,7 +86,7 @@ class ProveedorArchivoControllerIT {
     }
 
     private String subirRuta(long docId) {
-        return "/api/proveedores/me/documentos/" + docId + "/archivo";
+        return "/api/v1/proveedores/me/documentos/" + docId + "/archivo";
     }
 
     @Test
@@ -113,7 +113,7 @@ class ProveedorArchivoControllerIT {
         assertThat(json).doesNotContain("documentos/proveedores").doesNotContain("clave");
         assertThat(almacen.objetos().keySet()).hasSize(1).allMatch(
                 k -> k.startsWith("documentos/proveedores/" + p.getId().valor() + "/") && k.endsWith(".png"));
-        mockMvc.perform(get("/api/proveedores/me/documentos").header("Authorization", "Bearer " + token(p)))
+        mockMvc.perform(get("/api/v1/proveedores/me/documentos").header("Authorization", "Bearer " + token(p)))
                 .andExpect(jsonPath("$[0].tieneArchivo").value(true));
     }
 
@@ -126,7 +126,7 @@ class ProveedorArchivoControllerIT {
         mockMvc.perform(multipart(subirRuta(doc)).file(png()).header("Authorization", t)).andExpect(status().isOk());
         assertThat(almacen.objetos()).hasSize(2);
 
-        mockMvc.perform(patch("/api/proveedores/" + p.getId().valor() + "/validacion")
+        mockMvc.perform(patch("/api/v1/proveedores/" + p.getId().valor() + "/validacion")
                 .header("Authorization", "Bearer " + rol(999L, Rol.ADMINISTRADOR))
                 .contentType(MediaType.APPLICATION_JSON).content("{\"accion\":\"APROBAR\"}"))
                 .andExpect(status().isNoContent());
@@ -173,7 +173,7 @@ class ProveedorArchivoControllerIT {
     void quienValidaObtieneEnlaceYSinPermisoOSinArchivoFalla() throws Exception {
         Proveedor p = proveedor("ARC-8", "arc8@example.com");
         long doc = documento(p);
-        String ruta = "/api/proveedores/" + p.getId().valor() + "/documentos/" + doc + "/archivo";
+        String ruta = "/api/v1/proveedores/" + p.getId().valor() + "/documentos/" + doc + "/archivo";
         String rrhh = "Bearer " + rol(998L, Rol.RECURSOS_HUMANOS);
 
         mockMvc.perform(get(ruta)).andExpect(status().isUnauthorized());

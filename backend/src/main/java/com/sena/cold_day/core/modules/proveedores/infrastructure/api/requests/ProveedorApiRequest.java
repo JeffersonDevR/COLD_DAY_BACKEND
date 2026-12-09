@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.proveedores.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.modules.proveedores.application.dto.ProveedorRequest;
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
@@ -20,29 +22,29 @@ import jakarta.validation.constraints.Size;
  * at creation. Because the record does not declare the field, a client-supplied
  * {@code "rol"} is an unknown JSON property, Jackson drops it, and the account
  * is created with the only role this endpoint can ever grant. This is the same
- * closure {@code POST /api/usuarios} relies on, and it is what stops a public
+ * closure {@code POST /api/v1/usuarios} relies on, and it is what stops a public
  * registration endpoint from being a privilege-escalation vector.
  */
 public record ProveedorApiRequest(
-        @NotBlank String nombre,
-        @NotBlank @Email String correo,
+        @JsonAlias("nombre") @NotBlank String name,
+        @JsonAlias("correo") @NotBlank @Email String email,
         @NotBlank @Size(min = 8, max = 72) String password,
-        String telefono,
-        String razonSocial,
-        String nit,
-        @NotNull Boolean aceptaHabeasData) {
+        @JsonAlias("telefono") String phone,
+        @JsonAlias("razonSocial") String businessName,
+        @JsonAlias("nit") String taxId,
+        @JsonAlias("aceptaHabeasData") @NotNull Boolean acceptsDataPolicy) {
 
     public ProveedorApiRequest {
         // Free-text normalization only: password stays byte-for-byte intact.
-        nombre = TextoPlano.limpiar(nombre);
-        correo = TextoPlano.limpiar(correo);
-        telefono = TextoPlano.limpiar(telefono);
-        razonSocial = TextoPlano.limpiar(razonSocial);
-        nit = TextoPlano.limpiar(nit);
+        name = TextoPlano.limpiar(name);
+        email = TextoPlano.limpiar(email);
+        phone = TextoPlano.limpiar(phone);
+        businessName = TextoPlano.limpiar(businessName);
+        taxId = TextoPlano.limpiar(taxId);
     }
 
     public ProveedorRequest toApplicationRequest() {
-        return new ProveedorRequest(nombre, correo, password, telefono, razonSocial, nit,
-                Boolean.TRUE.equals(aceptaHabeasData));
+        return new ProveedorRequest(name, email, password, phone, businessName, taxId,
+                Boolean.TRUE.equals(acceptsDataPolicy));
     }
 }

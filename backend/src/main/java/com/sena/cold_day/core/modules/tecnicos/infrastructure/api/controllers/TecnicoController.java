@@ -60,7 +60,7 @@ import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 
 @RestController
-@RequestMapping("/api/tecnicos")
+@RequestMapping("/api/v1/tecnicos")
 public class TecnicoController {
 
     private final RegistrarTecnicoUseCase registrar;
@@ -79,7 +79,7 @@ public class TecnicoController {
     private final AutorizacionPropietario autorizacion;
     private final EmitirTokenDeSesionUseCase emitirToken;
 
-    @SuppressWarnings("java:S107") // Superficie REST cohesiva de /api/tecnicos; dividir rompería la cohesión por recurso.
+    @SuppressWarnings("java:S107") // Superficie REST cohesiva de /api/v1/tecnicos; dividir rompería la cohesión por recurso.
     public TecnicoController(RegistrarTecnicoUseCase registrar, ActualizarTecnicoUseCase actualizar,
             ActualizarMiPerfilTecnicoUseCase actualizarMiPerfil,
             BuscarTecnicoUseCase buscar, EliminarTecnicoUseCase eliminar,
@@ -112,7 +112,7 @@ public class TecnicoController {
     @PostMapping
     public ResponseEntity<TecnicoApiResponse> crear(@Valid @RequestBody TecnicoApiRequest request) {
         TecnicoResponse created = registrar.registrar(toApplicationRequest(request));
-        return ResponseEntity.created(URI.create("/api/tecnicos/" + created.id()))
+        return ResponseEntity.created(URI.create("/api/v1/tecnicos/" + created.id()))
                 .body(TecnicoApiResponse.from(created));
     }
 
@@ -131,11 +131,11 @@ public class TecnicoController {
     public ResponseEntity<TecnicoApiResponse> crearMiPerfil(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody TecnicoPerfilApiRequest request) {
         TecnicoResponse created = registrarPerfil.registrar(principal.usuarioId(),
-                new TecnicoPerfilRequest(request.numeroIdentificacion(), request.categoriasServicio(),
-                        request.certificaciones()));
+                new TecnicoPerfilRequest(request.idNumber(), request.serviceCategories(),
+                        request.certifications()));
         // Same revocation shape as the client profile: hand back the replacement.
         String token = emitirToken.emitirPara(principal.usuarioId()).token();
-        return ResponseEntity.created(URI.create("/api/tecnicos/" + created.id().valor()))
+        return ResponseEntity.created(URI.create("/api/v1/tecnicos/" + created.id().valor()))
                 .body(TecnicoApiResponse.conToken(created, token));
     }
 
@@ -182,8 +182,8 @@ public class TecnicoController {
      * purpose — letting an administrator take a technician out of service would
      * silently remove capacity from the dispatch pool.
      * <p>
-     * FRONTEND-VISIBLE PATH CHANGE: this was {@code PUT /api/tecnicos/{id}/estado}
-     * and is now {@code PUT /api/tecnicos/me/estado}.
+     * FRONTEND-VISIBLE PATH CHANGE: this was {@code PUT /api/v1/tecnicos/{id}/estado}
+     * and is now {@code PUT /api/v1/tecnicos/me/estado}.
      */
     @PutMapping("/me/estado")
     public TecnicoApiResponse cambiarEstado(@AuthenticationPrincipal AuthenticatedUser principal,
@@ -192,7 +192,7 @@ public class TecnicoController {
         if (!autorizacion.esPropietarioDe(principal, id)) {
             throw new AccessDeniedException("Solo el tecnico propietario puede cambiar su estado operativo");
         }
-        cambiarDisponibilidad.cambiarEstado(id, request.estadoOperativo());
+        cambiarDisponibilidad.cambiarEstado(id, request.operationalStatus());
         return TecnicoApiResponse.from(buscar.obtener(id));
     }
 
@@ -211,7 +211,7 @@ public class TecnicoController {
      * Perfil del tecnico autenticado. La identidad sale unicamente del
      * principal (nunca de un path variable, query param o body), por lo que
      * reemplaza el workaround anterior del front, que listaba GET
-     * /api/tecnicos y buscaba por usuarioId.
+     * /api/v1/tecnicos y buscaba por usuarioId.
      */
     @GetMapping("/me")
     @PreAuthorize("hasRole('TECNICO')")
@@ -231,15 +231,16 @@ public class TecnicoController {
     public TecnicoApiResponse actualizarMiPerfil(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody MiPerfilTecnicoApiRequest request) {
         TecnicoResponse updated = actualizarMiPerfil.actualizar(principal.usuarioId(),
-                new MiPerfilTecnicoRequest(request.categoriasServicio(), request.numeroIdentificacion()));
+                new MiPerfilTecnicoRequest(request.serviceCategories(), request.idNumber()));
         return TecnicoApiResponse.from(updated);
     }
 
     /** Lists the OTs assigned to the authenticated technician. */
     @GetMapping("/me/ots")
     @PreAuthorize("hasRole('TECNICO')")
-    public List<OtApiResponse> misOts(@AuthenticationPrincipal AuthenticatedUser principal) {
-        return listarOts.listarPorTecnico(principal.usuarioId()).stream()
+    public List<OtApiResponse> misOts(@AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+        return listarOts.listarPorTecnico(principal.usuarioId(), page, size).stream()
                 .map(resumen -> OtApiResponse.from(resumen.ot(), resumen.clienteNombre(), resumen.tecnicoNombre()))
                 .toList();
     }
@@ -275,7 +276,7 @@ public class TecnicoController {
         if (request.esAprobar()) {
             validarDocumentacion.aprobar(id);
         } else {
-            validarDocumentacion.rechazar(id, request.motivo());
+            validarDocumentacion.rechazar(id, request.reason());
         }
         return ResponseEntity.noContent().build();
     }
@@ -292,9 +293,9 @@ public class TecnicoController {
     public ResponseEntity<DocumentoTecnicoApiResponse> registrarDocumento(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable TecnicoId id, @Valid @RequestBody DocumentoTecnicoApiRequest request) {
         autorizacion.exigirTecnicoOAdmin(principal, id);
-        var documento = validarDocumentacion.registrarDocumento(id, request.tipo(), request.fechaExpedicion(),
-                request.fechaVencimiento());
-        return ResponseEntity.created(URI.create("/api/tecnicos/" + id + "/documentos"))
+        var documento = validarDocumentacion.registrarDocumento(id, request.type(), request.issueDate(),
+                request.expiryDate());
+        return ResponseEntity.created(URI.create("/api/v1/tecnicos/" + id + "/documentos"))
                 .body(DocumentoTecnicoApiResponse.from(documento));
     }
 
@@ -313,8 +314,8 @@ public class TecnicoController {
     }
 
     private TecnicoRequest toApplicationRequest(TecnicoApiRequest request) {
-        return new TecnicoRequest(request.nombre(), request.correo(), request.password(), request.telefono(),
-                request.numeroIdentificacion(), request.fotoUrl(), request.categoriasServicio(),
-                request.certificaciones(), Boolean.TRUE.equals(request.aceptaHabeasData()));
+        return new TecnicoRequest(request.name(), request.email(), request.password(), request.phone(),
+                request.idNumber(), request.photoUrl(), request.serviceCategories(),
+                request.certifications(), Boolean.TRUE.equals(request.acceptsDataPolicy()));
     }
 }

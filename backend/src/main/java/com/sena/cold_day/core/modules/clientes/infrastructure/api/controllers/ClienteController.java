@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,7 +31,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.AuthenticatedUser;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/clientes")
+@RequestMapping("/api/v1/clientes")
 public class ClienteController {
 
     private final RegistrarClienteUseCase registrar;
@@ -48,13 +49,13 @@ public class ClienteController {
 
     /**
      * Alta pública de cliente: crea el Usuario (rol CLIENTE) y su perfil en una
-     * sola transacción (mismo patrón que {@code POST /api/tecnicos}). Ya no
+     * sola transacción (mismo patrón que {@code POST /api/v1/tecnicos}). Ya no
      * depende de un principal autenticado.
      */
     @PostMapping
     public ResponseEntity<ClienteApiResponse> crear(@Valid @RequestBody ClienteOnboardingApiRequest request) {
         ClienteResponse created = registrar.registrarNuevo(toApplicationRequest(request));
-        return ResponseEntity.created(URI.create("/api/clientes/" + created.id().valor()))
+        return ResponseEntity.created(URI.create("/api/v1/clientes/" + created.id().valor()))
                 .body(ClienteApiResponse.from(created));
     }
 
@@ -73,13 +74,13 @@ public class ClienteController {
     public ResponseEntity<ClienteApiResponse> crearMiPerfil(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody ClientePerfilApiRequest request) {
         ClienteResponse created = registrar.registrar(
-                new ClienteRequest(request.tipoCliente(), request.calle(), request.ciudad(), request.barrio(),
-                        request.ubicacion()),
+                new ClienteRequest(request.clientType(), request.street(), request.city(), request.neighborhood(),
+                        request.location()),
                 principal.usuarioId());
         // The acquisition revoked the token in flight; hand back the replacement
         // minted by the same issuer the login path uses.
         String token = emitirToken.emitirPara(principal.usuarioId()).token();
-        return ResponseEntity.created(URI.create("/api/clientes/" + created.id().valor()))
+        return ResponseEntity.created(URI.create("/api/v1/clientes/" + created.id().valor()))
                 .body(ClienteApiResponse.conToken(created, token));
     }
 
@@ -106,15 +107,16 @@ public class ClienteController {
      */
     @GetMapping("/me/ots")
     @PreAuthorize("isAuthenticated()")
-    public List<OtApiResponse> misOts(@AuthenticationPrincipal AuthenticatedUser principal) {
-        return listarOts.listarPorCliente(principal.usuarioId()).stream()
+    public List<OtApiResponse> misOts(@AuthenticationPrincipal AuthenticatedUser principal,
+            @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+        return listarOts.listarPorCliente(principal.usuarioId(), page, size).stream()
                 .map(resumen -> OtApiResponse.from(resumen.ot(), resumen.clienteNombre(), resumen.tecnicoNombre()))
                 .toList();
     }
 
     private ClienteOnboardingRequest toApplicationRequest(ClienteOnboardingApiRequest request) {
-        return new ClienteOnboardingRequest(request.nombre(), request.correo(), request.password(),
-                request.telefono(), request.fotoUrl(), request.tipoCliente(), request.calle(), request.ciudad(),
-                request.barrio(), request.ubicacion(), request.aceptaHabeasData());
+        return new ClienteOnboardingRequest(request.name(), request.email(), request.password(),
+                request.phone(), request.photoUrl(), request.clientType(), request.street(), request.city(),
+                request.neighborhood(), request.location(), request.acceptsDataPolicy());
     }
 }

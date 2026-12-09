@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.util.List;
 
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
@@ -18,20 +20,20 @@ import jakarta.validation.constraints.Size;
  * never from the body.
  */
 public record OtApiRequest(
-        @NotNull CategoriaServicio categoriaServicio,
-        @NotBlank @Size(max = 1000) String descripcionFalla,
-        List<String> evidenciaUrls,
-        @NotBlank @Size(max = 500) String direccion,
-        @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double latitud,
-        @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double longitud) {
+        @JsonAlias("categoriaServicio") @NotNull CategoriaServicio serviceCategory,
+        @JsonAlias("descripcionFalla") @NotBlank @Size(max = 1000) String faultDescription,
+        @JsonAlias("evidenciaUrls") List<String> evidenceUrls,
+        @JsonAlias("direccion") @NotBlank @Size(max = 500) String address,
+        @JsonAlias("latitud") @NotNull @DecimalMin("-90.0") @DecimalMax("90.0") Double latitude,
+        @JsonAlias("longitud") @NotNull @DecimalMin("-180.0") @DecimalMax("180.0") Double longitude) {
 
     public OtApiRequest {
-        descripcionFalla = TextoPlano.limpiar(descripcionFalla);
-        direccion = TextoPlano.limpiar(direccion);
-        evidenciaUrls = TextoPlano.limpiarCada(evidenciaUrls);
+        faultDescription = TextoPlano.limpiar(faultDescription);
+        address = TextoPlano.limpiar(address);
+        evidenceUrls = TextoPlano.limpiarCada(evidenceUrls);
     }
 
     public Point toPoint() {
-        return new Point(latitud, longitud);
+        return new Point(latitude, longitude);
     }
 }

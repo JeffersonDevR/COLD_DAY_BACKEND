@@ -37,7 +37,7 @@ import jakarta.validation.constraints.Size;
  * backend. El navegador usa su propio token público (pk.*) solo para renderizar el mapa.
  */
 @RestController
-@RequestMapping("/api/maps")
+@RequestMapping("/api/v1/maps")
 @PreAuthorize("isAuthenticated()")
 @Tag(name = "Maps", description = "Proxy Mapbox (geocodificación, autocompletado, distancia, ruta)")
 @SecurityRequirement(name = "bearer-jwt")
@@ -59,7 +59,7 @@ public class MapsController {
     @PostMapping("/geocode")
     @Operation(summary = "Dirección de texto → coordenadas (Geocoding API)")
     public DireccionApiResponse geocode(@Valid @RequestBody GeocodeApiRequest body) {
-        return maps.geocodificar(body.direccion())
+        return maps.geocodificar(body.address())
                 .map(DireccionApiResponse::de)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sin resultados para esa dirección"));
     }
@@ -87,7 +87,7 @@ public class MapsController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Distancia vial + ETA entre dos puntos (Distance Matrix)")
     public DistanciaApiResponse distancia(@Valid @RequestBody DistanciaApiRequest body) {
-        return maps.distancia(body.origenLat(), body.origenLng(), body.destinoLat(), body.destinoLng())
+        return maps.distancia(body.originLat(), body.originLng(), body.destinationLat(), body.destinationLng())
                 .map(DistanciaApiResponse::de)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sin ruta entre esos puntos"));
     }
@@ -96,7 +96,7 @@ public class MapsController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Ruta real por calles: distancia, ETA y polyline codificado (Directions)")
     public RutaApiResponse ruta(@Valid @RequestBody RutaApiRequest body) {
-        return maps.ruta(body.origen().lat(), body.origen().lng(), body.destino().lat(), body.destino().lng())
+        return maps.ruta(body.origin().lat(), body.origin().lng(), body.destination().lat(), body.destination().lng())
                 .map(RutaApiResponse::de)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sin ruta entre esos puntos"));
     }

@@ -22,7 +22,7 @@ import com.sena.cold_day.core.shared.infrastructure.storage.ValidadorArchivo;
 
 /** Archivos de los documentos del tecnico: lo sube el dueno, lo abre quien valida documentacion. */
 @RestController
-@RequestMapping("/api/tecnicos")
+@RequestMapping("/api/v1/tecnicos")
 public class TecnicoArchivoController {
 
     private final AdjuntarArchivoDocumentoTecnicoUseCase adjuntar;

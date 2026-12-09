@@ -65,7 +65,7 @@ describe('TecnicoTrackingService', () => {
     posiciones.next({ latitud: 7.89, longitud: -72.5 });
 
     expect(service.ultimaPosicion()).toEqual({ latitud: 7.89, longitud: -72.5 });
-    expect(actualizarUbicacion).toHaveBeenCalledWith({ latitud: 7.89, longitud: -72.5 });
+    expect(actualizarUbicacion).toHaveBeenCalledWith({ latitude: 7.89, longitude: -72.5 });
   });
 
   it('ignora un segundo inicio mientras está activo', () => {
@@ -187,7 +187,7 @@ describe('TecnicoTrackingService', () => {
       expect(vigilarPosicion).toHaveBeenCalledTimes(1);
 
       posiciones.next({ latitud: 3, longitud: 4 });
-      expect(actualizarUbicacion).toHaveBeenCalledWith({ latitud: 3, longitud: 4 });
+      expect(actualizarUbicacion).toHaveBeenCalledWith({ latitude: 3, longitude: 4 });
     });
 
     it('corta el watch al ocultar la pestaña (no sigue reportando a ciegas)', () => {

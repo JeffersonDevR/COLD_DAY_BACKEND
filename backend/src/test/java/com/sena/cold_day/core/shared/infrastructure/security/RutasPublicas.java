@@ -24,37 +24,38 @@ public final class RutasPublicas {
 
     /** Exact method+path pairs that are intentionally anonymous. */
     public static final List<String> EXACTAS = List.of(
-            "POST /api/usuarios",
-            "POST /api/usuarios/login",
-            "POST /api/usuarios/recuperar-contrasena",
-            "POST /api/usuarios/reset-contrasena",
-            "POST /api/tecnicos",
-            "POST /api/clientes",
+            "POST /api/v1/usuarios",
+            "POST /api/v1/usuarios/login",
+            "POST /api/v1/usuarios/recuperar-contrasena",
+            "POST /api/v1/usuarios/refresh",
+            "POST /api/v1/usuarios/reset-contrasena",
+            "POST /api/v1/tecnicos",
+            "POST /api/v1/clientes",
             // Supplier self-registration. Exact path, never a prefix: only the
-            // creation call is anonymous, while GET /api/proveedores (the roster)
-            // and PATCH /api/proveedores/{id}/validacion (the operator decision)
+            // creation call is anonymous, while GET /api/v1/proveedores (the roster)
+            // and PATCH /api/v1/proveedores/{id}/validacion (the operator decision)
             // stay behind ADMINISTRADOR.
-            "POST /api/proveedores",
+            "POST /api/v1/proveedores",
             // SSE stream: reached without a JWT by design, authenticated instead
             // by a single-use ticket query parameter (EventSource cannot send the
             // Authorization header). Only this exact path is open; the ticket
-            // endpoint POST /api/sse/ticket stays behind anyRequest().authenticated().
-            "GET /api/ot/{id}/stream",
+            // endpoint POST /api/v1/sse/ticket stays behind anyRequest().authenticated().
+            "GET /api/v1/ot/{id}/stream",
             // Admin activity stream, same ticket contract. The ticket carries the
             // roles, so the ADMINISTRADOR check lives in the controller; every
-            // other /api/admin path stays admin-only because SecurityConfig puts
-            // this exact rule before /api/admin/**.
-            "GET /api/admin/stream",
+            // other /api/v1/admin path stays admin-only because SecurityConfig puts
+            // this exact rule before /api/v1/admin/**.
+            "GET /api/v1/admin/stream",
             // Technician offer stream, same ticket contract: the subscription
             // target is the technician resolved from the ticket, never the path.
-            // The sibling read endpoint GET /api/tecnicos/me/ofertas stays
+            // The sibling read endpoint GET /api/v1/tecnicos/me/ofertas stays
             // authenticated.
-            "GET /api/tecnicos/me/ofertas/stream",
+            "GET /api/v1/tecnicos/me/ofertas/stream",
             // Map view configuration: the map loader reads it before the user
             // signs in (login and registration show a map). It carries no
             // personal data, only the center, the metropolitan bounds, the zoom
             // and the radius ladder; the server key never leaves the backend.
-            "GET /api/config/maps");
+            "GET /api/v1/config/maps");
 
     /** Prefixes that are intentionally anonymous, subtree included. */
     public static final List<String> PREFIJOS = List.of(
@@ -90,7 +91,7 @@ public final class RutasPublicas {
 
     /**
      * Turns a registered pattern into a request path that can actually be
-     * dispatched, so {@code /api/tecnicos/{id}} becomes a concrete URL. The
+     * dispatched, so {@code /api/v1/tecnicos/{id}} becomes a concrete URL. The
      * security filter chain runs before argument resolution, so the substituted
      * value never has to exist: a 401 proves the path was gated, and a 404 or
      * 400 would mean the request was let through.

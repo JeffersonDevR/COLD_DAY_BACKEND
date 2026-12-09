@@ -28,9 +28,9 @@ class UsuarioApiRequestTest {
                 null,
                 true);
 
-        assertThat(request.nombre()).isEqualTo("Ana Maria");
-        assertThat(request.correo()).isEqualTo("ana@example.com");
-        assertThat(request.telefono()).isEqualTo("300 123 4567");
+        assertThat(request.name()).isEqualTo("Ana Maria");
+        assertThat(request.email()).isEqualTo("ana@example.com");
+        assertThat(request.phone()).isEqualTo("300 123 4567");
         // The password must stay byte-for-byte intact: normalization is for text, not secrets.
         assertThat(request.password()).isEqualTo("  secreto  ");
     }
@@ -38,11 +38,11 @@ class UsuarioApiRequestTest {
     @Test
     void correoIsRequiredNotJustWellFormed() {
         assertThat(camposInvalidos(new UsuarioApiRequest("Ana", null, "secreto", null, null, true)))
-                .contains("correo");
+                .contains("email");
         assertThat(camposInvalidos(new UsuarioApiRequest("Ana", "   ", "secreto", null, null, true)))
-                .contains("correo");
+                .contains("email");
         assertThat(camposInvalidos(new UsuarioApiRequest("Ana", "no-es-un-correo", "secreto", null, null, true)))
-                .contains("correo");
+                .contains("email");
     }
 
     @Test

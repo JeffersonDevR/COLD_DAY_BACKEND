@@ -27,7 +27,7 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
  * or blank claim to the empty string WITHOUT touching the repository, so
  * legacy tokens issued before the claim existed keep authenticating — the
  * display name is simply empty until the usuario re-logs in. Authoritative
- * reads (e.g. {@code GET /api/usuarios/me}) always resolve the aggregate from
+ * reads (e.g. {@code GET /api/v1/usuarios/me}) always resolve the aggregate from
  * the repository; the claim is never re-persisted from the token.
  */
 public record AuthenticatedUser(UsuarioId usuarioId, Rol rol, Set<Rol> roles, String nombre) {
