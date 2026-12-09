@@ -7,7 +7,7 @@ import com.sena.cold_day.core.shared.domain.Point;
 
 /**
  * Reduced order view attached to a dispatch offer, so the technician's offers
- * page can render each card without calling {@code GET /api/ot/{id}} (which
+ * page can render each card without calling {@code GET /api/v1/ot/{id}} (which
  * would 403: holding a pending offer is not participation in the order).
  *
  * <p><strong>Why this is not the full {@code OtApiResponse}.</strong> The

@@ -53,7 +53,7 @@ import com.sena.cold_day.core.shared.domain.Point;
 import com.sena.cold_day.core.shared.infrastructure.security.JwtTokenIssuer;
 
 /**
- * The signed warranty acta (POST /api/ot/{id}/acta, V11).
+ * The signed warranty acta (POST /api/v1/ot/{id}/acta, V11).
  *
  * <p>This is the endpoint that replaces a fake. The payment page used to toast
  * "Acta Generada" and print a verification code it fabricated from the order
@@ -107,7 +107,7 @@ class ActaGarantiaApiIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario);
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.FINALIZADA);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -131,7 +131,7 @@ class ActaGarantiaApiIT {
 
         // Reading the OT back over REST carries the acta state (not the ~1 MB
         // of ink), so the page can tell a signed acta from an unsigned one.
-        mockMvc.perform(get("/api/ot/" + ot.getId().valor())
+        mockMvc.perform(get("/api/v1/ot/" + ot.getId().valor())
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.actaFirmada").value(true))
@@ -148,7 +148,7 @@ class ActaGarantiaApiIT {
         Cliente cliente = crearCliente(clienteUsuario);
         Ot ot = otEnEstado(cliente.getId(), null, EstadoOt.FINALIZADA);
 
-        String cuerpo = mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        String cuerpo = mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -204,7 +204,7 @@ class ActaGarantiaApiIT {
         Cliente cliente = crearCliente(clienteUsuario);
         Ot ot = otEnEstado(cliente.getId(), null, EstadoOt.EN_CAMINO);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -228,7 +228,7 @@ class ActaGarantiaApiIT {
         Ot ot = otEnEstado(cliente.getId(), null, EstadoOt.FINALIZADA);
         String token = jwt(clienteUsuario, Rol.CLIENTE);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -238,7 +238,7 @@ class ActaGarantiaApiIT {
 
         // Re-signing would replace the document the client is already holding
         // and invalidate the code printed on it.
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma("data:image/png;base64,b3Ryb3I=")))
@@ -263,7 +263,7 @@ class ActaGarantiaApiIT {
 
         // The acta is the consumer's own declaration of conformity; the party
         // that performed the work must not sign (nor countersign) it.
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -282,7 +282,7 @@ class ActaGarantiaApiIT {
         crearCliente(intrusoUsuario);
         Ot ot = otEnEstado(dueno.getId(), null, EstadoOt.FINALIZADA);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))
@@ -295,7 +295,7 @@ class ActaGarantiaApiIT {
 
     @Test
     void rejectsUnauthenticatedActaSigning() throws Exception {
-        mockMvc.perform(post("/api/ot/" + UUID.randomUUID() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/acta")
                         .contentType(MediaType.APPLICATION_JSON).content(jsonFirma(FIRMA)))
                 .andExpect(status().isUnauthorized());
     }
@@ -310,7 +310,7 @@ class ActaGarantiaApiIT {
 
         // @NotBlank on FirmarActaApiRequest: the drawing may exist on the
         // canvas while exporting to a data URL yields nothing usable.
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"firmaDataUrl\":\"   \"}"))
@@ -328,7 +328,7 @@ class ActaGarantiaApiIT {
         Ot ot = otEnEstado(cliente.getId(), null, EstadoOt.FINALIZADA);
         String enorme = "data:image/png;base64," + "A".repeat(Ot.MAX_FIRMA_ACTA_CHARS);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(enorme)))
@@ -345,7 +345,7 @@ class ActaGarantiaApiIT {
     // ------------------------------------------------------------------ helpers
 
     private String leerCodigo(Ot ot, Long clienteUsuario) throws Exception {
-        String cuerpo = mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/acta")
+        String cuerpo = mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/acta")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(jsonFirma(FIRMA)))

@@ -702,11 +702,11 @@ export class SolicitarServicioPage {
 
     this.clientesApi
       .crearMiPerfil({
-        tipoCliente: datos.tipoCliente,
-        calle: datos.calle.trim(),
-        ciudad: datos.ciudad.trim(),
-        barrio: datos.barrio.trim() || undefined,
-        ubicacion: punto,
+        clientType: datos.tipoCliente,
+        street: datos.calle.trim(),
+        city: datos.ciudad.trim(),
+        neighborhood: datos.barrio.trim() || undefined,
+        location: punto,
       })
       .subscribe({
         next: (perfil) => {
@@ -811,7 +811,7 @@ export class SolicitarServicioPage {
    */
   private fijarCoordenadas(punto: Point): void {
     this.coordenadas.set(punto);
-    this.clientesApi.actualizarUbicacion({ latitud: punto.latitud, longitud: punto.longitud }).subscribe({
+    this.clientesApi.actualizarUbicacion({ latitude: punto.latitud, longitude: punto.longitud }).subscribe({
       error: () => {
         // La captura de ubicación no debe bloquear la creación de la OT.
       },

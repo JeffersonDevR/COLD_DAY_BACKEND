@@ -1,9 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { HttpErrorResponse, HttpHandlerFn, HttpRequest } from '@angular/common/http';
-import { firstValueFrom, throwError } from 'rxjs';
+import { HttpErrorResponse, HttpHandlerFn, HttpRequest, HttpResponse } from '@angular/common/http';
+import { firstValueFrom, of, throwError } from 'rxjs';
 import { ApiHttpError, errorInterceptor } from './error.interceptor';
 import { AuthService } from '../service/auth.service';
 import { ToastService } from '../alertas/toast.service';
+import { TokenStorageService } from '../service/token-storage.service';
 
 function run(url: string, error: unknown, isAuthenticated = true) {
   const auth = { isAuthenticated: () => isAuthenticated, logout: vi.fn() };
@@ -34,9 +35,9 @@ describe('errorInterceptor', () => {
     const error = new HttpErrorResponse({
       status: 400,
       error: { status: 400, message: 'Datos inválidos', fieldErrors: ['correo', 'password'] },
-      url: '/api/usuarios',
+      url: '/api/v1/usuarios',
     });
-    const { promise } = run('/api/usuarios', error);
+    const { promise } = run('/api/v1/usuarios', error);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect((caught as ApiHttpError).status).toBe(400);
@@ -48,9 +49,9 @@ describe('errorInterceptor', () => {
     const error = new HttpErrorResponse({
       status: 403,
       error: [{ status: 403, message: 'Prohibido' }],
-      url: '/api/x',
+      url: '/api/v1/x',
     });
-    const { promise } = run('/api/x', error, false);
+    const { promise } = run('/api/v1/x', error, false);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect((caught as ApiHttpError).status).toBe(403);
@@ -58,16 +59,16 @@ describe('errorInterceptor', () => {
   });
 
   it('usa el mensaje de texto cuando el body es string', async () => {
-    const error = new HttpErrorResponse({ status: 500, error: '  boom  ', url: '/api/x' });
-    const { promise } = run('/api/x', error, false);
+    const error = new HttpErrorResponse({ status: 500, error: '  boom  ', url: '/api/v1/x' });
+    const { promise } = run('/api/v1/x', error, false);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect((caught as ApiHttpError).message).toBe('boom');
   });
 
   it('aplica el mensaje por defecto según el status', async () => {
-    const error = new HttpErrorResponse({ status: 0, error: null, url: '/api/x' });
-    const { promise } = run('/api/x', error, false);
+    const error = new HttpErrorResponse({ status: 0, error: null, url: '/api/v1/x' });
+    const { promise } = run('/api/v1/x', error, false);
     const caught = await capture(promise);
     expect((caught as ApiHttpError).message).toBe(
       'No se pudo conectar con el servidor. Verifica que el backend esté en ejecución.',
@@ -76,7 +77,7 @@ describe('errorInterceptor', () => {
 
   it('propaga errores que no son HTTP', async () => {
     const original = new Error('inesperado');
-    const { promise } = run('/api/x', original, false);
+    const { promise } = run('/api/v1/x', original, false);
     const caught = await capture(promise);
     expect(caught).toBe(original);
   });
@@ -84,8 +85,8 @@ describe('errorInterceptor', () => {
   // Filtros resueltos: un status sin cuerpo legible jamás expone el mensaje
   // crudo de Angular (que incluye la URL) ni un código de status pelado.
   it('un status sin cuerpo legible responde copy neutra, no el mensaje crudo con la URL', async () => {
-    const error = new HttpErrorResponse({ status: 500, error: null, url: 'http://backend.local/api/admin/metricas' });
-    const { promise } = run('/api/admin/metricas', error, false);
+    const error = new HttpErrorResponse({ status: 500, error: null, url: 'http://backend.local/api/v1/admin/metricas' });
+    const { promise } = run('/api/v1/admin/metricas', error, false);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect((caught as ApiHttpError).message).toBe('Ocurrió un error inesperado. Inténtalo de nuevo.');
@@ -94,8 +95,8 @@ describe('errorInterceptor', () => {
   });
 
   it('cierra sesión ante 401 en un endpoint protegido', async () => {
-    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/ot' });
-    const { promise, auth, toast } = run('/api/ot', error, true);
+    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/v1/ot' });
+    const { promise, auth, toast } = run('/api/v1/ot', error, true);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect(toast.warning).toHaveBeenCalledTimes(1);
@@ -105,8 +106,8 @@ describe('errorInterceptor', () => {
   });
 
   it('no cierra sesión ante 401 en el login', async () => {
-    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/usuarios/login' });
-    const { promise, auth } = run('/api/usuarios/login', error, true);
+    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/v1/usuarios/login' });
+    const { promise, auth } = run('/api/v1/usuarios/login', error, true);
     const caught = await capture(promise);
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect(auth.logout).not.toHaveBeenCalled();
@@ -115,11 +116,60 @@ describe('errorInterceptor', () => {
   });
 
   it('un 401 sin sesión activa no marca el error como notificado', async () => {
-    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/ot' });
-    const { promise, auth, toast } = run('/api/ot', error, false);
+    const error = new HttpErrorResponse({ status: 401, error: null, url: '/api/v1/ot' });
+    const { promise, auth, toast } = run('/api/v1/ot', error, false);
     const caught = await capture(promise);
     expect(toast.warning).not.toHaveBeenCalled();
     expect(auth.logout).not.toHaveBeenCalled();
     expect((caught as ApiHttpError).sesionNotificada).toBe(false);
+  });
+});
+
+describe('errorInterceptor — renovación con refresh token', () => {
+  function runConRefresh(renovacionOk: boolean) {
+    const store: Record<string, string> = { 'coldday.refresh': 'r-1', 'coldday.token': 'jwt-viejo' };
+    const auth = {
+      isAuthenticated: () => true,
+      logout: vi.fn(),
+      renovarSesion: vi.fn(() => {
+        if (renovacionOk) store['coldday.token'] = 'jwt-nuevo';
+        return of(renovacionOk);
+      }),
+    };
+    const tokens = { getRefreshToken: () => store['coldday.refresh'], getRawToken: () => store['coldday.token'] };
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: ToastService, useValue: { warning: vi.fn() } },
+        { provide: TokenStorageService, useValue: tokens },
+      ],
+    });
+    const llamadas: HttpRequest<unknown>[] = [];
+    const next: HttpHandlerFn = (r) => {
+      llamadas.push(r);
+      return llamadas.length === 1
+        ? throwError(() => new HttpErrorResponse({ status: 401, url: '/api/v1/ot' }))
+        : of(new HttpResponse({ status: 200 }));
+    };
+    const promise = TestBed.runInInjectionContext(() =>
+      firstValueFrom(errorInterceptor(new HttpRequest('GET', '/api/v1/ot'), next)),
+    );
+    return { promise, auth, llamadas };
+  }
+
+  it('ante un 401 renueva la sesión y reintenta una vez con el JWT nuevo', async () => {
+    const { promise, auth, llamadas } = runConRefresh(true);
+    await promise;
+    expect(auth.renovarSesion).toHaveBeenCalledTimes(1);
+    expect(llamadas).toHaveLength(2);
+    expect(llamadas[1].headers.get('Authorization')).toBe('Bearer jwt-nuevo');
+  });
+
+  it('si la renovación falla propaga el 401 y cierra la sesión', async () => {
+    const { promise, auth, llamadas } = runConRefresh(false);
+    const caught = await capture(promise);
+    expect((caught as ApiHttpError).status).toBe(401);
+    expect(llamadas).toHaveLength(1);
+    expect(auth.logout).toHaveBeenCalled();
   });
 });

@@ -38,7 +38,7 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
  * <p>Each live offer is composed with a reduced view of its order and the
  * client's display name. The order is fetched in a single batch query (never a
  * per-offer loop): the whole point of this enrichment is to spare the client
- * the {@code GET /api/ot/{id}} call that a pending-offer holder is not
+ * the {@code GET /api/v1/ot/{id}} call that a pending-offer holder is not
  * authorized to make. An offer whose order cannot be resolved is returned with
  * a null order instead of failing the whole list.
  */

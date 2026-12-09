@@ -148,8 +148,24 @@ public class OtRepositoryAdapter implements OtRepository {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Ot> listarTodas() {
-        return repository.findAll().stream().map(OtJpaEntity::toDomain).toList();
+    public List<Ot> listarTodas(int pagina, int tamano) {
+        return repository.findAll(org.springframework.data.domain.PageRequest.of(pagina, tamano,
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "creadaEn")))
+                .stream().map(OtJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Ot> buscarPorCliente(ClienteId clienteId, int pagina, int tamano) {
+        return repository.findByClienteIdOrderByCreadaEnDesc(clienteId.valor(),
+                org.springframework.data.domain.PageRequest.of(pagina, tamano)).stream().map(OtJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Ot> buscarPorTecnico(TecnicoId tecnicoId, int pagina, int tamano) {
+        return repository.findByTecnicoIdOrderByCreadaEnDesc(tecnicoId.valor(),
+                org.springframework.data.domain.PageRequest.of(pagina, tamano)).stream().map(OtJpaEntity::toDomain).toList();
     }
 
     /**

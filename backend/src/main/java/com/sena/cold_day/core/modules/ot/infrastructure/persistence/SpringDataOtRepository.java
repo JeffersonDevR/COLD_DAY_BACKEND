@@ -20,6 +20,10 @@ public interface SpringDataOtRepository extends JpaRepository<OtJpaEntity, UUID>
 
     List<OtJpaEntity> findByClienteId(UUID clienteId);
 
+    List<OtJpaEntity> findByClienteIdOrderByCreadaEnDesc(UUID clienteId, org.springframework.data.domain.Pageable pagina);
+
+    List<OtJpaEntity> findByTecnicoIdOrderByCreadaEnDesc(UUID tecnicoId, org.springframework.data.domain.Pageable pagina);
+
     List<OtJpaEntity> findByTecnicoId(UUID tecnicoId);
 
     List<OtJpaEntity> findByEstadoAndVentanaExpiraEnLessThanEqual(EstadoOt estado, Instant ahora);

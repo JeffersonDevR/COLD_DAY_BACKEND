@@ -55,6 +55,8 @@ public class AutenticarUsuarioUseCase {
      * un correo inexistente respondia de inmediato y uno existente tardaba un
      * bcrypt (coste 12, ~200-400 ms): enumeracion de cuentas por tiempo.
      */
+    private final EmitirRefreshTokenUseCase emitirRefresh;
+
     private final String hashSenuelo;
 
     private final Cache<String, Integer> fallosPorCuenta = Caffeine.newBuilder()
@@ -63,7 +65,8 @@ public class AutenticarUsuarioUseCase {
             .build();
 
     public AutenticarUsuarioUseCase(UsuarioRepository usuarioRepository, PasswordEncoderPort passwordEncoder,
-            TokenIssuer tokenIssuer, RolesDePerfilPort rolesDePerfil) {
+            TokenIssuer tokenIssuer, RolesDePerfilPort rolesDePerfil, EmitirRefreshTokenUseCase emitirRefresh) {
+        this.emitirRefresh = emitirRefresh;
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenIssuer = tokenIssuer;
@@ -112,7 +115,9 @@ public class AutenticarUsuarioUseCase {
         Set<Rol> roles = rolesDePerfil.resolver(usuario.getUsuarioId(), usuario.getRol());
         var token = tokenIssuer.emitir(usuario.getUsuarioId(), usuario.getNombre(), roles,
                 usuario.getRol(), usuario.getTokenVersion());
-        return new TokenResponse(token.valor(), token.expiracion(), usuario.getRol().name(), List.copyOf(roles));
+        String refresh = emitirRefresh.nuevaSesion(usuario.getUsuarioId(), usuario.getTokenVersion());
+        return new TokenResponse(token.valor(), token.expiracion(), usuario.getRol().name(), List.copyOf(roles),
+                refresh);
     }
 
     private boolean cuentaBloqueada(String clave) {

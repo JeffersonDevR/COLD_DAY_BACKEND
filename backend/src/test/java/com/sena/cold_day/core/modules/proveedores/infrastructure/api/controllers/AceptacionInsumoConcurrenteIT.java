@@ -163,7 +163,7 @@ class AceptacionInsumoConcurrenteIT {
             CountDownLatch disparar) throws Exception {
         listos.countDown();
         disparar.await(10, TimeUnit.SECONDS);
-        return mockMvc.perform(post("/api/insumos/" + oferta.getId().valor() + "/aceptar")
+        return mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"etaMinutos\":30}")
                         .header("Authorization", "Bearer " + token))

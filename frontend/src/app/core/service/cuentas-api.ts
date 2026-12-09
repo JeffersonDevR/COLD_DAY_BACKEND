@@ -49,7 +49,11 @@ export class CuentasApi {
       ]);
       return of({ id, ...cuenta, activa: true }).pipe(delay(200));
     }
-    return this.http.post<CuentaInterna>(this.apiConfig.url('/admin/cuentas'), cuenta);
+    return this.http.post<CuentaInterna>(this.apiConfig.url('/admin/cuentas'), {
+      name: cuenta.nombre,
+      email: cuenta.correo,
+      role: cuenta.rol,
+    });
   }
 
   cambiarEstado(id: number, activa: boolean): Observable<void> {

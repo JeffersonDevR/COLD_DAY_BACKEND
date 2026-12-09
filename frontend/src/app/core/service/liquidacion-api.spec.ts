@@ -45,34 +45,34 @@ describe('LiquidacionApi', () => {
 
   it('getLiquidacionesPorTecnico traduce la lista', async () => {
     const promise = firstValueFrom(api.getLiquidacionesPorTecnico('TEC-001'));
-    http.expectOne('/api/tecnicos/me/liquidaciones').flush([liquidacionDto()]);
+    http.expectOne('/api/v1/tecnicos/me/liquidaciones').flush([liquidacionDto()]);
     expect((await promise)[0].montoServicio).toBe(100000);
   });
 
   it('getLiquidacionesPendientesAdmin traduce la lista', async () => {
     const promise = firstValueFrom(api.getLiquidacionesPendientesAdmin());
-    http.expectOne('/api/admin/liquidaciones/pendientes').flush([liquidacionDto({ estado: 'EN_VERIFICACION' })]);
+    http.expectOne('/api/v1/admin/liquidaciones/pendientes').flush([liquidacionDto({ estado: 'EN_VERIFICACION' })]);
     expect((await promise)[0].estado).toBe('EN_VERIFICACION');
   });
 
   it('getTodasLiquidaciones traduce la lista', async () => {
     const promise = firstValueFrom(api.getTodasLiquidaciones());
-    http.expectOne('/api/admin/liquidaciones').flush([liquidacionDto(), liquidacionDto({ id: 'l2' })]);
+    http.expectOne('/api/v1/admin/liquidaciones').flush([liquidacionDto(), liquidacionDto({ id: 'l2' })]);
     expect((await promise).length).toBe(2);
   });
 
   it('subirComprobante solo envía comprobanteUrl', async () => {
     const promise = firstValueFrom(api.subirComprobante('l1', 'http://img', 'ref-1'));
-    const req = http.expectOne('/api/liquidaciones/l1/comprobante');
+    const req = http.expectOne('/api/v1/liquidaciones/l1/comprobante');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ comprobanteUrl: 'http://img' });
+    expect(req.request.body).toEqual({ receiptUrl: 'http://img' });
     req.flush(null);
     await promise;
   });
 
   it('aprobarLiquidacion hace POST', async () => {
     const promise = firstValueFrom(api.aprobarLiquidacion('l1'));
-    const req = http.expectOne('/api/admin/liquidaciones/l1/aprobar');
+    const req = http.expectOne('/api/v1/admin/liquidaciones/l1/aprobar');
     expect(req.request.method).toBe('POST');
     req.flush(null);
     await promise;
@@ -80,17 +80,17 @@ describe('LiquidacionApi', () => {
 
   it('rechazarLiquidacion envía el motivo', async () => {
     const promise = firstValueFrom(api.rechazarLiquidacion('l1', 'comprobante ilegible'));
-    const req = http.expectOne('/api/admin/liquidaciones/l1/rechazar');
-    expect(req.request.body).toEqual({ motivo: 'comprobante ilegible' });
+    const req = http.expectOne('/api/v1/admin/liquidaciones/l1/rechazar');
+    expect(req.request.body).toEqual({ reason: 'comprobante ilegible' });
     req.flush(null);
     await promise;
   });
 
   it('registrarPago envía montoCobrado y medioPago', async () => {
     const promise = firstValueFrom(api.registrarPago('ot1', 80000, 'TRANSFERENCIA'));
-    const req = http.expectOne('/api/liquidaciones/ot/ot1');
+    const req = http.expectOne('/api/v1/liquidaciones/ot/ot1');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ montoCobrado: 80000, medioPago: 'TRANSFERENCIA' });
+    expect(req.request.body).toEqual({ amountCharged: 80000, paymentMethod: 'TRANSFERENCIA' });
     req.flush(liquidacionDto({ montoCobrado: 80000, medioPago: 'TRANSFERENCIA' }));
     expect((await promise).montoServicio).toBe(80000);
   });
@@ -105,7 +105,7 @@ describe('LiquidacionApi', () => {
 
   it('getArchivoComprobante pide el enlace temporal del comprobante de una liquidación', async () => {
     const promise = firstValueFrom(api.getArchivoComprobante('l1'));
-    http.expectOne('/api/admin/liquidaciones/l1/comprobante/archivo')
+    http.expectOne('/api/v1/admin/liquidaciones/l1/comprobante/archivo')
       .flush({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect((await promise).venceEn).toBe('2026-11-30T10:05:00Z');
   });
@@ -118,7 +118,7 @@ describe('LiquidacionApi', () => {
   it('subirArchivoComprobante envía el archivo como multipart y traduce la liquidación', async () => {
     const archivo = new File([new Uint8Array([255, 216, 255])], 'consignacion.jpg', { type: 'image/jpeg' });
     const promise = firstValueFrom(api.subirArchivoComprobante('l1', archivo));
-    const req = http.expectOne('/api/liquidaciones/l1/comprobante/archivo');
+    const req = http.expectOne('/api/v1/liquidaciones/l1/comprobante/archivo');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toBeInstanceOf(FormData);
     expect((req.request.body as FormData).get('archivo')).toBe(archivo);
@@ -137,7 +137,7 @@ describe('LiquidacionApi', () => {
 
   it('getMiArchivoComprobante pide el enlace temporal del comprobante de una liquidación propia', async () => {
     const promise = firstValueFrom(api.getMiArchivoComprobante('l1'));
-    const req = http.expectOne('/api/liquidaciones/l1/comprobante/archivo');
+    const req = http.expectOne('/api/v1/liquidaciones/l1/comprobante/archivo');
     expect(req.request.method).toBe('GET');
     req.flush({ url: 'https://bucket.test/c.jpg?X-Amz-Expires=300', venceEn: '2026-11-30T10:05:00Z' });
     expect((await promise).url).toContain('X-Amz-Expires=300');

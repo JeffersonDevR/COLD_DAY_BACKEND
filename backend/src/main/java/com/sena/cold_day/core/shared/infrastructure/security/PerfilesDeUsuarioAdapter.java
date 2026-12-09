@@ -9,7 +9,7 @@ import com.sena.cold_day.core.modules.usuarios.domain.services.PerfilesDeUsuario
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /**
- * Resolves the profile ids of {@code GET /api/usuarios/me} (preparacion-ionic
+ * Resolves the profile ids of {@code GET /api/v1/usuarios/me} (preparacion-ionic
  * B3), wired with the same repositories as {@link RolesDePerfilAdapter} so the
  * capability set and the profile map read the same source of truth:
  * technician profile is ACTIVE-only ({@code findByUsuarioIdAndActivoTrue});

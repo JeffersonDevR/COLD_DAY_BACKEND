@@ -52,7 +52,7 @@ describe('OtApi', () => {
 
   it('getOtById traduce la respuesta', async () => {
     const promise = firstValueFrom(api.getOtById('ot1'));
-    const req = http.expectOne('/api/ot/ot1');
+    const req = http.expectOne('/api/v1/ot/ot1');
     expect(req.request.method).toBe('GET');
     req.flush(otDto());
     expect((await promise)?.punto).toEqual({ latitud: 4.6, longitud: -74.1 });
@@ -60,7 +60,7 @@ describe('OtApi', () => {
 
   it('iniciarDesplazamiento hace POST sin cuerpo', async () => {
     const promise = firstValueFrom(api.iniciarDesplazamiento('ot1'));
-    const req = http.expectOne('/api/ot/ot1/iniciar-desplazamiento');
+    const req = http.expectOne('/api/v1/ot/ot1/iniciar-desplazamiento');
     expect(req.request.method).toBe('POST');
     req.flush(null);
     await promise;
@@ -74,13 +74,13 @@ describe('OtApi', () => {
     const promise = firstValueFrom(
       api.registrarDiagnostico('ot1', { diagnostico: 'falla', manoDeObra: 1000, repuestos: 500 }),
     );
-    const req = http.expectOne('/api/ot/ot1/diagnostico');
+    const req = http.expectOne('/api/v1/ot/ot1/diagnostico');
     expect(req.request.body).toEqual({
-      fallaDetectada: 'falla',
-      observaciones: undefined,
-      costoManoObra: 1000,
-      costoRepuestos: 500,
-      insumos: [],
+      detectedFault: 'falla',
+      notes: undefined,
+      laborCost: 1000,
+      partsCost: 500,
+      supplies: [],
     });
     req.flush(null);
     await promise;
@@ -88,26 +88,26 @@ describe('OtApi', () => {
 
   it('finalizarOt y cancelarOt usan sus endpoints', async () => {
     const finalizar = firstValueFrom(api.finalizarOt('ot1', 'EFECTIVO'));
-    http.expectOne('/api/ot/ot1/finalizar').flush(null);
+    http.expectOne('/api/v1/ot/ot1/finalizar').flush(null);
     await finalizar;
 
     const cancelar = firstValueFrom(api.cancelarOt('ot1', 'ya no aplica', 'CLIENTE'));
-    const req = http.expectOne('/api/ot/ot1/cancelar');
-    expect(req.request.body).toEqual({ motivo: 'ya no aplica' });
+    const req = http.expectOne('/api/v1/ot/ot1/cancelar');
+    expect(req.request.body).toEqual({ reason: 'ya no aplica' });
     req.flush(null);
     await cancelar;
   });
 
   it('getTecnicoUbicacion mapea el punto', async () => {
     const promise = firstValueFrom(api.getTecnicoUbicacion('ot1'));
-    http.expectOne('/api/ot/ot1/tecnico-ubicacion').flush({ latitud: 1, longitud: 2, extra: 'x' });
+    http.expectOne('/api/v1/ot/ot1/tecnico-ubicacion').flush({ latitud: 1, longitud: 2, extra: 'x' });
     expect(await promise).toEqual({ latitud: 1, longitud: 2 });
   });
 
   it('getTecnicoUbicacion devuelve null ante 404 (todavía no hay posición)', async () => {
     const promise = firstValueFrom(api.getTecnicoUbicacion('ot1'));
     http
-      .expectOne('/api/ot/ot1/tecnico-ubicacion')
+      .expectOne('/api/v1/ot/ot1/tecnico-ubicacion')
       .flush('boom', { status: 404, statusText: 'Not Found' });
     expect(await promise).toBeNull();
   });
@@ -115,7 +115,7 @@ describe('OtApi', () => {
   it('getTecnicoUbicacion propaga un 500 en vez de disfrazarlo de "sin posición"', async () => {
     const promise = firstValueFrom(api.getTecnicoUbicacion('ot1'));
     http
-      .expectOne('/api/ot/ot1/tecnico-ubicacion')
+      .expectOne('/api/v1/ot/ot1/tecnico-ubicacion')
       .flush('boom', { status: 500, statusText: 'Server Error' });
     await expect(promise).rejects.toMatchObject({ status: 500 });
   });
@@ -123,14 +123,14 @@ describe('OtApi', () => {
   it('getTecnicoUbicacion propaga un 403 (orden ajena o sin permiso)', async () => {
     const promise = firstValueFrom(api.getTecnicoUbicacion('ot1'));
     http
-      .expectOne('/api/ot/ot1/tecnico-ubicacion')
+      .expectOne('/api/v1/ot/ot1/tecnico-ubicacion')
       .flush('boom', { status: 403, statusText: 'Forbidden' });
     await expect(promise).rejects.toMatchObject({ status: 403 });
   });
 
   it('getHistorial traduce la lista', async () => {
     const promise = firstValueFrom(api.getHistorial('ot1'));
-    http.expectOne('/api/ot/ot1/historial').flush([
+    http.expectOne('/api/v1/ot/ot1/historial').flush([
       { estadoOrigen: 'SOLICITADA', estadoDestino: 'ASIGNADA', actor: 'SISTEMA', ocurridoEn: '2026-01-01', motivo: null },
     ]);
     const historial = await promise;

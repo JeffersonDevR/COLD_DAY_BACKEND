@@ -240,12 +240,12 @@ export function aActaGarantia(dto: ActaGarantiaApiResponse): ActaGarantia {
  */
 export function aOtApiRequest(req: OtRequest): OtApiRequest {
   return {
-    categoriaServicio: req.categoriaServicio,
-    descripcionFalla: req.descripcionFalla,
-    evidenciaUrls: req.evidenciaUrls,
-    direccion: req.direccion,
-    latitud: req.latitud,
-    longitud: req.longitud,
+    serviceCategory: req.categoriaServicio,
+    faultDescription: req.descripcionFalla,
+    evidenceUrls: req.evidenciaUrls,
+    address: req.direccion,
+    latitude: req.latitud,
+    longitude: req.longitud,
   };
 }
 
@@ -256,15 +256,15 @@ export function aOtApiRequest(req: OtRequest): OtApiRequest {
  */
 export function aDiagnosticoApiRequest(diag: DiagnosticoRequest): DiagnosticoApiRequest {
   return {
-    fallaDetectada: diag.fallaDetectada ?? diag.diagnostico ?? '',
-    observaciones: diag.observaciones,
-    costoManoObra: diag.costoManoObra ?? diag.manoDeObra ?? 0,
-    costoRepuestos: diag.costoRepuestos ?? diag.repuestos ?? 0,
+    detectedFault: diag.fallaDetectada ?? diag.diagnostico ?? '',
+    notes: diag.observaciones,
+    laborCost: diag.costoManoObra ?? diag.manoDeObra ?? 0,
+    partsCost: diag.costoRepuestos ?? diag.repuestos ?? 0,
     // AD12: los insumos reemplazan al vestigial `repuestosSugeridos` y viajan
     // al contrato real del backend (POST /api/ot/{id}/diagnostico).
-    insumos: (diag.insumos ?? []).map((linea) => ({
-      descripcion: linea.descripcion,
-      cantidad: linea.cantidad,
+    supplies: (diag.insumos ?? []).map((linea) => ({
+      description: linea.descripcion,
+      quantity: linea.cantidad,
     })),
   };
 }
@@ -278,10 +278,10 @@ export function aDiagnosticoApiRequest(diag: DiagnosticoRequest): DiagnosticoApi
 export function aInsumoSolicitudApiRequest(solicitud: InsumoSolicitud): InsumoSolicitudApiRequest {
   const observaciones = solicitud.observaciones?.trim();
   return {
-    observaciones: observaciones ?? null,
-    insumos: solicitud.insumos.map((linea) => ({
-      descripcion: linea.descripcion.trim(),
-      cantidad: linea.cantidad,
+    notes: observaciones ?? null,
+    supplies: solicitud.insumos.map((linea) => ({
+      description: linea.descripcion.trim(),
+      quantity: linea.cantidad,
     })),
   };
 }

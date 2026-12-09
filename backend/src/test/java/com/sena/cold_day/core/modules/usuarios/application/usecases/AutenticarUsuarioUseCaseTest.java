@@ -36,6 +36,7 @@ class AutenticarUsuarioUseCaseTest {
     @Mock PasswordEncoderPort passwordEncoder;
     @Mock TokenIssuer tokenIssuer;
     @Mock RolesDePerfilPort rolesDePerfil;
+    @Mock EmitirRefreshTokenUseCase emitirRefresh;
     @InjectMocks AutenticarUsuarioUseCase autenticar;
 
     private Usuario usuario() {
@@ -50,10 +51,12 @@ class AutenticarUsuarioUseCaseTest {
         when(rolesDePerfil.resolver(new UsuarioId(10L), Rol.TECNICO)).thenReturn(Set.of(Rol.TECNICO));
         when(tokenIssuer.emitir(new UsuarioId(10L), "Ana", Set.of(Rol.TECNICO), Rol.TECNICO, 0))
                 .thenReturn(Token.de("jwt", Instant.now().plusSeconds(60)));
+        when(emitirRefresh.nuevaSesion(new UsuarioId(10L), 0)).thenReturn("refresh-1");
 
         TokenResponse response = autenticar.autenticar("ana@example.com", "secreto");
 
         assertThat(response.token()).isEqualTo("jwt");
+        assertThat(response.refreshToken()).isEqualTo("refresh-1");
         assertThat(response.rol()).isEqualTo("TECNICO");
         assertThat(response.roles()).containsExactly(Rol.TECNICO);
         assertThat(response.expiracion()).isNotNull();

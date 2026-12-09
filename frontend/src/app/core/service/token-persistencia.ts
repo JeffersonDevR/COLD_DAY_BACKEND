@@ -11,6 +11,8 @@ import { InjectionToken } from '@angular/core';
 export interface PersistenciaToken {
   /** Guarda el token, o lo borra con `null`. Fire-and-forget: nunca lanza. */
   guardar(token: string | null): void;
+  /** Persistencia del refresh token (opcional: solo móvil usa almacenamiento nativo). */
+  guardarRefresh?(token: string | null): void;
 }
 
 export const TOKEN_PERSISTENCIA = new InjectionToken<PersistenciaToken | null>(

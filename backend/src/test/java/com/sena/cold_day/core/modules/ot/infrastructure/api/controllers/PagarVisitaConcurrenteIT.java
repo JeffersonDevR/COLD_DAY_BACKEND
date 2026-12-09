@@ -54,7 +54,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.JwtTokenIssuer;
 
 /**
  * HTTP-level proof of the deterministic conflict on concurrent visit payments
- * (task H2): two simultaneous {@code POST /api/ot/{id}/pagar-visita} requests
+ * (task H2): two simultaneous {@code POST /api/v1/ot/{id}/pagar-visita} requests
  * authenticated as the owning client resolve to exactly one 200 and one 409,
  * never a 500, and persist a single charge.
  *
@@ -164,7 +164,7 @@ class PagarVisitaConcurrenteIT {
             throws Exception {
         listos.countDown();
         disparar.await(10, TimeUnit.SECONDS);
-        return mockMvc.perform(post("/api/ot/" + otId + "/pagar-visita")
+        return mockMvc.perform(post("/api/v1/ot/" + otId + "/pagar-visita")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"medioPago\":\"" + MEDIO_PAGO + "\"}"))

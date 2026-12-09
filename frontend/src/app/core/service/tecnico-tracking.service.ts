@@ -91,7 +91,7 @@ export class TecnicoTrackingService {
     // Posición recibida y válida: ya no hay motivo que mostrar.
     this.motivo.set(null);
     this.tecnicosApi
-      .actualizarUbicacion({ latitud: punto.latitud, longitud: punto.longitud })
+      .actualizarUbicacion({ latitude: punto.latitud, longitude: punto.longitud })
       .subscribe({
         error: (err: unknown) => {
           // 404: la cuenta no tiene un perfil de técnico activo. Reintentar en

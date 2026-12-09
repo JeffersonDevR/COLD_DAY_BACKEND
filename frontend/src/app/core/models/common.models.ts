@@ -157,6 +157,8 @@ export interface UsuarioResponse {
  */
 export interface TokenResponse {
   token: string;
+  /** Refresh token opaco (solo en login y renovación; el JWT reemitido tras adquirir un perfil no lo trae). */
+  refreshToken?: string;
   expiracion: string;
   rol: Rol;
   /**

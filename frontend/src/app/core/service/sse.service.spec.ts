@@ -111,18 +111,18 @@ describe('SseService', () => {
   it('pide el ticket y abre el EventSource con el ticket en la query', () => {
     api.abrirOtStream('ot1').subscribe();
 
-    const ticket = http.expectOne('/api/sse/ticket');
+    const ticket = http.expectOne('/api/v1/sse/ticket');
     expect(ticket.request.method).toBe('POST');
     ticket.flush({ codigo: 't1', expiraEnSegundos: 30 });
 
     expect(FakeEventSource.instancias.length).toBe(1);
-    expect(FakeEventSource.ultima.url).toBe('/api/ot/ot1/stream?ticket=t1');
+    expect(FakeEventSource.ultima.url).toBe('/api/v1/ot/ot1/stream?ticket=t1');
   });
 
   it('parsea y emite un evento ot-estado-cambiado', () => {
     const recibidos: OtEstadoCambiado[] = [];
     api.abrirOtStream('ot1').subscribe((payload) => recibidos.push(payload));
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
 
     FakeEventSource.ultima.simularChunk(
       'event: ot-estado-cambiado\ndata: {"otId":"ot1","origen":"EN_CAMINO","destino":"EN_DIAGNOSTICO"}\n\n',
@@ -134,7 +134,7 @@ describe('SseService', () => {
   it('un comentario :ping no produce emisión', () => {
     const recibidos: OtEstadoCambiado[] = [];
     api.abrirOtStream('ot1').subscribe((payload) => recibidos.push(payload));
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
 
     FakeEventSource.ultima.simularChunk(':ping\n\n');
 
@@ -144,7 +144,7 @@ describe('SseService', () => {
   it('descarta un payload malformado sin cerrar el stream', () => {
     const recibidos: OtEstadoCambiado[] = [];
     const sub = api.abrirOtStream('ot1').subscribe((payload) => recibidos.push(payload));
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
     const fuente = FakeEventSource.ultima;
 
     fuente.simularChunk('event: ot-estado-cambiado\ndata: {no-json\n\n');
@@ -157,7 +157,7 @@ describe('SseService', () => {
   it('ante un error cierra la fuente y pide un ticket NUEVO antes de reabrir', () => {
     vi.useFakeTimers();
     api.abrirOtStream('ot1').subscribe();
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
     const primera = FakeEventSource.ultima;
 
     primera.fallar();
@@ -165,22 +165,22 @@ describe('SseService', () => {
     // Cerró la fuente quemada...
     expect(primera.cerrado).toBe(true);
     // ...y aún no hay reintento: respeta el backoff.
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
 
     vi.advanceTimersByTime(1000);
 
-    const segundoTicket = http.expectOne('/api/sse/ticket');
+    const segundoTicket = http.expectOne('/api/v1/sse/ticket');
     segundoTicket.flush({ codigo: 't2', expiraEnSegundos: 30 });
 
     expect(FakeEventSource.instancias.length).toBe(2);
     expect(FakeEventSource.ultima).not.toBe(primera);
-    expect(FakeEventSource.ultima.url).toBe('/api/ot/ot1/stream?ticket=t2');
+    expect(FakeEventSource.ultima.url).toBe('/api/v1/ot/ot1/stream?ticket=t2');
   });
 
   it('al desuscribirse cierra la fuente y cancela el reintento pendiente', () => {
     vi.useFakeTimers();
     const sub = api.abrirOtStream('ot1').subscribe();
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
     const fuente = FakeEventSource.ultima;
 
     fuente.fallar(); // programa un reintento con backoff
@@ -190,7 +190,7 @@ describe('SseService', () => {
 
     vi.advanceTimersByTime(60000);
     // Tras el teardown no debe pedirse otro ticket ni abrir otra fuente.
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
     expect(FakeEventSource.instancias.length).toBe(1);
   });
 
@@ -198,13 +198,13 @@ describe('SseService', () => {
     vi.useFakeTimers();
     api.abrirOtStream('ot1').subscribe({ error: () => undefined });
     http
-      .expectOne('/api/sse/ticket')
+      .expectOne('/api/v1/sse/ticket')
       .flush('no autorizado', { status: 401, statusText: 'Unauthorized' });
 
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
     vi.advanceTimersByTime(1000);
 
-    http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+    http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
     expect(FakeEventSource.instancias.length).toBe(1);
   });
 
@@ -215,13 +215,13 @@ describe('SseService', () => {
 
     // 5 fallos consecutivos: 4 reintentos con backoff y el 5.º se rinde.
     for (let intento = 0; intento < 5; intento++) {
-      http.expectOne('/api/sse/ticket').flush({ codigo: `t${intento}`, expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: `t${intento}`, expiraEnSegundos: 30 });
       FakeEventSource.ultima.fallar();
       if (intento < 4) vi.advanceTimersByTime(RETARDO_PARA_TEST);
     }
 
     expect(error?.message).toContain('stream');
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
   });
 
   it('en modo mock no abre EventSource ni pide ticket', () => {
@@ -230,7 +230,7 @@ describe('SseService', () => {
     api.abrirOtStream('ot1').subscribe({ complete: () => (completo = true) });
 
     expect(completo).toBe(true);
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
     expect(FakeEventSource.instancias.length).toBe(0);
   });
 
@@ -240,7 +240,7 @@ describe('SseService', () => {
     api.abrirOtStream('ot1').subscribe({ complete: () => (completo = true) });
 
     expect(completo).toBe(true);
-    http.expectNone('/api/sse/ticket');
+    http.expectNone('/api/v1/sse/ticket');
   });
 
   /**
@@ -248,12 +248,12 @@ describe('SseService', () => {
    * genérico con los otros dos, así que se verifica el mismo transporte.
    */
   describe('canal de ofertas (helper compartido)', () => {
-    it('abre /api/tecnicos/me/ofertas/stream y escucha oferta-creada', () => {
+    it('abre /api/v1/tecnicos/me/ofertas/stream y escucha oferta-creada', () => {
       const recibidas: OfertaCreada[] = [];
       api.abrirOfertasTecnico().subscribe((payload) => recibidas.push(payload));
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
 
-      expect(FakeEventSource.ultima.url).toBe('/api/tecnicos/me/ofertas/stream?ticket=t1');
+      expect(FakeEventSource.ultima.url).toBe('/api/v1/tecnicos/me/ofertas/stream?ticket=t1');
 
       FakeEventSource.ultima.simularChunk('event: oferta-creada\ndata: {"otId":"ot9"}\n\n');
 
@@ -263,31 +263,31 @@ describe('SseService', () => {
     it('ante un error pide un ticket NUEVO antes de reabrir', () => {
       vi.useFakeTimers();
       api.abrirOfertasTecnico().subscribe();
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
       const primera = FakeEventSource.ultima;
 
       primera.fallar();
       expect(primera.cerrado).toBe(true);
-      http.expectNone('/api/sse/ticket');
+      http.expectNone('/api/v1/sse/ticket');
 
       vi.advanceTimersByTime(1000);
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't2', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't2', expiraEnSegundos: 30 });
 
-      expect(FakeEventSource.ultima.url).toBe('/api/tecnicos/me/ofertas/stream?ticket=t2');
+      expect(FakeEventSource.ultima.url).toBe('/api/v1/tecnicos/me/ofertas/stream?ticket=t2');
     });
   });
 
   describe('canal de administración', () => {
-    it('abre /api/admin/stream y escucha admin-actividad', () => {
+    it('abre /api/v1/admin/stream y escucha admin-actividad', () => {
       const recibidas: AdminActividad[] = [];
       api.abrirAdminStream().subscribe((payload) => recibidas.push(payload));
 
-      const ticket = http.expectOne('/api/sse/ticket');
+      const ticket = http.expectOne('/api/v1/sse/ticket');
       expect(ticket.request.method).toBe('POST');
       ticket.flush({ codigo: 't1', expiraEnSegundos: 30 });
 
       expect(FakeEventSource.instancias.length).toBe(1);
-      expect(FakeEventSource.ultima.url).toBe('/api/admin/stream?ticket=t1');
+      expect(FakeEventSource.ultima.url).toBe('/api/v1/admin/stream?ticket=t1');
 
       FakeEventSource.ultima.simularChunk(
         'event: admin-actividad\ndata: {"tipo":"LIQUIDACION_APROBADA","id":"liq-1","ocurridaEn":"2026-10-30T10:00:00Z"}\n\n',
@@ -301,7 +301,7 @@ describe('SseService', () => {
     it('descarta un tipo desconocido sin cerrar el stream', () => {
       const recibidas: AdminActividad[] = [];
       const sub = api.abrirAdminStream().subscribe((payload) => recibidas.push(payload));
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
       const fuente = FakeEventSource.ultima;
 
       fuente.simularChunk(
@@ -316,25 +316,25 @@ describe('SseService', () => {
     it('ante un error pide un ticket NUEVO antes de reabrir el canal admin', () => {
       vi.useFakeTimers();
       api.abrirAdminStream().subscribe();
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
       const primera = FakeEventSource.ultima;
 
       primera.fallar();
 
       expect(primera.cerrado).toBe(true);
-      http.expectNone('/api/sse/ticket');
+      http.expectNone('/api/v1/sse/ticket');
 
       vi.advanceTimersByTime(1000);
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't2', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't2', expiraEnSegundos: 30 });
 
       expect(FakeEventSource.instancias.length).toBe(2);
-      expect(FakeEventSource.ultima.url).toBe('/api/admin/stream?ticket=t2');
+      expect(FakeEventSource.ultima.url).toBe('/api/v1/admin/stream?ticket=t2');
     });
 
     it('al desuscribirse cierra la fuente y cancela el reintento pendiente', () => {
       vi.useFakeTimers();
       const sub = api.abrirAdminStream().subscribe();
-      http.expectOne('/api/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
+      http.expectOne('/api/v1/sse/ticket').flush({ codigo: 't1', expiraEnSegundos: 30 });
       const fuente = FakeEventSource.ultima;
 
       fuente.fallar();
@@ -343,7 +343,7 @@ describe('SseService', () => {
       expect(fuente.cerrado).toBe(true);
 
       vi.advanceTimersByTime(60000);
-      http.expectNone('/api/sse/ticket');
+      http.expectNone('/api/v1/sse/ticket');
       expect(FakeEventSource.instancias.length).toBe(1);
     });
 
@@ -353,7 +353,7 @@ describe('SseService', () => {
       api.abrirAdminStream().subscribe({ complete: () => (completo = true) });
 
       expect(completo).toBe(true);
-      http.expectNone('/api/sse/ticket');
+      http.expectNone('/api/v1/sse/ticket');
       expect(FakeEventSource.instancias.length).toBe(0);
     });
   });

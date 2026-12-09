@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,7 +34,7 @@ import jakarta.validation.Valid;
  * {@code ADMINISTRADOR} por la anotación de clase.
  */
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/v1/admin")
 @PreAuthorize("hasRole('ADMINISTRADOR')")
 public class AdminController {
 
@@ -61,8 +62,8 @@ public class AdminController {
     /** RF-F1-25: listado global de OTs para el monitoreo administrativo. */
     @GetMapping("/ot")
     @PreAuthorize("hasAuthority('VER_OPERACION')")
-    public List<OtApiResponse> ots() {
-        return listarOts.listarTodas().stream()
+    public List<OtApiResponse> ots(@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "100") int size) {
+        return listarOts.listarTodas(page, size).stream()
                 .map(resumen -> OtApiResponse.from(resumen.ot(), resumen.clienteNombre(), resumen.tecnicoNombre()))
                 .toList();
     }
@@ -93,7 +94,7 @@ public class AdminController {
     @PreAuthorize("hasAuthority('GESTIONAR_CONSIGNACIONES')")
     public LiquidacionApiResponse rechazar(@PathVariable LiquidacionId id,
             @Valid @RequestBody RechazoLiquidacionApiRequest request) {
-        return LiquidacionApiResponse.from(comprobantes.rechazar(id, request.motivo()));
+        return LiquidacionApiResponse.from(comprobantes.rechazar(id, request.reason()));
     }
 
     /** RF-F1-25: bandeja de disputas abiertas para mediacion. */
@@ -119,7 +120,7 @@ public class AdminController {
     public ResponseEntity<DisputaApiResponse> resolver(@PathVariable DisputaId id,
             @Valid @RequestBody ResolverDisputaApiRequest request) {
         return ResponseEntity.ok(DisputaApiResponse.from(
-                disputas.resolver(id, Boolean.TRUE.equals(request.conAcuerdo()),
-                        request.resolucion())));
+                disputas.resolver(id, Boolean.TRUE.equals(request.withAgreement()),
+                        request.resolution())));
     }
 }

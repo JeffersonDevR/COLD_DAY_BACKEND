@@ -10,7 +10,7 @@ import { DocumentoProveedorApiResponse, ProveedorApiResponse } from '../models/b
 import { ProveedorRequest } from '../models/common.models';
 
 /**
- * El alta pública del proveedor (POST /api/proveedores) y su expediente.
+ * El alta pública del proveedor (POST /api/v1/proveedores) y su expediente.
  *
  * Dos invariantes que esta suite blinda, y que el resto del portal ya daba por
  * ciertas sin haberSurface:
@@ -69,13 +69,16 @@ describe('ProveedoresApi - alta publica y expediente', () => {
 
   afterEach(() => http.verify());
 
-  it('registrar hace POST /api/proveedores sin mandar ningun rol', async () => {
+  it('registrar hace POST /api/v1/proveedores sin mandar ningun rol', async () => {
     const payload = altaValida();
     const promise = firstValueFrom(api.registrar(payload));
-    const req = http.expectOne('/api/proveedores');
+    const req = http.expectOne('/api/v1/proveedores');
 
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual(payload);
+    expect(req.request.body).toEqual({
+      name: payload.nombre, email: payload.correo, password: payload.password, phone: payload.telefono,
+      businessName: payload.razonSocial, taxId: payload.nit, acceptsDataPolicy: payload.aceptaHabeasData,
+    });
     // El rol no viaja: lo deriva el servidor (Rol.PROVEEDOR en el caso de uso).
     expect(Object.keys(req.request.body as object)).not.toContain('rol');
 
@@ -88,14 +91,14 @@ describe('ProveedoresApi - alta publica y expediente', () => {
 
   it('registrar traduce el estado de validacion cuando el backend aprueba uno existente', async () => {
     const promise = firstValueFrom(api.registrar(altaValida()));
-    http.expectOne('/api/proveedores').flush(respuestaAlta({ estadoValidacion: 'APROBADO' }));
+    http.expectOne('/api/v1/proveedores').flush(respuestaAlta({ estadoValidacion: 'APROBADO' }));
 
     expect((await promise).estadoValidacion).toBe('APROBADO');
   });
 
   it('registrar propaga el 409 de correo duplicado en el canal de error', async () => {
     const promise = firstValueFrom(api.registrar(altaValida()));
-    http.expectOne('/api/proveedores').flush(
+    http.expectOne('/api/v1/proveedores').flush(
       { status: 409, mensaje: 'Ya existe un usuario con ese correo', errores: [] },
       { status: 409, statusText: 'Conflict' }
     );
@@ -109,7 +112,7 @@ describe('ProveedoresApi - alta publica y expediente', () => {
       { id: 2, tipo: 'CERTIFICADO', fechaVencimiento: null },
     ];
     const promise = firstValueFrom(api.getMisDocumentos());
-    const req = http.expectOne('/api/proveedores/me/documentos');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
     expect(req.request.method).toBe('GET');
     req.flush(respuesta);
 
@@ -122,9 +125,9 @@ describe('ProveedoresApi - alta publica y expediente', () => {
 
   it('registrarDocumento envia solo tipo y fecha de vencimiento: no hay upload', async () => {
     const promise = firstValueFrom(api.registrarDocumento('RUT', '2027-01-01'));
-    const req = http.expectOne('/api/proveedores/me/documentos');
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ tipo: 'RUT', fechaVencimiento: '2027-01-01' });
+    expect(req.request.body).toEqual({ type: 'RUT', expiryDate: '2027-01-01' });
     expect(req.request.body).not.toHaveProperty('archivoUrl');
     req.flush({ id: 7, tipo: 'RUT', fechaVencimiento: '2027-01-01' });
 
@@ -133,8 +136,8 @@ describe('ProveedoresApi - alta publica y expediente', () => {
 
   it('registrarDocumento manda null cuando no hay fecha de vencimiento', async () => {
     const promise = firstValueFrom(api.registrarDocumento('CERTIFICADO'));
-    const req = http.expectOne('/api/proveedores/me/documentos');
-    expect(req.request.body).toEqual({ tipo: 'CERTIFICADO', fechaVencimiento: null });
+    const req = http.expectOne('/api/v1/proveedores/me/documentos');
+    expect(req.request.body).toEqual({ type: 'CERTIFICADO', expiryDate: null });
     req.flush({ id: 8, tipo: 'CERTIFICADO', fechaVencimiento: null });
 
     expect((await promise).fechaVencimiento).toBeUndefined();

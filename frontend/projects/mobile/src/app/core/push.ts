@@ -169,7 +169,7 @@ export class PushNotificacionesService {
     try {
       await firstValueFrom(
         this.http.request<void>('DELETE', this.apiConfig.url('/usuarios/me/dispositivos'), {
-          body: { token, plataforma: 'ANDROID' },
+          body: { token, platform: 'ANDROID' },
         }),
       );
     } catch {
@@ -185,7 +185,7 @@ export class PushNotificacionesService {
     void PushNotifications.addListener('registration', ({ value }) => {
       this.token = value;
       this.http
-        .post<void>(this.apiConfig.url('/usuarios/me/dispositivos'), { token: value, plataforma: 'ANDROID' })
+        .post<void>(this.apiConfig.url('/usuarios/me/dispositivos'), { token: value, platform: 'ANDROID' })
         .subscribe({
           // Sin token ni datos del usuario en el log.
           error: () => console.warn('[push] no se pudo guardar el token en el servidor'),

@@ -44,7 +44,7 @@ describe('AdminApi', () => {
 
   it('getMetricas traduce las métricas', async () => {
     const promise = firstValueFrom(api.getMetricas());
-    http.expectOne('/api/admin/metricas').flush(metricasDto());
+    http.expectOne('/api/v1/admin/metricas').flush(metricasDto());
     const metricas = await promise;
     expect(metricas.serviciosEnEjecucion).toBe(4);
     expect(metricas.tiempoPromedioRespuestaMin).toBe(1.5);
@@ -52,7 +52,7 @@ describe('AdminApi', () => {
 
   it('getTodasOts traduce la lista', async () => {
     const promise = firstValueFrom(api.getTodasOts());
-    http.expectOne('/api/admin/ot').flush([
+    http.expectOne('/api/v1/admin/ot').flush([
       {
         id: 'ot1',
         clienteId: 'c1',
@@ -80,11 +80,11 @@ describe('AdminApi', () => {
 
   it('getDisputasAbiertas y getTodasDisputas traducen', async () => {
     const abiertas = firstValueFrom(api.getDisputasAbiertas());
-    http.expectOne('/api/admin/disputas/abiertas').flush([]);
+    http.expectOne('/api/v1/admin/disputas/abiertas').flush([]);
     expect(await abiertas).toEqual([]);
 
     const todas = firstValueFrom(api.getTodasDisputas());
-    http.expectOne('/api/admin/disputas').flush([
+    http.expectOne('/api/v1/admin/disputas').flush([
       {
         id: 'd1',
         otId: 'ot1',
@@ -102,26 +102,26 @@ describe('AdminApi', () => {
 
   it('resolverDisputa envía conAcuerdo y resolucion', async () => {
     const promise = firstValueFrom(api.resolverDisputa('d1', 'acuerdo total', true, 'Admin'));
-    const req = http.expectOne('/api/admin/disputas/d1/resolver');
+    const req = http.expectOne('/api/v1/admin/disputas/d1/resolver');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ conAcuerdo: true, resolucion: 'acuerdo total' });
+    expect(req.request.body).toEqual({ withAgreement: true, resolution: 'acuerdo total' });
     req.flush(null);
     await promise;
   });
 
   it('validarDocumentacionTecnico aprueba con APROBAR', async () => {
     const promise = firstValueFrom(api.validarDocumentacionTecnico('TEC-001', 'APROBADO'));
-    const req = http.expectOne('/api/tecnicos/TEC-001/validacion');
+    const req = http.expectOne('/api/v1/tecnicos/TEC-001/validacion');
     expect(req.request.method).toBe('PATCH');
-    expect(req.request.body).toEqual({ accion: 'APROBAR' });
+    expect(req.request.body).toEqual({ action: 'APROBAR' });
     req.flush(null);
     await promise;
   });
 
   it('validarDocumentacionTecnico rechaza con motivo', async () => {
     const promise = firstValueFrom(api.validarDocumentacionTecnico('TEC-001', 'RECHAZADO', 'documentos ilegibles'));
-    const req = http.expectOne('/api/tecnicos/TEC-001/validacion');
-    expect(req.request.body).toEqual({ accion: 'RECHAZAR', motivo: 'documentos ilegibles' });
+    const req = http.expectOne('/api/v1/tecnicos/TEC-001/validacion');
+    expect(req.request.body).toEqual({ action: 'RECHAZAR', reason: 'documentos ilegibles' });
     req.flush(null);
     await promise;
   });

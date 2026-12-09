@@ -83,11 +83,11 @@ class ComprobanteArchivoControllerIT {
     }
 
     private static String subirRuta(Liquidacion l) {
-        return "/api/liquidaciones/" + l.getId().valor() + "/comprobante/archivo";
+        return "/api/v1/liquidaciones/" + l.getId().valor() + "/comprobante/archivo";
     }
 
     private static String verRuta(Liquidacion l) {
-        return "/api/admin/liquidaciones/" + l.getId().valor() + "/comprobante/archivo";
+        return "/api/v1/admin/liquidaciones/" + l.getId().valor() + "/comprobante/archivo";
     }
 
     @Test
@@ -117,7 +117,7 @@ class ComprobanteArchivoControllerIT {
                 .allMatch(k -> k.startsWith("comprobantes/" + l.getId().valor() + "/") && k.endsWith(".jpg"));
 
         // La referencia sigue funcionando como siempre.
-        mockMvc.perform(post("/api/liquidaciones/" + l.getId().valor() + "/comprobante").header("Authorization", t)
+        mockMvc.perform(post("/api/v1/liquidaciones/" + l.getId().valor() + "/comprobante").header("Authorization", t)
                 .contentType(MediaType.APPLICATION_JSON).content("{\"comprobanteUrl\":\"REF-123\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.estado").value("EN_VERIFICACION"))
                 .andExpect(jsonPath("$.tieneArchivo").value(true));
@@ -128,7 +128,7 @@ class ComprobanteArchivoControllerIT {
         UUID tecnico = tecnico();
         Liquidacion l = liquidacion(tecnico);
         String t = "Bearer " + tokenTecnico(tecnico);
-        String ruta = "/api/liquidaciones/" + l.getId().valor() + "/comprobante";
+        String ruta = "/api/v1/liquidaciones/" + l.getId().valor() + "/comprobante";
 
         mockMvc.perform(post(ruta).header("Authorization", t).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"comprobanteUrl\":\"REF-123\"}")).andExpect(status().isConflict());
@@ -259,7 +259,7 @@ class ComprobanteArchivoControllerIT {
         String t = "Bearer " + tokenTecnico(tecnico);
 
         mockMvc.perform(get(subirRuta(sinArchivo)).header("Authorization", t)).andExpect(status().isNotFound());
-        mockMvc.perform(get("/api/liquidaciones/" + UUID.randomUUID() + "/comprobante/archivo").header("Authorization", t))
+        mockMvc.perform(get("/api/v1/liquidaciones/" + UUID.randomUUID() + "/comprobante/archivo").header("Authorization", t))
                 .andExpect(status().isNotFound());
     }
 }

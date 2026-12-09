@@ -35,7 +35,7 @@ class ArchivoDemasiadoGrandeIT {
         String token = tokenIssuer.emitir(new UsuarioId(424242L), Rol.TECNICO, 0).valor();
 
         HttpResponse<String> respuesta = HttpClient.newHttpClient().send(
-                HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/api/tecnicos/me/documentos/1/archivo"))
+                HttpRequest.newBuilder(URI.create("http://localhost:" + puerto + "/api/v1/tecnicos/me/documentos/1/archivo"))
                         .header("Authorization", "Bearer " + token)
                         .header("Content-Type", "multipart/form-data; boundary=" + limite)
                         .POST(HttpRequest.BodyPublishers.ofByteArray(cuerpo.toByteArray())).build(),

@@ -55,7 +55,7 @@ class SeguridadIT {
 
     @Test
     void protectedRoutesRequireToken() throws Exception {
-        mockMvc.perform(get("/api/tecnicos"))
+        mockMvc.perform(get("/api/v1/tecnicos"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$[0].status").value(401));
     }
@@ -68,14 +68,14 @@ class SeguridadIT {
                             return request;
                         })
                         .requestAttr(RequestDispatcher.ERROR_STATUS_CODE, 404)
-                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/api/ot/123/tecnico-ubicacion"))
+                        .requestAttr(RequestDispatcher.ERROR_REQUEST_URI, "/api/v1/ot/123/tecnico-ubicacion"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
     void wrongRolGets403OnValidacion() throws Exception {
         String tecnicoToken = tokenIssuer.emitir(new UsuarioId(7L), Rol.TECNICO, 0).valor();
-        mockMvc.perform(patch("/api/tecnicos/1/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/1/validacion")
                         .header("Authorization", "Bearer " + tecnicoToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accion\":\"APROBAR\"}"))
@@ -87,7 +87,7 @@ class SeguridadIT {
         String adminToken = tokenIssuer.emitir(new UsuarioId(999L), Rol.ADMINISTRADOR, 0).valor();
         // Own-UUID identity (design D12): a well-formed but unknown UUID reaches
         // the controller and yields 404 (a non-UUID segment would fail binding).
-        mockMvc.perform(patch("/api/tecnicos/" + UUID.randomUUID() + "/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/" + UUID.randomUUID() + "/validacion")
                         .header("Authorization", "Bearer " + adminToken)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accion\":\"APROBAR\"}"))
@@ -96,7 +96,7 @@ class SeguridadIT {
 
     @Test
     void invalidTokensAreRejected() throws Exception {
-        mockMvc.perform(get("/api/tecnicos").header("Authorization", "Bearer no-es-un-jwt"))
+        mockMvc.perform(get("/api/v1/tecnicos").header("Authorization", "Bearer no-es-un-jwt"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -108,11 +108,11 @@ class SeguridadIT {
 
         // TECNICO gate: authorization lets the request through (404 because the
         // subject owns no technician profile), never 403.
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + dual))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + dual))
                 .andExpect(result -> Assertions.assertThat(result.getResponse().getStatus()).isNotEqualTo(403));
 
         // CLIENTE gate: likewise past authorization (404 unknown OT), never 403.
-        mockMvc.perform(post("/api/ot/" + UUID.randomUUID() + "/presupuesto/aprobar")
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/presupuesto/aprobar")
                         .header("Authorization", "Bearer " + dual))
                 .andExpect(result -> Assertions.assertThat(result.getResponse().getStatus()).isNotEqualTo(403));
     }
@@ -121,7 +121,7 @@ class SeguridadIT {
     void dualRoleTokenNeverReachesTheAdministradorGate() throws Exception {
         String dual = tokenIssuer.emitir(new UsuarioId(7L), Set.of(Rol.CLIENTE, Rol.TECNICO), Rol.CLIENTE, 0).valor();
 
-        mockMvc.perform(patch("/api/tecnicos/" + UUID.randomUUID() + "/validacion")
+        mockMvc.perform(patch("/api/v1/tecnicos/" + UUID.randomUUID() + "/validacion")
                         .header("Authorization", "Bearer " + dual)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"accion\":\"APROBAR\"}"))
@@ -134,7 +134,7 @@ class SeguridadIT {
         // is {CLIENTE}, so the TECNICO gate must still reject it.
         String soloCliente = tokenIssuer.emitir(new UsuarioId(8L), Set.of(Rol.CLIENTE), Rol.CLIENTE, 0).valor();
 
-        mockMvc.perform(get("/api/tecnicos/me").header("Authorization", "Bearer " + soloCliente))
+        mockMvc.perform(get("/api/v1/tecnicos/me").header("Authorization", "Bearer " + soloCliente))
                 .andExpect(status().isForbidden());
     }
 
@@ -144,12 +144,12 @@ class SeguridadIT {
         String tokenAntesDelReset = tokenIssuer.emitir(new UsuarioId(usuarioId), Rol.CLIENTE, 0).valor();
 
         // Baseline: the fresh token authenticates. The probe is
-        // GET /api/tecnicos/cercanos (hasAnyRole('CLIENTE','TECNICO')), not
-        // GET /api/tecnicos: the roster is now admin-only, so probing it would
+        // GET /api/v1/tecnicos/cercanos (hasAnyRole('CLIENTE','TECNICO')), not
+        // GET /api/v1/tecnicos: the roster is now admin-only, so probing it would
         // answer 403 for a valid CLIENTE token and make the revocation (401)
         // indistinguishable from a role mismatch. It needs only a location and
         // answers 200 with an empty list when nothing is nearby.
-        mockMvc.perform(get("/api/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
+        mockMvc.perform(get("/api/v1/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
                         .header("Authorization", "Bearer " + tokenAntesDelReset))
                 .andExpect(status().isOk());
 
@@ -159,7 +159,7 @@ class SeguridadIT {
         usuarioRepository.saveAndFlush(persisted);
 
         // Same endpoint as the baseline, so the only variable is the token.
-        mockMvc.perform(get("/api/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
+        mockMvc.perform(get("/api/v1/tecnicos/cercanos").param("lat", "4.71").param("lng", "-74.07")
                         .header("Authorization", "Bearer " + tokenAntesDelReset))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$[0].status").value(401));

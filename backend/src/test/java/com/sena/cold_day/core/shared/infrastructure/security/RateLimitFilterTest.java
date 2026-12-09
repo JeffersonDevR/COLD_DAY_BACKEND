@@ -26,16 +26,16 @@ import tools.jackson.databind.json.JsonMapper;
 class RateLimitFilterTest {
 
     private static final ObjectMapper MAPPER = JsonMapper.builder().build();
-    private static final String LOGIN = "/api/usuarios/login";
+    private static final String LOGIN = "/api/v1/usuarios/login";
 
     @Test
     void unaRutaNoAuthPasaSinConsumirElCupo() throws Exception {
         RateLimitFilter filter = new RateLimitFilter(new RateLimitProperties(true, 2, 60), MAPPER);
         String ip = "10.10.0.1";
 
-        // GET /api/usuarios no es una de las rutas limitadas: pasa intacto.
+        // GET /api/v1/usuarios no es una de las rutas limitadas: pasa intacto.
         ChainStub getChain = new ChainStub();
-        filter.doFilter(request("GET", "/api/usuarios", ip), new MockHttpServletResponse(), getChain);
+        filter.doFilter(request("GET", "/api/v1/usuarios", ip), new MockHttpServletResponse(), getChain);
         assertThat(getChain.invoked).isTrue();
 
         // Dos POST /login desde la misma IP siguen pasando: el GET previo no
@@ -45,6 +45,24 @@ class RateLimitFilterTest {
             filter.doFilter(request("POST", LOGIN, ip), new MockHttpServletResponse(), postChain);
             assertThat(postChain.invoked).as("intento %d dentro del cupo", intento).isTrue();
         }
+    }
+
+    @Test
+    void losEndpointsDeMapsTienenCupoPropioPorIp() throws Exception {
+        RateLimitFilter filter = new RateLimitFilter(new RateLimitProperties(true, 2, 60), MAPPER);
+        String ip = "10.10.0.9";
+
+        // El cupo de maps (120) es independiente del de auth (2) y cualquier metodo cuenta.
+        for (int intento = 1; intento <= 120; intento++) {
+            ChainStub chain = new ChainStub();
+            filter.doFilter(request("GET", "/api/v1/maps/autocomplete", ip), new MockHttpServletResponse(), chain);
+            assertThat(chain.invoked).as("intento %d dentro del cupo", intento).isTrue();
+        }
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        ChainStub corte = new ChainStub();
+        filter.doFilter(request("GET", "/api/v1/maps/ruta", ip), response, corte);
+        assertThat(corte.invoked).isFalse();
+        assertThat(response.getStatus()).isEqualTo(429);
     }
 
     @Test
@@ -87,10 +105,10 @@ class RateLimitFilterTest {
     @Test
     void cadaUnaDeLasCuatroRutasDeAuthSeLimitaConSuPropioCupo() throws Exception {
         List<String> rutas = List.of(
-                "/api/usuarios",
-                "/api/usuarios/login",
-                "/api/usuarios/recuperar-contrasena",
-                "/api/usuarios/reset-contrasena");
+                "/api/v1/usuarios",
+                "/api/v1/usuarios/login",
+                "/api/v1/usuarios/recuperar-contrasena",
+                "/api/v1/usuarios/reset-contrasena");
         int indice = 0;
         for (String ruta : rutas) {
             // Cada ruta estrena bucket: se agota con su propia IP remota.
@@ -121,7 +139,7 @@ class RateLimitFilterTest {
 
         // Misma IP, otra ruta: su bucket arranca de cero.
         ChainStub otraRuta = new ChainStub();
-        filter.doFilter(request("POST", "/api/usuarios", ip), new MockHttpServletResponse(), otraRuta);
+        filter.doFilter(request("POST", "/api/v1/usuarios", ip), new MockHttpServletResponse(), otraRuta);
         assertThat(otraRuta.invoked).isTrue();
     }
 

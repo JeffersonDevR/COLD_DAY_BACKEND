@@ -18,12 +18,12 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 
 /**
- * Read-only tariff estimate (spec tar.R5): {@code POST /api/ot/tarifa/estimar}.
+ * Read-only tariff estimate (spec tar.R5): {@code POST /api/v1/ot/tarifa/estimar}.
  * Any authenticated caller may estimate; the operation never creates or mutates
  * an OT. Validation failures surface as 400 through {@link OtControllerAdvice}.
  */
 @RestController
-@RequestMapping("/api/ot/tarifa")
+@RequestMapping("/api/v1/ot/tarifa")
 @PreAuthorize("isAuthenticated()")
 @Tag(name = "OT Tarifa", description = "Estimacion de tarifa de visita por distancia (solo lectura)")
 @SecurityRequirement(name = "bearer-jwt")
@@ -39,6 +39,6 @@ public class TarifaController {
     @ResponseStatus(HttpStatus.OK)
     @Operation(summary = "Estima la tarifa de visita para una ubicacion (no crea ni modifica la OT)")
     public TarifaEstimadaResponse estimar(@Valid @RequestBody TarifaApiRequest request) {
-        return TarifaEstimadaResponse.de(estimarTarifa.estimar(request.latitud(), request.longitud()));
+        return TarifaEstimadaResponse.de(estimarTarifa.estimar(request.latitude(), request.longitude()));
     }
 }

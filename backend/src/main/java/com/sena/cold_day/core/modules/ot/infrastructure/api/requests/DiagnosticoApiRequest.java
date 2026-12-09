@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -18,14 +20,14 @@ import jakarta.validation.constraints.Size;
  * zero insumos leave the diagnóstico flow unchanged and create no request.
  */
 public record DiagnosticoApiRequest(
-        @NotBlank @Size(max = 1000) String fallaDetectada,
-        @Size(max = 1000) String observaciones,
-        @NotNull @DecimalMin("0.0") BigDecimal costoManoObra,
-        @NotNull @DecimalMin("0.0") BigDecimal costoRepuestos,
-        @Valid List<InsumoLineaApiRequest> insumos) {
+        @JsonAlias("fallaDetectada") @NotBlank @Size(max = 1000) String detectedFault,
+        @JsonAlias("observaciones") @Size(max = 1000) String notes,
+        @JsonAlias("costoManoObra") @NotNull @DecimalMin("0.0") BigDecimal laborCost,
+        @JsonAlias("costoRepuestos") @NotNull @DecimalMin("0.0") BigDecimal partsCost,
+        @JsonAlias("insumos") @Valid List<InsumoLineaApiRequest> supplies) {
 
     public DiagnosticoApiRequest {
-        fallaDetectada = TextoPlano.limpiar(fallaDetectada);
-        observaciones = TextoPlano.limpiar(observaciones);
+        detectedFault = TextoPlano.limpiar(detectedFault);
+        notes = TextoPlano.limpiar(notes);
     }
 }

@@ -44,7 +44,7 @@ export class UsuariosApi {
       return throwError(() => new Error('Credenciales inválidas. Verifica tu correo y contraseña.'));
     }
 
-    return this.http.post<TokenApiResponse>(this.apiConfig.url('/usuarios/login'), { correo, password });
+    return this.http.post<TokenApiResponse>(this.apiConfig.url('/usuarios/login'), { email: correo, password });
   }
 
   /** POST /api/usuarios → UsuarioApiResponse (se traduce al modelo de vista). */
@@ -66,13 +66,12 @@ export class UsuariosApi {
     }
 
     const body: UsuarioApiRequest = {
-      nombre: request.nombre,
-      correo: request.correo,
+      name: request.nombre,
+      email: request.correo,
       password: request.password,
-      telefono: request.telefono,
-      fotoUrl: request.fotoUrl,
-      rol: request.rol,
-      aceptaHabeasData: request.aceptaHabeasData,
+      phone: request.telefono,
+      photoUrl: request.fotoUrl,
+      acceptsDataPolicy: request.aceptaHabeasData,
     };
 
     return this.http
@@ -109,7 +108,7 @@ export class UsuariosApi {
       return of({ mensaje: 'Contraseña actualizada con éxito. Ya puedes iniciar sesión.' }).pipe(delay(300));
     }
     return this.http
-      .post<void>(this.apiConfig.url('/usuarios/reset-contrasena'), { token, nuevaPassword: nuevaPass })
+      .post<void>(this.apiConfig.url('/usuarios/reset-contrasena'), { token, newPassword: nuevaPass })
       .pipe(map(() => ({ mensaje: 'Contraseña actualizada con éxito. Ya puedes iniciar sesión.' })));
   }
 }

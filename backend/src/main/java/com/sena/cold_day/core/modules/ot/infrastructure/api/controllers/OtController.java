@@ -65,7 +65,7 @@ import jakarta.validation.Valid;
  * enforced by the use cases.
  */
 @RestController
-@RequestMapping("/api/ot")
+@RequestMapping("/api/v1/ot")
 public class OtController {
 
     private final CrearOtUseCase crear;
@@ -85,7 +85,7 @@ public class OtController {
     private final AutorizacionPropietario autorizacion;
     private final NombresOtResolver nombres;
 
-    @SuppressWarnings("java:S107") // Superficie REST cohesiva de OT (14 casos de uso del mismo agregado insumos incluidos). Dividir el controller romperia la cohesion por recurso /api/ot; la alternativa Facade solo moveria los 14 params a otro ctor.
+    @SuppressWarnings("java:S107") // Superficie REST cohesiva de OT (14 casos de uso del mismo agregado insumos incluidos). Dividir el controller romperia la cohesion por recurso /api/v1/ot; la alternativa Facade solo moveria los 14 params a otro ctor.
     public OtController(CrearOtUseCase crear, ConsultarOtUseCase consultar, CancelarOtUseCase cancelar,
             IniciarDesplazamientoUseCase iniciarDesplazamiento,
             RegistrarDiagnosticoUseCase registrarDiagnostico,
@@ -116,7 +116,7 @@ public class OtController {
     /**
      * The client/technician display names travel with the detail and mutation
      * responses too, not only with the listings: the same OT read from a list and
-     * from {@code GET /api/ot/{id}} must not disagree on who it belongs to.
+     * from {@code GET /api/v1/ot/{id}} must not disagree on who it belongs to.
      */
     private OtApiResponse conNombres(OtResponse ot) {
         return OtApiResponse.from(ot, nombres.nombreCliente(ot.clienteId()),
@@ -128,9 +128,9 @@ public class OtController {
     @PreAuthorize("hasAnyRole('CLIENTE','TECNICO')")
     public ResponseEntity<OtApiResponse> crear(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody OtApiRequest request) {
-        OtResponse created = crear.crear(new OtRequest(request.categoriaServicio(), request.descripcionFalla(),
-                request.evidenciaUrls(), request.direccion(), request.toPoint()), principal.usuarioId());
-        return ResponseEntity.created(URI.create("/api/ot/" + created.id().valor()))
+        OtResponse created = crear.crear(new OtRequest(request.serviceCategory(), request.faultDescription(),
+                request.evidenceUrls(), request.address(), request.toPoint()), principal.usuarioId());
+        return ResponseEntity.created(URI.create("/api/v1/ot/" + created.id().valor()))
                 .body(conNombres(created));
     }
 
@@ -185,10 +185,10 @@ public class OtController {
     @PreAuthorize("hasRole('TECNICO')")
     public OtApiResponse registrarDiagnostico(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId id, @Valid @RequestBody DiagnosticoApiRequest request) {
-        DiagnosticoRequest diagnostico = new DiagnosticoRequest(request.fallaDetectada(),
-                request.observaciones(), request.costoManoObra(), request.costoRepuestos(),
-                request.insumos() == null ? List.of()
-                        : request.insumos().stream().map(InsumoLineaApiRequest::toDomain).toList());
+        DiagnosticoRequest diagnostico = new DiagnosticoRequest(request.detectedFault(),
+                request.notes(), request.laborCost(), request.partsCost(),
+                request.supplies() == null ? List.of()
+                        : request.supplies().stream().map(InsumoLineaApiRequest::toDomain).toList());
         return conNombres(registrarDiagnostico.registrar(principal.usuarioId(), id, diagnostico));
     }
 
@@ -211,12 +211,12 @@ public class OtController {
             @AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId id, @Valid @RequestBody InsumoSolicitudApiRequest request) {
         Optional<RequerimientoInsumo> creado = solicitarInsumos.solicitar(principal.usuarioId(), id,
-                request.insumos().stream().map(InsumoLineaApiRequest::toDomain).toList(),
-                request.observaciones());
+                request.supplies().stream().map(InsumoLineaApiRequest::toDomain).toList(),
+                request.notes());
         // Defensive: @NotEmpty on the request guarantees the delegate has lines.
         RequerimientoInsumo requerimiento = creado.orElseThrow(() -> new ResponseStatusException(
                 HttpStatus.BAD_REQUEST, "Se requiere al menos un insumo"));
-        return ResponseEntity.created(URI.create("/api/ot/" + id.valor() + "/insumos"))
+        return ResponseEntity.created(URI.create("/api/v1/ot/" + id.valor() + "/insumos"))
                 .body(SolicitudInsumoApiResponse.from(requerimiento));
     }
 
@@ -247,7 +247,7 @@ public class OtController {
     @PreAuthorize("hasRole('CLIENTE')")
     public OtApiResponse rechazarPresupuesto(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId id, @RequestBody(required = false) RechazoPresupuestoApiRequest request) {
-        String razon = request == null ? null : request.motivo();
+        String razon = request == null ? null : request.reason();
         return conNombres(rechazarPresupuesto.rechazar(principal.usuarioId(), id, razon));
     }
 
@@ -257,7 +257,7 @@ public class OtController {
     public OtApiResponse finalizar(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable OtId id,
             @Valid @RequestBody(required = false) FinalizarOtApiRequest request) {
         return conNombres(finalizar.finalizar(principal.usuarioId(), id,
-                request == null ? null : request.medioPago()));
+                request == null ? null : request.paymentMethod()));
     }
 
     /**
@@ -270,8 +270,8 @@ public class OtController {
     @PreAuthorize("hasAnyRole('CLIENTE','TECNICO')")
     public OtApiResponse cancelar(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable OtId id,
             @RequestBody(required = false) CancelarOtApiRequest request) {
-        String razon = request == null ? null : request.motivo();
-        ActorOt actorRol = request == null ? null : request.actorRol();
+        String razon = request == null ? null : request.reason();
+        ActorOt actorRol = request == null ? null : request.actorRole();
         return conNombres(cancelar.cancelar(principal.usuarioId(), id, razon, actorRol));
     }
 
@@ -303,7 +303,7 @@ public class OtController {
     public OtApiResponse pagarVisita(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OtId id, @Valid @RequestBody PagarVisitaApiRequest request) {
         autorizacion.exigirParticipanteOAdmin(principal, consultar.consultar(id));
-        return conNombres(pagarVisita.pagar(principal.usuarioId(), id, request.medioPago()));
+        return conNombres(pagarVisita.pagar(principal.usuarioId(), id, request.paymentMethod()));
     }
 
     /** RF-F1-15: the owning client rates the technician who served the order. */
@@ -312,8 +312,8 @@ public class OtController {
     public OtApiResponse calificar(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable OtId id,
             @Valid @RequestBody CalificarOtApiRequest request) {
         autorizacion.exigirParticipanteOAdmin(principal, consultar.consultar(id));
-        return conNombres(calificarOt.calificar(principal.usuarioId(), id, request.estrellas(),
-                request.comentario()));
+        return conNombres(calificarOt.calificar(principal.usuarioId(), id, request.stars(),
+                request.comment()));
     }
 
     /**
@@ -336,6 +336,6 @@ public class OtController {
             @PathVariable OtId id, @Valid @RequestBody FirmarActaApiRequest request) {
         autorizacion.exigirParticipanteOAdmin(principal, consultar.consultar(id));
         return ActaGarantiaApiResponse.from(
-                registrarActaGarantia.registrar(principal.usuarioId(), id, request.firmaDataUrl()));
+                registrarActaGarantia.registrar(principal.usuarioId(), id, request.signatureDataUrl()));
     }
 }

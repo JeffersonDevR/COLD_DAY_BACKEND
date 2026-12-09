@@ -53,7 +53,7 @@ describe('mobileErrorInterceptor', () => {
 
   it('401 con sesión: avisa una vez, marca el error y cierra sesión', async () => {
     const { caught, toast, authService } = await run(
-      '/api/ots',
+      '/api/v1/ots',
       new HttpErrorResponse({ status: 401, error: { status: 401, message: 'No autorizado' } }),
     );
 
@@ -67,7 +67,7 @@ describe('mobileErrorInterceptor', () => {
 
   it('no cierra sesión en un 401 sin sesión', async () => {
     const { toast, authService } = await run(
-      '/api/ots',
+      '/api/v1/ots',
       new HttpErrorResponse({ status: 401 }),
       false,
     );
@@ -77,7 +77,7 @@ describe('mobileErrorInterceptor', () => {
   });
 
   it('5xx: muestra el copy de error del servidor', async () => {
-    const { caught, toast } = await run('/api/ots', new HttpErrorResponse({ status: 500 }));
+    const { caught, toast } = await run('/api/v1/ots', new HttpErrorResponse({ status: 500 }));
 
     expect(caught).toBeInstanceOf(ApiHttpError);
     expect(toast.error).toHaveBeenCalledTimes(1);
@@ -87,7 +87,7 @@ describe('mobileErrorInterceptor', () => {
   });
 
   it('status 0: muestra el copy de conexión', async () => {
-    const { toast } = await run('/api/ots', new HttpErrorResponse({ status: 0 }));
+    const { toast } = await run('/api/v1/ots', new HttpErrorResponse({ status: 0 }));
 
     expect(toast.error).toHaveBeenCalledTimes(1);
     const [, mensaje] = toast.error.mock.calls[0] as [string, string];
@@ -95,7 +95,7 @@ describe('mobileErrorInterceptor', () => {
   });
 
   it('4xx: traduce la acción con el copy por status', async () => {
-    const { toast } = await run('/api/ots', new HttpErrorResponse({ status: 403 }));
+    const { toast } = await run('/api/v1/ots', new HttpErrorResponse({ status: 403 }));
 
     const [titulo, mensaje] = toast.error.mock.calls[0] as [string, string];
     expect(titulo).toBe('No pudimos completar la acción');
@@ -104,7 +104,7 @@ describe('mobileErrorInterceptor', () => {
 
   it('el login explica su propio 401: el interceptor no avisa', async () => {
     const { toast, authService } = await run(
-      '/api/usuarios/login',
+      '/api/v1/usuarios/login',
       new HttpErrorResponse({ status: 401 }),
     );
 
@@ -114,7 +114,7 @@ describe('mobileErrorInterceptor', () => {
   });
 
   it('las altas de A2 explican su propio 409: el interceptor no avisa', async () => {
-    for (const url of ['/api/clientes', '/api/tecnicos', '/api/proveedores']) {
+    for (const url of ['/api/v1/clientes', '/api/v1/tecnicos', '/api/v1/proveedores']) {
       TestBed.resetTestingModule();
       const { caught, toast } = await run(url, new HttpErrorResponse({ status: 409 }));
 
@@ -127,28 +127,28 @@ describe('mobileErrorInterceptor', () => {
 
   it('las acciones con copy propio de pantalla no reciben un toast genérico', async () => {
     const urls = [
-      'http://api.test/api/clientes/me/ots',
-      'http://api.test/api/ot',
-      'http://api.test/api/clientes/perfil',
-      'http://api.test/api/clientes/me/ubicacion',
+      'http://api.test/api/v1/clientes/me/ots',
+      'http://api.test/api/v1/ot',
+      'http://api.test/api/v1/clientes/perfil',
+      'http://api.test/api/v1/clientes/me/ubicacion',
       // Ubicación del técnico: telemetría en segundo plano; el tracking explica el motivo.
-      'http://api.test/api/tecnicos/me/ubicacion',
-      'http://api.test/api/config/maps',
-      'http://api.test/api/maps/geocode',
+      'http://api.test/api/v1/tecnicos/me/ubicacion',
+      'http://api.test/api/v1/config/maps',
+      'http://api.test/api/v1/maps/geocode',
       // A6 — la pantalla es la única voz de estas rutas.
-      'http://api.test/api/ot/OT-1',
-      'http://api.test/api/ot/OT-1/tecnico-ubicacion',
-      'http://api.test/api/ot/OT-1/cancelar',
-      'http://api.test/api/ot/OT-1/pagar-visita',
+      'http://api.test/api/v1/ot/OT-1',
+      'http://api.test/api/v1/ot/OT-1/tecnico-ubicacion',
+      'http://api.test/api/v1/ot/OT-1/cancelar',
+      'http://api.test/api/v1/ot/OT-1/pagar-visita',
       // A8 — la pantalla del acta es la única voz.
-      'http://api.test/api/ot/OT-1/acta',
-      'http://api.test/api/disputas/ot/OT-1',
-      'http://api.test/api/sse/ticket',
+      'http://api.test/api/v1/ot/OT-1/acta',
+      'http://api.test/api/v1/disputas/ot/OT-1',
+      'http://api.test/api/v1/sse/ticket',
       // Registro del token push: segundo plano, sin acción del usuario.
-      'http://api.test/api/usuarios/me/dispositivos',
+      'http://api.test/api/v1/usuarios/me/dispositivos',
       // ETA incumplido: la pantalla muestra el mensaje del servidor.
-      'http://api.test/api/insumos/REQ-1/cambiar-proveedor',
-      'http://api.test/api/insumos/REQ-1/despachar',
+      'http://api.test/api/v1/insumos/REQ-1/cambiar-proveedor',
+      'http://api.test/api/v1/insumos/REQ-1/despachar',
     ];
 
     for (const url of urls) {
@@ -163,7 +163,7 @@ describe('mobileErrorInterceptor', () => {
 
   it('el listado del panel no silencia la sesión vencida: un 401 avisa y cierra sesión', async () => {
     const { caught, toast, authService } = await run(
-      'http://api.test/api/clientes/me/ots',
+      'http://api.test/api/v1/clientes/me/ots',
       new HttpErrorResponse({ status: 401 }),
     );
 
@@ -177,7 +177,7 @@ describe('mobileErrorInterceptor', () => {
     // `iniciar-desplazamiento` es una acción del rol técnico (P2.3): su pantalla
     // todavía no existe, así que el interceptor es su única voz.
     const { toast } = await run(
-      'http://api.test/api/ot/OT-1/iniciar-desplazamiento',
+      'http://api.test/api/v1/ot/OT-1/iniciar-desplazamiento',
       new HttpErrorResponse({ status: 409 }),
     );
 
@@ -185,7 +185,7 @@ describe('mobileErrorInterceptor', () => {
   });
 
   it('no convierte en toast un error que no es HTTP', async () => {
-    const { caught, toast } = await run('/api/ots', new Error('boom'));
+    const { caught, toast } = await run('/api/v1/ots', new Error('boom'));
 
     expect(caught).toBeInstanceOf(Error);
     expect((caught as ApiHttpError).status).toBeUndefined();

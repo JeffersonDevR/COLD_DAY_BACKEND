@@ -29,7 +29,7 @@ import com.sena.cold_day.core.shared.infrastructure.sse.TicketSseInvalidoExcepti
  * this particular order.
  */
 @RestController
-@RequestMapping("/api/ot")
+@RequestMapping("/api/v1/ot")
 public class OtStreamController {
 
     private final ConsultarOtUseCase consultar;

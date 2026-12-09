@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.tecnicos.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.util.Set;
 
 import com.sena.cold_day.core.modules.tecnicos.domain.entities.Certificacion;
@@ -12,21 +14,21 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 public record TecnicoApiRequest(
-        @NotBlank String nombre,
-        @NotBlank @Email String correo,
+        @JsonAlias("nombre") @NotBlank String name,
+        @JsonAlias("correo") @NotBlank @Email String email,
         @NotBlank @Size(min = 8, max = 72) String password,
-        String telefono,
-        String numeroIdentificacion,
-        String fotoUrl,
-        Set<CategoriaServicio> categoriasServicio,
-        Set<Certificacion> certificaciones,
-        @NotNull Boolean aceptaHabeasData) {
+        @JsonAlias("telefono") String phone,
+        @JsonAlias("numeroIdentificacion") String idNumber,
+        @JsonAlias("fotoUrl") String photoUrl,
+        @JsonAlias("categoriasServicio") Set<CategoriaServicio> serviceCategories,
+        @JsonAlias("certificaciones") Set<Certificacion> certifications,
+        @JsonAlias("aceptaHabeasData") @NotNull Boolean acceptsDataPolicy) {
 
     public TecnicoApiRequest {
         // Free-text normalization only: password stays byte-for-byte intact.
-        nombre = TextoPlano.limpiar(nombre);
-        correo = TextoPlano.limpiar(correo);
-        telefono = TextoPlano.limpiar(telefono);
-        numeroIdentificacion = TextoPlano.limpiar(numeroIdentificacion);
+        name = TextoPlano.limpiar(name);
+        email = TextoPlano.limpiar(email);
+        phone = TextoPlano.limpiar(phone);
+        idNumber = TextoPlano.limpiar(idNumber);
     }
 }

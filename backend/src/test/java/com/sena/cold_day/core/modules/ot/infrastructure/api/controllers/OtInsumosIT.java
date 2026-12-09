@@ -58,7 +58,7 @@ import com.sena.cold_day.core.shared.infrastructure.security.JwtTokenIssuer;
 /**
  * HTTP proof of the "repuestos a posteriori" surface on the OT resource
  * (roadmap 2.4, task T1): the assigned technician POSTs parts lines at
- * {@code /api/ot/{id}/insumos} and the broadcast machinery is reused. Every
+ * {@code /api/v1/ot/{id}/insumos} and the broadcast machinery is reused. Every
  * guard (role, bound technician, allowed OT state, empty lines) resolves to
  * its canonical status and nothing is written on a failure.
  */
@@ -96,7 +96,7 @@ class OtInsumosIT {
     }
 
     // ------------------------------------------------------------------
-    // POST /api/ot/{id}/insumos (T1)
+    // POST /api/v1/ot/{id}/insumos (T1)
     // ------------------------------------------------------------------
 
     @Test
@@ -112,7 +112,7 @@ class OtInsumosIT {
                 + "\"insumos\":[{\"descripcion\":\"Compresor universal 1/3HP\",\"cantidad\":1},"
                 + "{\"descripcion\":\"Bimetalico universal L55\",\"cantidad\":2}]}";
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isCreated())
@@ -125,7 +125,7 @@ class OtInsumosIT {
 
         // No single-request invariant: a second accepted call creates a second
         // row with its own broadcast, which is also the SIN_PROVEEDOR retry.
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(
                                 "{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
@@ -143,7 +143,7 @@ class OtInsumosIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_REPARACION);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
@@ -152,7 +152,7 @@ class OtInsumosIT {
 
         // Nobody in the 10 km ring is not a failure: the escalation sweep widens the radius and only
         // the expiry sweep ends in SIN_PROVEEDOR. Calling again creates a fresh request, never blocking the OT.
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
@@ -176,7 +176,7 @@ class OtInsumosIT {
         crearTecnico(intrusoUsuario, false);
         Ot ot = otEnEstado(cliente.getId(), dueno, EstadoOt.EN_REPARACION);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
@@ -199,20 +199,20 @@ class OtInsumosIT {
 
         String payload = "{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}";
 
-        mockMvc.perform(post("/api/ot/" + finalizada.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + finalizada.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
-        mockMvc.perform(post("/api/ot/" + cancelada.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + cancelada.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.status").value(409));
 
         // Not bound yet: the technician ownership guard fires first (403).
-        mockMvc.perform(post("/api/ot/" + sinAsignar.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + sinAsignar.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(payload))
                 .andExpect(status().isForbidden())
@@ -229,14 +229,14 @@ class OtInsumosIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_REPARACION);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"observaciones\":\"sin lineas\",\"insumos\":[]}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"   \",\"cantidad\":1}]}"))
@@ -251,21 +251,21 @@ class OtInsumosIT {
         Long tecnicoUsuario = crearUsuario("tecnico-desconocida@example.com", Rol.TECNICO);
         crearTecnico(tecnicoUsuario, true);
 
-        mockMvc.perform(post("/api/ot/" + UUID.randomUUID() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
 
-        mockMvc.perform(post("/api/ot/" + UUID.randomUUID() + "/insumos")
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/insumos")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"insumos\":[{\"descripcion\":\"Filtro secadora\",\"cantidad\":2}]}"))
                 .andExpect(status().isUnauthorized());
     }
 
     // ------------------------------------------------------------------
-    // GET /api/ot/{id}/insumos (T2)
+    // GET /api/v1/ot/{id}/insumos (T2)
     // ------------------------------------------------------------------
 
     /** The list must read newest first so the last retry is what the UI shows. */
@@ -281,7 +281,7 @@ class OtInsumosIT {
         RequerimientoInsumo masNuevo = requerimientoDe(ot, tecnicoId,
                 Instant.parse("2026-09-02T10:00:00Z"));
 
-        mockMvc.perform(get("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(get("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
@@ -302,12 +302,12 @@ class OtInsumosIT {
         crearTecnico(intrusoUsuario, false);
         Ot ot = otEnEstado(cliente.getId(), dueno, EstadoOt.EN_REPARACION);
 
-        mockMvc.perform(get("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(get("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.TECNICO)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
 
-        mockMvc.perform(get("/api/ot/" + ot.getId().valor() + "/insumos"))
+        mockMvc.perform(get("/api/v1/ot/" + ot.getId().valor() + "/insumos"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -319,7 +319,7 @@ class OtInsumosIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.FINALIZADA);
 
-        mockMvc.perform(get("/api/ot/" + ot.getId().valor() + "/insumos")
+        mockMvc.perform(get("/api/v1/ot/" + ot.getId().valor() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(0));
@@ -330,7 +330,7 @@ class OtInsumosIT {
         Long tecnicoUsuario = crearUsuario("tecnico-got-desconocida@example.com", Rol.TECNICO);
         crearTecnico(tecnicoUsuario, true);
 
-        mockMvc.perform(get("/api/ot/" + UUID.randomUUID() + "/insumos")
+        mockMvc.perform(get("/api/v1/ot/" + UUID.randomUUID() + "/insumos")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));

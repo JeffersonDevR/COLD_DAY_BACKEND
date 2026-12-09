@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.ot.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import jakarta.validation.constraints.Min;
 
 /**
@@ -13,5 +15,5 @@ import jakarta.validation.constraints.Min;
  * value (design AD4).
  */
 public record AceptarOfertaApiRequest(
-        @Min(value = 0, message = "no puede ser negativo") Integer auxiliaresRequeridos) {
+        @JsonAlias("auxiliaresRequeridos") @Min(value = 0, message = "no puede ser negativo") Integer requiredHelpers) {
 }

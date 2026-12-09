@@ -39,10 +39,10 @@ import com.sena.cold_day.core.shared.infrastructure.security.SecurityConfig;
 import jakarta.validation.Valid;
 
 /**
- * Supplier surface. {@code POST /api/proveedores} is the public self-registration
+ * Supplier surface. {@code POST /api/v1/proveedores} is the public self-registration
  * endpoint: an unauthenticated caller may create its own supplier, exactly like
- * clients ({@code POST /api/clientes}) and technicians
- * ({@code POST /api/tecnicos}) do. {@link SecurityConfig} carries the
+ * clients ({@code POST /api/v1/clientes}) and technicians
+ * ({@code POST /api/v1/tecnicos}) do. {@link SecurityConfig} carries the
  * {@code permitAll} matcher for it and {@code RutasPublicas} records the
  * decision, so the allowlist and the filter chain cannot drift apart.
  *
@@ -66,7 +66,7 @@ import jakarta.validation.Valid;
  * endpoints are the missing half of that gate.
  */
 @RestController
-@RequestMapping("/api/proveedores")
+@RequestMapping("/api/v1/proveedores")
 public class ProveedorController {
 
     private final RegistrarProveedorUseCase registrar;
@@ -76,7 +76,7 @@ public class ProveedorController {
     private final GestionarMiPerfilProveedorUseCase miPerfil;
     private final ListarIncumplimientosUseCase incumplimientos;
 
-    @SuppressWarnings("java:S107") // Superficie REST cohesiva de /api/proveedores; dividir rompería la cohesión por recurso.
+    @SuppressWarnings("java:S107") // Superficie REST cohesiva de /api/v1/proveedores; dividir rompería la cohesión por recurso.
     public ProveedorController(RegistrarProveedorUseCase registrar, ListarProveedoresUseCase listarProveedores,
             GestionarDocumentacionProveedorUseCase documentacion, AutorizacionPropietario autorizacion,
             GestionarMiPerfilProveedorUseCase miPerfil, ListarIncumplimientosUseCase incumplimientos) {
@@ -89,8 +89,8 @@ public class ProveedorController {
     }
 
     /**
-     * Public self-registration, mirroring {@code POST /api/clientes} and
-     * {@code POST /api/tecnicos}: no {@code @PreAuthorize} here, because the
+     * Public self-registration, mirroring {@code POST /api/v1/clientes} and
+     * {@code POST /api/v1/tecnicos}: no {@code @PreAuthorize} here, because the
      * caller IS the supplier and cannot reach any other supplier's data through
      * this endpoint.
      *
@@ -98,12 +98,12 @@ public class ProveedorController {
      * {@link RegistrarProveedorUseCase} applies {@code Rol.PROVEEDOR} itself, so
      * a {@code rol} in the body is dropped as an unknown property and cannot
      * escalate the account to administrator. Same closure as
-     * {@code POST /api/usuarios}.
+     * {@code POST /api/v1/usuarios}.
      */
     @PostMapping
     public ResponseEntity<ProveedorApiResponse> crear(@Valid @RequestBody ProveedorApiRequest request) {
         ProveedorResponse created = registrar.registrar(request.toApplicationRequest());
-        return ResponseEntity.created(URI.create("/api/proveedores/" + created.id()))
+        return ResponseEntity.created(URI.create("/api/v1/proveedores/" + created.id()))
                 .body(ProveedorApiResponse.from(created));
     }
 
@@ -120,7 +120,7 @@ public class ProveedorController {
     public ProveedorApiResponse completarMiPerfil(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody MiPerfilProveedorApiRequest request) {
         return ProveedorApiResponse.from(
-                miPerfil.completarDatos(principal.usuarioId(), request.razonSocial(), request.nit()));
+                miPerfil.completarDatos(principal.usuarioId(), request.businessName(), request.taxId()));
     }
 
     /** El proveedor fija su ubicacion; sin ella no recibe solicitudes de insumos por radio. */
@@ -129,7 +129,7 @@ public class ProveedorController {
     public ProveedorApiResponse fijarMiUbicacion(@AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody UbicacionProveedorApiRequest request) {
         return ProveedorApiResponse.from(
-                miPerfil.fijarUbicacion(principal.usuarioId(), request.latitud(), request.longitud()));
+                miPerfil.fijarUbicacion(principal.usuarioId(), request.latitude(), request.longitude()));
     }
 
     @GetMapping
@@ -160,9 +160,9 @@ public class ProveedorController {
     public ResponseEntity<DocumentoProveedorApiResponse> registrarDocumento(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody DocumentoProveedorApiRequest request) {
-        DocumentoProveedor documento = documentacion.registrarDocumento(principal.usuarioId(), request.tipo(),
-                request.fechaVencimiento());
-        return ResponseEntity.created(URI.create("/api/proveedores/me/documentos"))
+        DocumentoProveedor documento = documentacion.registrarDocumento(principal.usuarioId(), request.type(),
+                request.expiryDate());
+        return ResponseEntity.created(URI.create("/api/v1/proveedores/me/documentos"))
                 .body(DocumentoProveedorApiResponse.from(documento));
     }
 
@@ -189,7 +189,7 @@ public class ProveedorController {
         if (request.esAprobar()) {
             documentacion.aprobar(proveedorId);
         } else {
-            documentacion.rechazar(proveedorId, request.motivo());
+            documentacion.rechazar(proveedorId, request.reason());
         }
         return ResponseEntity.noContent().build();
     }

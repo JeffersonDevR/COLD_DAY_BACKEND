@@ -67,17 +67,17 @@ describe('ClientesApi', () => {
 
   afterEach(() => http.verify());
 
-  it('crearOt hace POST /api/ot con el body normalizado', async () => {
+  it('crearOt hace POST /api/v1/ot con el body normalizado', async () => {
     const promise = firstValueFrom(api.crearOt(otRequest, 'c1', 'Ana'));
-    const req = http.expectOne('/api/ot');
+    const req = http.expectOne('/api/v1/ot');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      categoriaServicio: 'REFRIGERACION',
-      descripcionFalla: 'no enfría',
-      evidenciaUrls: undefined,
-      direccion: 'calle 1',
-      latitud: 4.6,
-      longitud: -74.1,
+      serviceCategory: 'REFRIGERACION',
+      faultDescription: 'no enfría',
+      evidenceUrls: undefined,
+      address: 'calle 1',
+      latitude: 4.6,
+      longitude: -74.1,
     });
     req.flush(otDto());
     expect((await promise).id).toBe('ot1');
@@ -85,60 +85,60 @@ describe('ClientesApi', () => {
 
   it('getOtsPorCliente traduce la lista', async () => {
     const promise = firstValueFrom(api.getOtsPorCliente('c1'));
-    http.expectOne('/api/clientes/me/ots').flush([otDto(), otDto({ id: 'ot2' })]);
+    http.expectOne('/api/v1/clientes/me/ots').flush([otDto(), otDto({ id: 'ot2' })]);
     expect((await promise).length).toBe(2);
   });
 
   it('getOtById traduce la respuesta', async () => {
     const promise = firstValueFrom(api.getOtById('ot1'));
-    http.expectOne('/api/ot/ot1').flush(otDto());
+    http.expectOne('/api/v1/ot/ot1').flush(otDto());
     expect((await promise)?.clienteNombre).toBe('Ana');
   });
 
   it('aprobar y rechazar presupuesto usan sus endpoints', async () => {
     const aprobar = firstValueFrom(api.aprobarPresupuesto('ot1'));
-    http.expectOne('/api/ot/ot1/presupuesto/aprobar').flush(null);
+    http.expectOne('/api/v1/ot/ot1/presupuesto/aprobar').flush(null);
     await aprobar;
 
     const rechazar = firstValueFrom(api.rechazarPresupuesto('ot1', 'caro'));
-    const req = http.expectOne('/api/ot/ot1/presupuesto/rechazar');
-    expect(req.request.body).toEqual({ motivo: 'caro' });
+    const req = http.expectOne('/api/v1/ot/ot1/presupuesto/rechazar');
+    expect(req.request.body).toEqual({ reason: 'caro' });
     req.flush(null);
     await rechazar;
   });
 
   it('aprobarDiagnostico y rechazarDiagnostico delegan al presupuesto', async () => {
     const aprobar = firstValueFrom(api.aprobarDiagnostico('ot1'));
-    http.expectOne('/api/ot/ot1/presupuesto/aprobar').flush(null);
+    http.expectOne('/api/v1/ot/ot1/presupuesto/aprobar').flush(null);
     await aprobar;
 
     const rechazar = firstValueFrom(api.rechazarDiagnostico('ot1', 'no'));
-    http.expectOne('/api/ot/ot1/presupuesto/rechazar').flush(null);
+    http.expectOne('/api/v1/ot/ot1/presupuesto/rechazar').flush(null);
     await rechazar;
   });
 
   it('cancelarOt envía el motivo', async () => {
     const promise = firstValueFrom(api.cancelarOt('ot1', 'ya no'));
-    const req = http.expectOne('/api/ot/ot1/cancelar');
-    expect(req.request.body).toEqual({ motivo: 'ya no' });
+    const req = http.expectOne('/api/v1/ot/ot1/cancelar');
+    expect(req.request.body).toEqual({ reason: 'ya no' });
     req.flush(null);
     await promise;
   });
 
-  it('calificarServicio hace POST /api/ot/ot1/calificar con {estrellas, comentario}', async () => {
+  it('calificarServicio hace POST /api/v1/ot/ot1/calificar con {estrellas, comentario}', async () => {
     const promise = firstValueFrom(api.calificarServicio('ot1', 5, 'excelente [Aspectos: Puntualidad]'));
-    const req = http.expectOne('/api/ot/ot1/calificar');
+    const req = http.expectOne('/api/v1/ot/ot1/calificar');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ estrellas: 5, comentario: 'excelente [Aspectos: Puntualidad]' });
+    expect(req.request.body).toEqual({ stars: 5, comment: 'excelente [Aspectos: Puntualidad]' });
     req.flush(null);
     await promise;
   });
 
-  it('pagarVisita hace POST /api/ot/ot1/pagar-visita con {medioPago}', async () => {
+  it('pagarVisita hace POST /api/v1/ot/ot1/pagar-visita con {medioPago}', async () => {
     const promise = firstValueFrom(api.pagarVisita('ot1', 'EFECTIVO'));
-    const req = http.expectOne('/api/ot/ot1/pagar-visita');
+    const req = http.expectOne('/api/v1/ot/ot1/pagar-visita');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ medioPago: 'EFECTIVO' });
+    expect(req.request.body).toEqual({ paymentMethod: 'EFECTIVO' });
     req.flush(null);
     await promise;
   });
@@ -150,19 +150,19 @@ describe('ClientesApi', () => {
     http.verify();
   });
 
-  it('registrarCliente hace POST /api/clientes', async () => {
+  it('registrarCliente hace POST /api/v1/clientes', async () => {
     const promise = firstValueFrom(
       api.registrarCliente({
-        nombre: 'Ana',
-        correo: 'a@x.co',
+        name: 'Ana',
+        email: 'a@x.co',
         password: 'p',
-        tipoCliente: 'B2C',
-        calle: 'calle 1',
-        ciudad: 'Cúcuta',
-        aceptaHabeasData: true,
+        clientType: 'B2C',
+        street: 'calle 1',
+        city: 'Cúcuta',
+        acceptsDataPolicy: true,
       }),
     );
-    const req = http.expectOne('/api/clientes');
+    const req = http.expectOne('/api/v1/clientes');
     expect(req.request.method).toBe('POST');
     req.flush({
       id: 'cl1',
@@ -178,17 +178,17 @@ describe('ClientesApi', () => {
     expect((await promise).id).toBe('cl1');
   });
 
-  it('crearMiPerfil hace POST /api/clientes/perfil con el cuerpo del segundo perfil', async () => {
+  it('crearMiPerfil hace POST /api/v1/clientes/perfil con el cuerpo del segundo perfil', async () => {
     const promise = firstValueFrom(
-      api.crearMiPerfil({ tipoCliente: 'B2C', calle: 'calle 1', ciudad: 'Cúcuta', barrio: 'Centro' }),
+      api.crearMiPerfil({ clientType: 'B2C', street: 'calle 1', city: 'Cúcuta', neighborhood: 'Centro' }),
     );
-    const req = http.expectOne('/api/clientes/perfil');
+    const req = http.expectOne('/api/v1/clientes/perfil');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      tipoCliente: 'B2C',
-      calle: 'calle 1',
-      ciudad: 'Cúcuta',
-      barrio: 'Centro',
+      clientType: 'B2C',
+      street: 'calle 1',
+      city: 'Cúcuta',
+      neighborhood: 'Centro',
     });
     // El rol NO viaja en el cuerpo: lo aplica el servidor desde el tipo de perfil.
     expect(req.request.body).not.toHaveProperty('rol');
@@ -209,7 +209,7 @@ describe('ClientesApi', () => {
   it('crearMiPerfil en modo mock resuelve sin petición HTTP', async () => {
     config.setUseMocks(true);
     const creado = await firstValueFrom(
-      api.crearMiPerfil({ tipoCliente: 'B2B', calle: 'av 2', ciudad: 'Bogotá' }),
+      api.crearMiPerfil({ clientType: 'B2B', street: 'av 2', city: 'Bogotá' }),
     );
     expect(creado.id).toContain('cliente-mock-');
     expect(creado.tipoCliente).toBe('B2B');
@@ -220,7 +220,7 @@ describe('ClientesApi', () => {
   it('crearMiPerfil en modo mock devuelve un token de reemplazo decodificable', async () => {
     config.setUseMocks(true);
     const creado = await firstValueFrom(
-      api.crearMiPerfil({ tipoCliente: 'B2C', calle: 'calle 1', ciudad: 'Cúcuta' }),
+      api.crearMiPerfil({ clientType: 'B2C', street: 'calle 1', city: 'Cúcuta' }),
     );
 
     expect(creado.token).toBeTruthy();
@@ -251,7 +251,7 @@ describe('ClientesApi', () => {
     });
 
     const creado = await firstValueFrom(
-      api.crearMiPerfil({ tipoCliente: 'B2C', calle: 'calle 1', ciudad: 'Cúcuta' }),
+      api.crearMiPerfil({ clientType: 'B2C', street: 'calle 1', city: 'Cúcuta' }),
     );
     const sesion = auth.adoptarToken(creado.token as string);
 
@@ -262,9 +262,9 @@ describe('ClientesApi', () => {
     http.verify();
   });
 
-  it('actualizarUbicacion hace PUT /api/clientes/me/ubicacion', async () => {
-    const promise = firstValueFrom(api.actualizarUbicacion({ latitud: 1, longitud: 2 }));
-    const req = http.expectOne('/api/clientes/me/ubicacion');
+  it('actualizarUbicacion hace PUT /api/v1/clientes/me/ubicacion', async () => {
+    const promise = firstValueFrom(api.actualizarUbicacion({ latitude: 1, longitude: 2 }));
+    const req = http.expectOne('/api/v1/clientes/me/ubicacion');
     expect(req.request.method).toBe('PUT');
     req.flush(null);
     await promise;
@@ -272,8 +272,8 @@ describe('ClientesApi', () => {
 
   it('abrirDisputa traduce la respuesta', async () => {
     const promise = firstValueFrom(api.abrirDisputa('ot1', 'cobro excesivo'));
-    const req = http.expectOne('/api/disputas/ot/ot1');
-    expect(req.request.body).toEqual({ motivo: 'cobro excesivo' });
+    const req = http.expectOne('/api/v1/disputas/ot/ot1');
+    expect(req.request.body).toEqual({ reason: 'cobro excesivo' });
     req.flush({
       id: 'd1',
       otId: 'ot1',
@@ -292,13 +292,13 @@ describe('ClientesApi', () => {
     config.setUseMocks(true);
     const cliente = await firstValueFrom(
       api.registrarCliente({
-        nombre: 'Ana',
-        correo: 'a@x.co',
+        name: 'Ana',
+        email: 'a@x.co',
         password: 'p',
-        tipoCliente: 'B2C',
-        calle: 'calle 1',
-        ciudad: 'Cúcuta',
-        aceptaHabeasData: true,
+        clientType: 'B2C',
+        street: 'calle 1',
+        city: 'Cúcuta',
+        acceptsDataPolicy: true,
       }),
     );
     expect(cliente.id).toContain('cliente-mock-');

@@ -6,7 +6,7 @@ import java.util.regex.Pattern;
  * Human-readable code of a work order, {@code OT-YYYY-####}: the UTC year of
  * creation plus the zero-padded per-year sequence (e.g. {@code OT-2026-0007}).
  *
- * <p>The order UUID stays the API identity ({@code GET /api/ot/{id}}); this code
+ * <p>The order UUID stays the API identity ({@code GET /api/v1/ot/{id}}); this code
  * exists so a client, a technician or an administrator can name an order with
  * something a human can read, write down or say over the phone.
  *

@@ -47,6 +47,6 @@ describe('appConfig', () => {
   it('no pide configuración de mapa: la web ya no tiene mapas', () => {
     const http = arrancarApp();
 
-    http.expectNone('/api/config/maps');
+    http.expectNone('/api/v1/config/maps');
   });
 });

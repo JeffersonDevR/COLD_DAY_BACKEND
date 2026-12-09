@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.clientes.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.TipoCliente;
 import com.sena.cold_day.core.shared.domain.Point;
 import com.sena.cold_day.core.shared.domain.TextoPlano;
@@ -8,7 +10,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 /**
- * Body of the second-profile acquisition endpoint {@code POST /api/clientes/perfil}.
+ * Body of the second-profile acquisition endpoint {@code POST /api/v1/clientes/perfil}.
  * <p>
  * It deliberately has <b>no {@code rol} field</b>: the endpoint is authenticated
  * but the created role must come only from the profile type (CLIENTE), so a
@@ -19,15 +21,15 @@ import jakarta.validation.constraints.NotNull;
  * {@code barrio} and {@code ubicacion} are optional.
  */
 public record ClientePerfilApiRequest(
-        @NotNull TipoCliente tipoCliente,
-        @NotBlank String calle,
-        @NotBlank String ciudad,
-        String barrio,
-        Point ubicacion) {
+        @JsonAlias("tipoCliente") @NotNull TipoCliente clientType,
+        @JsonAlias("calle") @NotBlank String street,
+        @JsonAlias("ciudad") @NotBlank String city,
+        @JsonAlias("barrio") String neighborhood,
+        @JsonAlias("ubicacion") Point location) {
 
     public ClientePerfilApiRequest {
-        calle = TextoPlano.limpiar(calle);
-        ciudad = TextoPlano.limpiar(ciudad);
-        barrio = TextoPlano.limpiar(barrio);
+        street = TextoPlano.limpiar(street);
+        city = TextoPlano.limpiar(city);
+        neighborhood = TextoPlano.limpiar(neighborhood);
     }
 }

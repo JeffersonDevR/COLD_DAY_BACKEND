@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Preferences } from '@capacitor/preferences';
 import { PersistenciaToken } from '@core/service/token-persistencia';
-import { TOKEN_KEY } from '@core/service/token-storage.service';
+import { REFRESH_KEY, TOKEN_KEY } from '@core/service/token-storage.service';
 
 /**
  * Espejo del token en Capacitor Preferences.
@@ -9,7 +9,7 @@ import { TOKEN_KEY } from '@core/service/token-storage.service';
  * localStorage dentro del WebView puede perderse (limpieza de almacenamiento,
  * reinstalación). Preferences queda en el almacenamiento nativo de la app, así
  * que la sesión sobrevive. No es cifrado: el token sigue siendo un JWT de corta
- * vida y el cifrado real (Keychain/Keystore) es un paso posterior.
+ * vida y el cifrado real (Keychain/Keystore) exige un plugin nativo adicional y queda pendiente. Mientras tanto `allowBackup=false` en el manifest evita que el token salga en copias de seguridad de Android.
  */
 @Injectable()
 export class PreferencesTokenPersistence implements PersistenciaToken {
@@ -17,6 +17,12 @@ export class PreferencesTokenPersistence implements PersistenciaToken {
     void (token
       ? Preferences.set({ key: TOKEN_KEY, value: token })
       : Preferences.remove({ key: TOKEN_KEY }));
+  }
+
+  guardarRefresh(token: string | null): void {
+    void (token
+      ? Preferences.set({ key: REFRESH_KEY, value: token })
+      : Preferences.remove({ key: REFRESH_KEY }));
   }
 }
 
@@ -33,6 +39,11 @@ export async function hidratarTokenDesdePreferences(): Promise<void> {
 
     if (typeof localStorage !== 'undefined' && localStorage.getItem(TOKEN_KEY) !== value) {
       localStorage.setItem(TOKEN_KEY, value);
+    }
+
+    const refresh = await Preferences.get({ key: REFRESH_KEY });
+    if (refresh.value && typeof localStorage !== 'undefined') {
+      localStorage.setItem(REFRESH_KEY, refresh.value);
     }
   } catch {
     // Sin Preferences (web/SSR): localStorage sigue siendo la única fuente.

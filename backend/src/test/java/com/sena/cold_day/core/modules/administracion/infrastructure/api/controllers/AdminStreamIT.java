@@ -106,7 +106,7 @@ class AdminStreamIT {
 
     @Test
     void aMissingTicketIsRejectedWith401Json() throws Exception {
-        mockMvc.perform(get("/api/admin/stream").accept(MediaType.TEXT_EVENT_STREAM))
+        mockMvc.perform(get("/api/v1/admin/stream").accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
                 .andExpect(jsonPath("$.status").value(401));
@@ -114,7 +114,7 @@ class AdminStreamIT {
 
     @Test
     void anInvalidTicketIsRejectedWith401Json() throws Exception {
-        mockMvc.perform(get("/api/admin/stream")
+        mockMvc.perform(get("/api/v1/admin/stream")
                         .param("ticket", "no-es-un-ticket")
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized())
@@ -130,7 +130,7 @@ class AdminStreamIT {
     void aClientTicketIsForbidden() throws Exception {
         Long clienteUsuario = crearUsuario("cliente-admin-stream@example.com", Rol.CLIENTE);
 
-        mockMvc.perform(get("/api/admin/stream")
+        mockMvc.perform(get("/api/v1/admin/stream")
                         .param("ticket", ticketDe(clienteUsuario, Rol.CLIENTE))
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isForbidden())
@@ -143,7 +143,7 @@ class AdminStreamIT {
     void aTechnicianTicketIsForbidden() throws Exception {
         Long tecnicoUsuario = crearUsuario("tecnico-admin-stream@example.com", Rol.TECNICO);
 
-        mockMvc.perform(get("/api/admin/stream")
+        mockMvc.perform(get("/api/v1/admin/stream")
                         .param("ticket", ticketDe(tecnicoUsuario, Rol.TECNICO))
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isForbidden())
@@ -213,7 +213,7 @@ class AdminStreamIT {
 
     /** Opens the admin stream with a real ticket and returns the live result. */
     private MvcResult abrirStream(String ticket) throws Exception {
-        return mockMvc.perform(get("/api/admin/stream")
+        return mockMvc.perform(get("/api/v1/admin/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())

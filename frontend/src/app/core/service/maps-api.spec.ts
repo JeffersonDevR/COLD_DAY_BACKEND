@@ -41,9 +41,9 @@ describe('MapsApi', () => {
 
   afterEach(() => http.verify());
 
-  it('estado consulta /api/maps/estado', async () => {
+  it('estado consulta /api/v1/maps/estado', async () => {
     const promise = firstValueFrom(api.estado());
-    const req = http.expectOne('/api/maps/estado');
+    const req = http.expectOne('/api/v1/maps/estado');
     expect(req.request.method).toBe('GET');
     req.flush({ enabled: true, configured: true, language: 'es', region: 'CO' });
     expect((await promise).enabled).toBe(true);
@@ -51,8 +51,8 @@ describe('MapsApi', () => {
 
   it('geocodificar hace POST con la dirección', async () => {
     const promise = firstValueFrom(api.geocodificar('calle 1'));
-    const req = http.expectOne('/api/maps/geocode');
-    expect(req.request.body).toEqual({ direccion: 'calle 1' });
+    const req = http.expectOne('/api/v1/maps/geocode');
+    expect(req.request.body).toEqual({ address: 'calle 1' });
     req.flush({ direccionFormateada: 'calle 1', latitud: 1, longitud: 2, placeId: 'p' });
     expect((await promise).placeId).toBe('p');
     // Backend OK: NO se recurre al cliente.
@@ -61,14 +61,14 @@ describe('MapsApi', () => {
 
   it('geocodificar cae al cliente cuando el backend falla', async () => {
     const promise = firstValueFrom(api.geocodificar('calle 1'));
-    http.expectOne('/api/maps/geocode').flush('sin server key', { status: 503, statusText: 'Unavailable' });
+    http.expectOne('/api/v1/maps/geocode').flush('sin server key', { status: 503, statusText: 'Unavailable' });
     expect(await promise).toMatchObject({ placeId: 'cli' });
     expect(geocoder.geocodificar).toHaveBeenCalledWith('calle 1');
   });
 
   it('inversa envía lat y lng como parámetros', async () => {
     const promise = firstValueFrom(api.inversa(4.6, -74.1));
-    const req = http.expectOne((r) => r.url === '/api/maps/inversa');
+    const req = http.expectOne((r) => r.url === '/api/v1/maps/inversa');
     expect(req.request.params.get('lat')).toBe('4.6');
     expect(req.request.params.get('lng')).toBe('-74.1');
     req.flush({ direccionFormateada: 'x', latitud: 4.6, longitud: -74.1, placeId: 'p' });
@@ -78,14 +78,14 @@ describe('MapsApi', () => {
 
   it('inversa cae al cliente cuando el backend falla', async () => {
     const promise = firstValueFrom(api.inversa(7.9, -72.5));
-    http.expectOne((r) => r.url === '/api/maps/inversa').flush('boom', { status: 503, statusText: 'Unavailable' });
+    http.expectOne((r) => r.url === '/api/v1/maps/inversa').flush('boom', { status: 503, statusText: 'Unavailable' });
     expect(await promise).toMatchObject({ placeId: 'cli-inv' });
     expect(geocoder.inversa).toHaveBeenCalledWith(7.9, -72.5);
   });
 
   it('autocompletar incluye el sesgo cuando viene', async () => {
     const promise = firstValueFrom(api.autocompletar('caobos', { latitud: 7.8, longitud: -72.5 }));
-    const req = http.expectOne((r) => r.url === '/api/maps/autocompletar');
+    const req = http.expectOne((r) => r.url === '/api/v1/maps/autocompletar');
     expect(req.request.params.get('input')).toBe('caobos');
     expect(req.request.params.get('lat')).toBe('7.8');
     expect(req.request.params.get('lng')).toBe('-72.5');
@@ -97,7 +97,7 @@ describe('MapsApi', () => {
   it('autocompletar cae al cliente cuando el backend no trae sugerencias', async () => {
     geocoder.autocompletar.mockReturnValue(of([{ descripcion: 'Calle Cliente', placeId: 'cli-s' }]));
     const promise = firstValueFrom(api.autocompletar('calle x', { latitud: 7.8, longitud: -72.5 }));
-    const req = http.expectOne((r) => r.url === '/api/maps/autocompletar');
+    const req = http.expectOne((r) => r.url === '/api/v1/maps/autocompletar');
     req.flush([]); // el backend no encontró nada (equivalente a no tener server key)
     expect(await promise).toEqual([{ descripcion: 'Calle Cliente', placeId: 'cli-s' }]);
     expect(geocoder.autocompletar).toHaveBeenCalledWith('calle x', { latitud: 7.8, longitud: -72.5 });
@@ -105,7 +105,7 @@ describe('MapsApi', () => {
 
   it('autocompletar omite el sesgo si no viene', async () => {
     const promise = firstValueFrom(api.autocompletar('centro'));
-    const req = http.expectOne((r) => r.url === '/api/maps/autocompletar');
+    const req = http.expectOne((r) => r.url === '/api/v1/maps/autocompletar');
     expect(req.request.params.has('lat')).toBe(false);
     req.flush([]);
     await promise;
@@ -130,11 +130,11 @@ describe('MapsApi', () => {
     const promise = firstValueFrom(
       api.ruta({ latitud: 7.9, longitud: -72.5 }, { latitud: 7.88, longitud: -72.49 }),
     );
-    const req = http.expectOne('/api/maps/ruta');
+    const req = http.expectOne('/api/v1/maps/ruta');
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({
-      origen: { lat: 7.9, lng: -72.5 },
-      destino: { lat: 7.88, lng: -72.49 },
+      origin: { lat: 7.9, lng: -72.5 },
+      destination: { lat: 7.88, lng: -72.49 },
     });
     req.flush({ distanciaKm: 2.4, duracionMin: 6, polyline: 'enc_polyline' });
     expect(await promise).toEqual({ distanciaKm: 2.4, duracionMin: 6, polyline: 'enc_polyline' });
@@ -144,7 +144,7 @@ describe('MapsApi', () => {
     const promise = firstValueFrom(
       api.ruta({ latitud: 7.9, longitud: -72.5 }, { latitud: 7.88, longitud: -72.49 }),
     );
-    http.expectOne('/api/maps/ruta').flush('sin ruta', { status, statusText: 'error' });
+    http.expectOne('/api/v1/maps/ruta').flush('sin ruta', { status, statusText: 'error' });
     expect(await promise).toBeNull();
   });
 

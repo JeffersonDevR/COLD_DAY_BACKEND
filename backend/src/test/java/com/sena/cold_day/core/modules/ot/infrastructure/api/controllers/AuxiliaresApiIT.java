@@ -50,7 +50,7 @@ import com.sena.cold_day.support.FkFixtures;
 
 /**
  * Auxiliar count over the accept REST surface (spec {@code auxiliares}):
- * {@code POST /api/ofertas/{id}/aceptar} takes an OPTIONAL body. A bodyless call
+ * {@code POST /api/v1/ofertas/{id}/aceptar} takes an OPTIONAL body. A bodyless call
  * still succeeds with zero auxiliares (aux.S1.1), a valid count is exposed on the
  * response (aux.S1.2), and a negative, ill-typed or over-maximum count is a 400
  * with the canonical shape that leaves the offer pending (aux.S2.1-S2.3).
@@ -100,7 +100,7 @@ class AuxiliaresApiIT {
         TecnicoId tecnicoId = crearTecnicoDisponible(usuarioId);
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ASIGNADA"))
@@ -116,7 +116,7 @@ class AuxiliaresApiIT {
         TecnicoId tecnicoId = crearTecnicoDisponible(usuarioId);
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":2}"))
@@ -133,7 +133,7 @@ class AuxiliaresApiIT {
         TecnicoId tecnicoId = crearTecnicoDisponible(usuarioId);
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))
@@ -147,13 +147,13 @@ class AuxiliaresApiIT {
         TecnicoId tecnicoId = crearTecnicoDisponible(usuarioId);
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":-1}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.fieldErrors[0]").value("auxiliaresRequeridos no puede ser negativo"));
+                .andExpect(jsonPath("$.fieldErrors[0]").value("requiredHelpers no puede ser negativo"));
 
         assertThat(ofertaRepository.buscarPorId(oferta.getId()))
                 .hasValueSatisfying(found -> assertThat(found.getEstado()).isEqualTo(OfertaEstado.PENDIENTE));
@@ -167,7 +167,7 @@ class AuxiliaresApiIT {
         TecnicoId tecnicoId = crearTecnicoDisponible(usuarioId);
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":\"dos\"}"))
@@ -185,7 +185,7 @@ class AuxiliaresApiIT {
         OfertaOt oferta = ofertaPendiente(crearOtBuscando(), tecnicoId);
 
         // app.auxiliares.max=5 in this context: 6 must be rejected.
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + jwt(usuarioId))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":6}"))
@@ -213,7 +213,7 @@ class AuxiliaresApiIT {
         String token = jwt(usuarioId);
 
         // The winning acceptance is the only writer: it records 2.
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":2}"))
@@ -222,7 +222,7 @@ class AuxiliaresApiIT {
                 .andExpect(jsonPath("$.auxiliaresRequeridos").value(2));
 
         // No dedicated post-acceptance auxiliar-mutation endpoint exists.
-        mockMvc.perform(post("/api/ot/" + oferta.getOtId().valor() + "/auxiliares")
+        mockMvc.perform(post("/api/v1/ot/" + oferta.getOtId().valor() + "/auxiliares")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":9}"))
@@ -231,7 +231,7 @@ class AuxiliaresApiIT {
         // Replaying the only existing writer after acceptance is a conflict and
         // cannot overwrite the recorded count. The count is within this context's
         // max (5), so the rejection is the acceptance-only window, not validation.
-        mockMvc.perform(post("/api/ofertas/" + oferta.getId() + "/aceptar")
+        mockMvc.perform(post("/api/v1/ofertas/" + oferta.getId() + "/aceptar")
                         .header("Authorization", "Bearer " + token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"auxiliaresRequeridos\":4}"))

@@ -39,8 +39,24 @@ public class ResendNotificadorRecuperacion implements NotificadorRecuperacion {
 
     @org.springframework.beans.factory.annotation.Autowired
     public ResendNotificadorRecuperacion(MailProperties propiedades,
-            @org.springframework.beans.factory.annotation.Value("${app.mail.resend-api-key:${RESEND_API:}}") String apiKey) {
-        this(propiedades, apiKey, HttpClient.newHttpClient());
+            @org.springframework.beans.factory.annotation.Value("${app.mail.resend-api-key:${RESEND_API:}}") String apiKey,
+            org.springframework.core.env.Environment entorno) {
+        this(entorno.acceptsProfiles(org.springframework.core.env.Profiles.of("prod"))
+                ? exigirConfiguracion(propiedades, apiKey) : propiedades, apiKey, HttpClient.newHttpClient());
+    }
+
+    /**
+     * Fail-fast al arrancar con Resend en prod (igual que SMTP en MailProperties): sin API key o
+     * sin remitente el correo se descartaria en silencio en cada envio.
+     */
+    private static MailProperties exigirConfiguracion(MailProperties propiedades, String apiKey) {
+        if (!StringUtils.hasText(apiKey)) {
+            throw new IllegalStateException("app.mail.provider=resend exige RESEND_API (app.mail.resend-api-key).");
+        }
+        if (propiedades == null || !StringUtils.hasText(propiedades.from())) {
+            throw new IllegalStateException("app.mail.provider=resend exige MAIL_FROM (app.mail.from).");
+        }
+        return propiedades;
     }
 
     public ResendNotificadorRecuperacion(MailProperties propiedades, String apiKey, HttpClient client) {

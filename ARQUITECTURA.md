@@ -290,6 +290,7 @@ No todo está desacoplado por eventos — es una mezcla deliberada:
 
 - **Dockerfile** multi-stage: build con `eclipse-temurin:25-jdk` (Gradle, tests excluidos del build de imagen), runtime con `eclipse-temurin:25-jre` corriendo como usuario no-root. Puerto expuesto `8090`.
 - **Railway**: servicio Docker construido desde `backend/` (este Dockerfile), health check en `/actuator/health`, perfil `prod,postgres`, Postgres y bucket S3 de Railway conectados al servicio. Todas las variables sensibles (`JWT_SECRET`, `POSTGRES_*`, `CORS_ALLOWED_ORIGINS`, `MAIL_RESET_URL_BASE`, `MAPBOX_ACCESS_TOKEN`, `MAPBOX_BROWSER_TOKEN`, `MAIL_PROVIDER`, `RESEND_API`, `MAIL_FROM`, `FCM_*`) se configuran en el panel de Railway, nunca en el repo.
+- **Jobs con ShedLock; SSE sigue en 1 instancia**: los 5 jobs de negocio de la sección 15 llevan `@SchedulerLock` (tabla `shedlock`, V28), así que con varias réplicas corren una sola vez. El registry SSE (`SseEmitterRegistry`) y los tickets SSE viven en memoria y sus 2 `@Scheduled` son por instancia a propósito: un evento publicado en una réplica no llega a clientes conectados a otra. Mantén `numReplicas=1` en Railway hasta añadir un bus de eventos compartido (TB-03).
 
 ## 17. Observaciones / deuda técnica conocida
 

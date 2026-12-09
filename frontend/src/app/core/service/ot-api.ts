@@ -125,7 +125,7 @@ export class OtApi {
       this.mockDb.cancelarOt(otId, motivo, actor);
       return of(undefined).pipe(delay(300));
     }
-    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/cancelar`), { motivo });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/cancelar`), { reason: motivo });
   }
 
   /**

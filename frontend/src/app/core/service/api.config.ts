@@ -15,11 +15,16 @@ export const API_ORIGIN = new InjectionToken<string>('API_ORIGIN', {
 const API_PREFIX = '/api';
 
 /**
- * Version por defecto. Hoy el backend NO expone version en la ruta (los
- * controllers son /api/clientes, /api/tecnicos), por eso queda vacia.
- * El dia que exista v2, aca va 'v2' y los services migran con versioned().
+ * Version por defecto. Desde el prefijo /api/v1 el backend versiona la ruta (los
+ * controllers son /api/v1/clientes, /api/v1/tecnicos).
+ * El dia que exista v2, se usa versioned('v2', ...) y los services migran con versioned().
  */
-const API_DEFAULT_VERSION = '';
+const API_DEFAULT_VERSION = 'v1';
+
+/** Query de paginacion de OT: sin parametros el backend devuelve las 100 mas recientes. */
+export function paginaOt(pagina: number, tamano: number): Record<string, number> {
+  return pagina > 0 || tamano !== 100 ? { page: pagina, size: tamano } : {};
+}
 
 @Injectable({
   providedIn: 'root'

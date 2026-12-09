@@ -89,7 +89,7 @@ class TecnicoOfertasStreamIT {
 
     @Test
     void invalidTicketIsRejectedWith401() throws Exception {
-        mockMvc.perform(get("/api/tecnicos/me/ofertas/stream")
+        mockMvc.perform(get("/api/v1/tecnicos/me/ofertas/stream")
                         .param("ticket", "no-es-un-ticket")
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isUnauthorized())
@@ -106,7 +106,7 @@ class TecnicoOfertasStreamIT {
         Long clienteUsuario = crearUsuario("cliente-sin-perfil@example.com", Rol.CLIENTE);
         crearCliente(clienteUsuario);
 
-        mockMvc.perform(get("/api/tecnicos/me/ofertas/stream")
+        mockMvc.perform(get("/api/v1/tecnicos/me/ofertas/stream")
                         .param("ticket", ticketDe(clienteUsuario, Rol.CLIENTE))
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(status().isForbidden())
@@ -155,7 +155,7 @@ class TecnicoOfertasStreamIT {
 
     /** Opens the technician stream with a real ticket and returns the live result. */
     private MvcResult abrirStream(String ticket) throws Exception {
-        return mockMvc.perform(get("/api/tecnicos/me/ofertas/stream")
+        return mockMvc.perform(get("/api/v1/tecnicos/me/ofertas/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andExpect(request().asyncStarted())

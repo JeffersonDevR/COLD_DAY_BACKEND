@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.administracion.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import com.sena.cold_day.core.shared.domain.TextoPlano;
 
 import jakarta.validation.constraints.NotBlank;
@@ -10,9 +12,9 @@ import jakarta.validation.constraints.Size;
 public record ComprobanteApiRequest(
         @NotBlank @Size(max = 1000)
         // Es una referencia: un enlace se mostraria a contabilidad como recibo.
-        @Pattern(regexp = "(?s)^(?!.*://).*$", message = "Escribe el numero de referencia, no un enlace") String comprobanteUrl) {
+        @JsonAlias("comprobanteUrl") @Pattern(regexp = "(?s)^(?!.*://).*$", message = "Escribe el numero de referencia, no un enlace") String receiptUrl) {
 
     public ComprobanteApiRequest {
-        comprobanteUrl = TextoPlano.limpiar(comprobanteUrl);
+        receiptUrl = TextoPlano.limpiar(receiptUrl);
     }
 }

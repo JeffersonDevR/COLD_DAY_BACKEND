@@ -26,7 +26,7 @@ import com.sena.cold_day.core.modules.maps.infrastructure.cache.RutaCache;
 import com.sena.cold_day.core.modules.maps.infrastructure.config.MapsProperties;
 
 /**
- * Controller slice of {@code POST /api/maps/ruta}: the exact JSON contract the
+ * Controller slice of {@code POST /api/v1/maps/ruta}: the exact JSON contract the
  * tracking map consumes, the deterministic 400 of the bean validation, the 404
  * of "no route" and the 503 of an unavailable Maps, all through the real
  * {@link MapsControllerAdvice} and without a Spring context, Docker or network.
@@ -57,7 +57,7 @@ class MapsRutaApiTest {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6))
                 .thenReturn(Optional.of(new Ruta(4.2, 11.5, "encoded_polyline")));
 
-        mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/v1/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.distanciaKm").value(4.2))
                 .andExpect(jsonPath("$.duracionMin").value(11.5))
@@ -70,20 +70,20 @@ class MapsRutaApiTest {
 
     @Test
     void rechazaUnPuntoFueraDeRangoCon400YApiError() throws Exception {
-        mockMvc.perform(post("/api/maps/ruta")
+        mockMvc.perform(post("/api/v1/maps/ruta")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"origen\":{\"lat\":120.0,\"lng\":-72.5},\"destino\":" + DESTINO + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.fieldErrors", not(hasSize(0))))
-                .andExpect(jsonPath("$.fieldErrors[0]", containsString("origen.lat")));
+                .andExpect(jsonPath("$.fieldErrors[0]", containsString("origin.lat")));
 
         verifyNoInteractions(maps);
     }
 
     @Test
     void rechazaUnaLongitudFueraDeRango() throws Exception {
-        mockMvc.perform(post("/api/maps/ruta")
+        mockMvc.perform(post("/api/v1/maps/ruta")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"origen\":" + ORIGEN + ",\"destino\":{\"lat\":7.9,\"lng\":200.0}}"))
                 .andExpect(status().isBadRequest())
@@ -94,12 +94,12 @@ class MapsRutaApiTest {
 
     @Test
     void exigeLosDosExtremos() throws Exception {
-        mockMvc.perform(post("/api/maps/ruta")
+        mockMvc.perform(post("/api/v1/maps/ruta")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"origen\":" + ORIGEN + "}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
-                .andExpect(jsonPath("$.fieldErrors[0]", containsString("destino")));
+                .andExpect(jsonPath("$.fieldErrors[0]", containsString("destination")));
 
         verifyNoInteractions(maps);
     }
@@ -108,7 +108,7 @@ class MapsRutaApiTest {
     void responde404CuandoMapboxNoTieneRuta() throws Exception {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6)).thenReturn(Optional.empty());
 
-        mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/v1/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isNotFound());
     }
 
@@ -116,7 +116,7 @@ class MapsRutaApiTest {
     void responde503ConApiErrorCuandoMapsNoEstaConfigurado() throws Exception {
         mockMvc = mvc(true, "");
 
-        mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/v1/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$[0].status").value(503));
 
@@ -127,7 +127,7 @@ class MapsRutaApiTest {
     void responde503CuandoMapsEstaDeshabilitado() throws Exception {
         mockMvc = mvc(false, "server-key");
 
-        mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/v1/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$[0].status").value(503));
 
@@ -144,7 +144,7 @@ class MapsRutaApiTest {
         when(maps.ruta(7.8, -72.5, 7.9, -72.6))
                 .thenThrow(new IllegalStateException("Mapbox falló (cálculo de ruta)"));
 
-        mockMvc.perform(post("/api/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
+        mockMvc.perform(post("/api/v1/maps/ruta").contentType(MediaType.APPLICATION_JSON).content(CUERPO))
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$[0].status").value(502));
     }

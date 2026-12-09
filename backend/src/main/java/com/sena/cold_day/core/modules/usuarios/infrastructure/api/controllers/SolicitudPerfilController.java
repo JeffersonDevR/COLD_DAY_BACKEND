@@ -44,19 +44,19 @@ public class SolicitudPerfilController {
         this.resolver = resolver;
     }
 
-    @PostMapping("/api/solicitudes-perfil")
+    @PostMapping("/api/v1/solicitudes-perfil")
     @PreAuthorize("isAuthenticated()")
     public ResponseEntity<SolicitudPerfilApiResponse> crear(
             @AuthenticationPrincipal AuthenticatedUser principal,
             @Valid @RequestBody SolicitudPerfilApiRequest request) {
         var response = crear.crear(principal.usuarioId(),
-                new SolicitudPerfilRequest(request.perfilDeseado(), request.motivacion()));
-        return ResponseEntity.created(URI.create("/api/solicitudes-perfil/" + response.id()))
+                new SolicitudPerfilRequest(request.desiredProfile(), request.motivation()));
+        return ResponseEntity.created(URI.create("/api/v1/solicitudes-perfil/" + response.id()))
                 .body(SolicitudPerfilApiResponse.from(response));
     }
 
     /** Bandeja admin, paginada por {@code pagina}/{@code tamano} (BE-P1). */
-    @GetMapping("/api/admin/solicitudes-perfil")
+    @GetMapping("/api/v1/admin/solicitudes-perfil")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public List<SolicitudPerfilApiResponse> listar(
             @RequestParam(defaultValue = "0") int pagina,
@@ -64,11 +64,11 @@ public class SolicitudPerfilController {
         return listar.listar(pagina, tamano).stream().map(SolicitudPerfilApiResponse::from).toList();
     }
 
-    @PatchMapping("/api/admin/solicitudes-perfil/{id}/resolver")
+    @PatchMapping("/api/v1/admin/solicitudes-perfil/{id}/resolver")
     @PreAuthorize("hasRole('ADMINISTRADOR')")
     public SolicitudPerfilApiResponse resolver(@PathVariable Long id,
             @Valid @RequestBody ResolverSolicitudPerfilApiRequest request) {
         return SolicitudPerfilApiResponse.from(
-                resolver.resolver(id, Boolean.TRUE.equals(request.aprobar()), request.motivoRechazo()));
+                resolver.resolver(id, Boolean.TRUE.equals(request.approve()), request.rejectionReason()));
     }
 }

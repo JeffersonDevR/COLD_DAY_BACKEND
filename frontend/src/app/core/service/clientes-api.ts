@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { ApiConfig } from './api.config';
+import { ApiConfig, paginaOt } from './api.config';
 import { MockDbService } from './mock-db.service';
 import { TokenStorageService } from './token-storage.service';
 import { DisputaResponse, MedioPago, OtRequest, OtResponse } from '../models/common.models';
@@ -51,14 +51,14 @@ export class ClientesApi {
    * GET /api/clientes/me/ots: el backend resuelve el cliente desde el JWT.
    * El `clienteId` se conserva por compatibilidad con el mock.
    */
-  getOtsPorCliente(clienteId: string): Observable<OtResponse[]> {
+  getOtsPorCliente(clienteId: string, pagina = 0, tamano = 100): Observable<OtResponse[]> {
     if (this.apiConfig.useMocks()) {
       const list = this.mockDb.ordenesTrabajo().filter(o => o.clienteId === clienteId);
       return of(list).pipe(delay(250));
     }
 
     return this.http
-      .get<OtApiResponse[]>(this.apiConfig.url('/clientes/me/ots'))
+      .get<OtApiResponse[]>(this.apiConfig.url('/clientes/me/ots'), { params: paginaOt(pagina, tamano) })
       .pipe(map(list => list.map(aOtResponse)));
   }
 
@@ -93,7 +93,7 @@ export class ClientesApi {
       return of(undefined).pipe(delay(300));
     }
 
-    return this.http.post<void>(this.apiConfig.url(`/ot/${id}/presupuesto/rechazar`), { motivo });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${id}/presupuesto/rechazar`), { reason: motivo });
   }
 
   rechazarDiagnostico(id: string, motivo: string): Observable<void> {
@@ -107,7 +107,7 @@ export class ClientesApi {
       return of(undefined).pipe(delay(300));
     }
 
-    return this.http.post<void>(this.apiConfig.url(`/ot/${id}/cancelar`), { motivo });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${id}/cancelar`), { reason: motivo });
   }
 
   /**
@@ -120,7 +120,7 @@ export class ClientesApi {
       return of(undefined).pipe(delay(300));
     }
 
-    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/calificar`), { estrellas, comentario });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/calificar`), { stars: estrellas, comment: comentario });
   }
 
   /**
@@ -136,7 +136,7 @@ export class ClientesApi {
       return of(undefined).pipe(delay(300));
     }
 
-    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/pagar-visita`), { medioPago });
+    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/pagar-visita`), { paymentMethod: medioPago });
   }
 
   /**
@@ -148,16 +148,16 @@ export class ClientesApi {
       const fake: ClienteApiResponse = {
         id: `cliente-mock-${Date.now()}`,
         usuarioId: 0,
-        nombre: request.nombre,
-        correo: request.correo,
-        telefono: request.telefono ?? null,
-        fotoUrl: request.fotoUrl ?? null,
-        tipoCliente: request.tipoCliente ?? 'B2C',
+        nombre: request.name,
+        correo: request.email,
+        telefono: request.phone ?? null,
+        fotoUrl: request.photoUrl ?? null,
+        tipoCliente: request.clientType ?? 'B2C',
         direccion: {
-          calle: request.calle ?? '',
-          ciudad: request.ciudad ?? '',
-          barrio: request.barrio ?? null,
-          ubicacion: request.ubicacion ?? null,
+          calle: request.street ?? '',
+          ciudad: request.city ?? '',
+          barrio: request.neighborhood ?? null,
+          ubicacion: request.location ?? null,
         },
         activo: true,
       };
@@ -184,12 +184,12 @@ export class ClientesApi {
         correo: '',
         telefono: null,
         fotoUrl: null,
-        tipoCliente: request.tipoCliente,
+        tipoCliente: request.clientType,
         direccion: {
-          calle: request.calle,
-          ciudad: request.ciudad,
-          barrio: request.barrio ?? null,
-          ubicacion: request.ubicacion ?? null,
+          calle: request.street,
+          ciudad: request.city,
+          barrio: request.neighborhood ?? null,
+          ubicacion: request.location ?? null,
         },
         activo: true,
         token: this.tokenStorage.createMockJwtConRolAdicional('CLIENTE'),
@@ -226,7 +226,7 @@ export class ClientesApi {
     }
 
     return this.http
-      .post<DisputaApiResponse>(this.apiConfig.url(`/disputas/ot/${otId}`), { motivo })
+      .post<DisputaApiResponse>(this.apiConfig.url(`/disputas/ot/${otId}`), { reason: motivo })
       .pipe(map(aDisputaResponse));
   }
 }

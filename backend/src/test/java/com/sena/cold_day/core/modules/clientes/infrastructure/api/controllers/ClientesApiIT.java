@@ -20,7 +20,7 @@ import com.sena.cold_day.core.modules.usuarios.infrastructure.persistence.Spring
 
 /**
  * Client onboarding IT (spec capability {@code cliente-onboarding}): {@code POST
- * /api/clientes} is a public endpoint that creates the Usuario (rol CLIENTE) and
+ * /api/v1/clientes} is a public endpoint that creates the Usuario (rol CLIENTE) and
  * its profile from the request body in a single transaction, so no JWT is
  * required and the profile is never derived from an authenticated principal.
  */
@@ -43,7 +43,7 @@ class ClientesApiIT {
     void createsUsuarioAndProfileOnPublicOnboarding() throws Exception {
         String correo = "nuevo@example.com";
 
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(payload(correo, "Centro")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNotEmpty())
@@ -63,7 +63,7 @@ class ClientesApiIT {
 
     @Test
     void onboardsWithoutAuthentication() throws Exception {
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(payload("publico@example.com", "Centro")))
                 .andExpect(status().isCreated());
     }
@@ -74,7 +74,7 @@ class ClientesApiIT {
                 + "\"tipoCliente\":\"B2C\",\"calle\":\"Calle 1\",\"ciudad\":\"Bogota\","
                 + "\"aceptaHabeasData\":true}";
 
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content(body))
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON).content(body))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.direccion.ciudad").value("Bogota"))
                 .andExpect(jsonPath("$.activo").value(true));
@@ -86,9 +86,9 @@ class ClientesApiIT {
     void rejectsDuplicateCorreoWithConflict() throws Exception {
         String correo = "duplicado@example.com";
 
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                 .content(payload(correo, "Centro"))).andExpect(status().isCreated());
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON)
                 .content(payload(correo, "Centro"))).andExpect(status().isConflict());
 
         assertThat(clienteRepository.findByActivoTrue()).hasSize(1);
@@ -97,7 +97,7 @@ class ClientesApiIT {
 
     @Test
     void rejectsInvalidPayloadWithFieldErrors() throws Exception {
-        mockMvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON).content("{\"barrio\":\"Centro\"}"))
+        mockMvc.perform(post("/api/v1/clientes").contentType(MediaType.APPLICATION_JSON).content("{\"barrio\":\"Centro\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors").isNotEmpty());
 

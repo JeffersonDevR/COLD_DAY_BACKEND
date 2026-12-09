@@ -1,5 +1,7 @@
 package com.sena.cold_day.core.modules.tecnicos.infrastructure.api.requests;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
 import java.util.Set;
 
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
@@ -15,10 +17,10 @@ import jakarta.validation.constraints.Size;
  * el registro ya no lo pide, asi que se completa aqui (null = no cambia).
  */
 public record MiPerfilTecnicoApiRequest(
-        @NotEmpty Set<CategoriaServicio> categoriasServicio,
-        @Size(max = 255) String numeroIdentificacion) {
+        @JsonAlias("categoriasServicio") @NotEmpty Set<CategoriaServicio> serviceCategories,
+        @JsonAlias("numeroIdentificacion") @Size(max = 255) String idNumber) {
 
     public MiPerfilTecnicoApiRequest {
-        numeroIdentificacion = TextoPlano.limpiar(numeroIdentificacion);
+        idNumber = TextoPlano.limpiar(idNumber);
     }
 }

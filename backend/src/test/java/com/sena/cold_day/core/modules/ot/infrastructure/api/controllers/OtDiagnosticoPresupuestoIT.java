@@ -136,18 +136,18 @@ class OtDiagnosticoPresupuestoIT {
 
         // WS5: la visita debe estar paga antes de que el tecnico salga. Desde
         // ASIGNADA el pago solo registra el cobro (no transiciona el estado).
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/pagar-visita")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/pagar-visita")
                         .header("Authorization", "Bearer " + clienteToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"medioPago\":\"NEQUI\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("ASIGNADA"));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/iniciar-desplazamiento")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/iniciar-desplazamiento")
                         .header("Authorization", "Bearer " + tecnicoToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_CAMINO"));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/diagnostico")
                         .header("Authorization", "Bearer " + tecnicoToken)
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_PAYLOAD))
                 .andExpect(status().isOk())
@@ -155,12 +155,12 @@ class OtDiagnosticoPresupuestoIT {
                 .andExpect(jsonPath("$.diagnostico.fallaDetectada").value("Compresor averiado"))
                 .andExpect(jsonPath("$.presupuesto.costoManoObra").value(120000.00));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/presupuesto/aprobar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/presupuesto/aprobar")
                         .header("Authorization", "Bearer " + clienteToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.estado").value("EN_REPARACION"));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/finalizar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/finalizar")
                         .header("Authorization", "Bearer " + tecnicoToken)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"medioPago\":\"TRANSFERENCIA\"}"))
                 .andExpect(status().isOk())
@@ -196,7 +196,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnDiagnostico(cliente.getId(), tecnicoId);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/presupuesto/rechazar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/presupuesto/rechazar")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Muy costoso\"}"))
                 .andExpect(status().isOk())
@@ -224,7 +224,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otAsignada(cliente.getId(), tecnicoId, Instant.now().minus(Duration.ofMinutes(20)));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Ya no la necesito\"}"))
                 .andExpect(status().isOk())
@@ -247,7 +247,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otAsignada(cliente.getId(), tecnicoId, Instant.now().minus(Duration.ofMinutes(1)));
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Me arrepenti\"}"))
                 .andExpect(status().isOk());
@@ -264,7 +264,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otAsignada(cliente.getId(), tecnicoId, Instant.now());
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
@@ -281,7 +281,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_REPARACION, Instant.now(), null);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/cancelar")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/cancelar")
                         .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE))
                         .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"Ya no\"}"))
                 .andExpect(status().isConflict())
@@ -298,7 +298,7 @@ class OtDiagnosticoPresupuestoIT {
         crearTecnico(intrusoUsuario, false);
         Ot ot = otAsignada(cliente.getId(), dueno, Instant.now());
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/iniciar-desplazamiento")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/iniciar-desplazamiento")
                         .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.TECNICO)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.status").value(403));
@@ -306,7 +306,7 @@ class OtDiagnosticoPresupuestoIT {
 
     @Test
     void rejectsUnauthenticatedDiagnosis() throws Exception {
-        mockMvc.perform(post("/api/ot/" + UUID.randomUUID() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/diagnostico")
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_PAYLOAD))
                 .andExpect(status().isUnauthorized());
     }
@@ -325,7 +325,7 @@ class OtDiagnosticoPresupuestoIT {
         crearProveedorActivo("900-INS", "prov.insumos@example.com");
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_CAMINO, Instant.now(), null);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/diagnostico")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_CON_INSUMOS_PAYLOAD))
                 .andExpect(status().isOk())
@@ -354,7 +354,7 @@ class OtDiagnosticoPresupuestoIT {
         crearProveedorActivo("900-NONE", "prov.none@example.com");
         Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_CAMINO, Instant.now(), null);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/diagnostico")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_PAYLOAD))
                 .andExpect(status().isOk())
@@ -374,7 +374,7 @@ class OtDiagnosticoPresupuestoIT {
         crearTecnico(intrusoUsuario, false);
         Ot ot = otEnEstado(cliente.getId(), dueno, EstadoOt.EN_CAMINO, Instant.now(), null);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/diagnostico")
                         .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_CON_INSUMOS_PAYLOAD))
                 .andExpect(status().isForbidden())
@@ -397,7 +397,7 @@ class OtDiagnosticoPresupuestoIT {
         TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
         Ot ot = otEnCaminoConAuxiliares(cliente.getId(), tecnicoId, 3);
 
-        mockMvc.perform(post("/api/ot/" + ot.getId().valor() + "/diagnostico")
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/diagnostico")
                         .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO))
                         .contentType(MediaType.APPLICATION_JSON).content(DIAGNOSTICO_PAYLOAD))
                 .andExpect(status().isOk())

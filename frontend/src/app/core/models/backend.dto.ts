@@ -52,27 +52,27 @@ export interface TokenApiResponse {
 }
 
 export interface UsuarioApiRequest {
-  nombre: string;
-  correo: string;
+  name: string;
+  email: string;
   password: string;
-  telefono?: string;
-  fotoUrl?: string;
-  rol: Rol;
-  aceptaHabeasData: boolean;
+  phone?: string;
+  photoUrl?: string;
+  role?: Rol; // el backend no lo acepta: asigna CLIENTE
+  acceptsDataPolicy: boolean;
 }
 
 export interface CredencialesApiRequest {
-  correo: string;
+  email: string;
   password: string;
 }
 
 export interface RecuperarContrasenaApiRequest {
-  correo: string;
+  email: string;
 }
 
 export interface RestablecerContrasenaApiRequest {
   token: string;
-  nuevaPassword: string;
+  newPassword: string;
 }
 
 /**
@@ -81,8 +81,8 @@ export interface RestablecerContrasenaApiRequest {
  * La identidad del solicitante sale del JWT, nunca del body.
  */
 export interface SolicitudPerfilApiRequest {
-  perfilDeseado: 'CLIENTE' | 'TECNICO';
-  motivacion: string;
+  desiredProfile: 'CLIENTE' | 'TECNICO';
+  motivation: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -115,18 +115,18 @@ export interface ClienteApiResponse {
 }
 
 export interface ClienteApiRequest {
-  nombre: string;
-  correo: string;
+  name: string;
+  email: string;
   password: string;
-  telefono?: string;
-  fotoUrl?: string;
+  phone?: string;
+  photoUrl?: string;
   /** Opcionales en el alta: la dirección se captura al crear la OT; el tipo nace B2C. */
-  tipoCliente?: TipoCliente;
-  calle?: string;
-  ciudad?: string;
-  barrio?: string;
-  ubicacion?: Point;
-  aceptaHabeasData: boolean;
+  clientType?: TipoCliente;
+  street?: string;
+  city?: string;
+  neighborhood?: string;
+  location?: Point;
+  acceptsDataPolicy: boolean;
 }
 
 /**
@@ -136,16 +136,16 @@ export interface ClienteApiRequest {
  * opcionales. El usuario destino es SIEMPRE el principal, no un id del cuerpo.
  */
 export interface ClientePerfilApiRequest {
-  tipoCliente: TipoCliente;
-  calle: string;
-  ciudad: string;
-  barrio?: string;
-  ubicacion?: Point;
+  clientType: TipoCliente;
+  street: string;
+  city: string;
+  neighborhood?: string;
+  location?: Point;
 }
 
 export interface UbicacionApiRequest {
-  latitud: number;
-  longitud: number;
+  latitude: number;
+  longitude: number;
 }
 
 /* ------------------------------------------------------------------ */
@@ -201,16 +201,16 @@ export interface TecnicoCercanoApiResponse {
 }
 
 export interface TecnicoApiRequest {
-  nombre: string;
-  correo: string;
+  name: string;
+  email: string;
   password: string;
-  telefono?: string;
+  phone?: string;
   /** Opcionales en el alta: cédula y especialidades se piden al entrar a la app. */
-  numeroIdentificacion?: string;
-  fotoUrl?: string;
-  categoriasServicio?: CategoriaServicio[];
-  certificaciones?: CertificacionApi[];
-  aceptaHabeasData: boolean;
+  idNumber?: string;
+  photoUrl?: string;
+  serviceCategories?: CategoriaServicio[];
+  certifications?: CertificacionApi[];
+  acceptsDataPolicy: boolean;
 }
 
 /**
@@ -220,26 +220,26 @@ export interface TecnicoApiRequest {
  * el principal, no un id del cuerpo.
  */
 export interface TecnicoPerfilApiRequest {
-  numeroIdentificacion: string;
-  categoriasServicio: CategoriaServicio[];
-  certificaciones?: CertificacionApi[];
+  idNumber: string;
+  serviceCategories: CategoriaServicio[];
+  certifications?: CertificacionApi[];
 }
 
 export interface ValidacionTecnicoApiRequest {
   /** El backend aprueba SOLO con "APROBAR"; cualquier otro valor rechaza. */
-  accion: 'APROBAR' | 'RECHAZAR';
-  motivo?: string;
+  action: 'APROBAR' | 'RECHAZAR';
+  reason?: string;
 }
 
 export interface EstadoOperativoApiRequest {
-  estadoOperativo: EstadoOperativo;
+  operationalStatus: EstadoOperativo;
 }
 
 export interface DocumentoTecnicoApiRequest {
-  tipo: string;
+  type: string;
   /** Fecha de expedición: obligatoria en el backend (@NotNull). */
-  fechaExpedicion: string;
-  fechaVencimiento?: string;
+  issueDate: string;
+  expiryDate?: string;
 }
 
 export interface DocumentoTecnicoApiResponse {
@@ -259,13 +259,13 @@ export interface DocumentoTecnicoApiResponse {
 /* ------------------------------------------------------------------ */
 
 export interface ProveedorApiRequest {
-  nombre: string;
-  correo: string;
+  name: string;
+  email: string;
   password: string;
-  telefono?: string;
-  razonSocial?: string;
-  nit?: string;
-  aceptaHabeasData: boolean;
+  phone?: string;
+  businessName?: string;
+  taxId?: string;
+  acceptsDataPolicy: boolean;
 }
 
 /** ProveedorApiResponse.java: expone la identidad comercial y su usuarioId, sin credenciales. */
@@ -291,19 +291,19 @@ export interface ProveedorApiResponse {
 
 /** UbicacionProveedorApiRequest.java: donde opera el proveedor. */
 export interface UbicacionProveedorApiRequest {
-  latitud: number;
-  longitud: number;
+  latitude: number;
+  longitude: number;
 }
 
 /** AceptarInsumoApiRequest.java: los minutos a los que se compromete el proveedor. */
 export interface AceptarInsumoApiRequest {
-  etaMinutos: number;
+  etaMinutes: number;
 }
 
 /** DocumentoProveedorApiRequest.java: solo metadata, sin archivo ni upload. */
 export interface DocumentoProveedorApiRequest {
-  tipo: string;
-  fechaVencimiento?: string | null;
+  type: string;
+  expiryDate?: string | null;
 }
 
 /** DocumentoProveedorApiResponse.java: el expediente es metadata-only. */
@@ -324,8 +324,8 @@ export interface EnlaceArchivoApiResponse {
 /** ValidacionProveedorApiRequest.java: espeja ValidacionTecnicoApiRequest. */
 export interface ValidacionProveedorApiRequest {
   /** El backend aprueba SOLO con "APROBAR"; cualquier otro valor rechaza. */
-  accion: 'APROBAR' | 'RECHAZAR';
-  motivo?: string;
+  action: 'APROBAR' | 'RECHAZAR';
+  reason?: string;
 }
 
 /* ------------------------------------------------------------------ */
@@ -425,15 +425,22 @@ export interface ActaGarantiaApiResponse {
 }
 
 export interface OtApiRequest {
-  categoriaServicio: CategoriaServicio;
-  descripcionFalla: string;
-  evidenciaUrls?: string[];
-  direccion: string;
-  latitud: number;
-  longitud: number;
+  serviceCategory: CategoriaServicio;
+  faultDescription: string;
+  evidenceUrls?: string[];
+  address: string;
+  latitude: number;
+  longitude: number;
 }
 
 /** Una línea de insumo libre declarada por el técnico (spec disp.R1, AD5). */
+/** Linea de insumo en los REQUESTS (InsumoLineaApiRequest.java). */
+export interface InsumoLineaApiRequest {
+  description: string;
+  quantity: number;
+}
+
+/** Linea de insumo en las RESPUESTAS (siguen en espanol). */
 export interface InsumoLineaApi {
   descripcion: string;
   cantidad: number;
@@ -480,16 +487,16 @@ export interface OfertaInsumoApiResponse {
 }
 
 export interface DiagnosticoApiRequest {
-  fallaDetectada: string;
-  observaciones?: string;
-  costoManoObra: number;
-  costoRepuestos: number;
+  detectedFault: string;
+  notes?: string;
+  laborCost: number;
+  partsCost: number;
   /**
    * Opcional: cero insumos no crean requerimiento y dejan el diagnóstico
    * intacto. Las líneas viven en las tablas de despacho, nunca en el JSON
    * `diagnostico` (AD5).
    */
-  insumos?: InsumoLineaApi[];
+  supplies?: InsumoLineaApiRequest[];
 }
 
 /**
@@ -499,16 +506,16 @@ export interface DiagnosticoApiRequest {
  * no-op) y `observaciones` es opcional (max 1000, el backend la limpia).
  */
 export interface InsumoSolicitudApiRequest {
-  observaciones: string | null;
-  insumos: InsumoLineaApi[];
+  notes: string | null;
+  supplies: InsumoLineaApiRequest[];
 }
 
 export interface CancelarOtApiRequest {
-  motivo: string;
+  reason: string;
 }
 
 export interface RechazoPresupuestoApiRequest {
-  motivo?: string;
+  reason?: string;
 }
 
 export interface HistorialEstadoApiResponse {
@@ -569,8 +576,8 @@ export interface OfertaOtApiResponse {
 export type OfertaOtConResumen = OfertaOtApiResponse & { ot: OfertaOtResumenApiResponse };
 
 export interface TarifaEstimarApiRequest {
-  latitud: number;
-  longitud: number;
+  latitude: number;
+  longitude: number;
 }
 
 /**
@@ -610,16 +617,16 @@ export interface LiquidacionApiResponse {
 }
 
 export interface RegistrarPagoApiRequest {
-  montoCobrado: number;
-  medioPago: MedioPago;
+  amountCharged: number;
+  paymentMethod: MedioPago;
 }
 
 export interface ComprobanteApiRequest {
-  comprobanteUrl: string;
+  receiptUrl: string;
 }
 
 export interface RechazoLiquidacionApiRequest {
-  motivo: string;
+  reason: string;
 }
 
 export interface DisputaApiResponse {
@@ -637,12 +644,12 @@ export interface DisputaApiResponse {
 }
 
 export interface AbrirDisputaApiRequest {
-  motivo: string;
+  reason: string;
 }
 
 export interface ResolverDisputaApiRequest {
-  conAcuerdo: boolean;
-  resolucion: string;
+  withAgreement: boolean;
+  resolution: string;
 }
 
 export interface MetricasAdminApiResponse {

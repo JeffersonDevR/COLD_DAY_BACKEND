@@ -76,23 +76,23 @@ class RolesInternosPermisosIT {
 
     static Stream<Arguments> rutas() {
         return Stream.of(
-                fila("GET", "/api/admin/metricas", AC),
-                fila("GET", "/api/admin/ot", AC),
-                fila("GET", "/api/admin/liquidaciones", AC),
-                fila("GET", "/api/admin/liquidaciones/pendientes", AC),
-                fila("POST", "/api/admin/liquidaciones/" + ID + "/aprobar", AC),
-                fila("POST", "/api/admin/liquidaciones/" + ID + "/rechazar", AC),
-                fila("GET", "/api/admin/disputas", A),
-                fila("GET", "/api/admin/disputas/abiertas", A),
-                fila("GET", "/api/tecnicos", ACR),
-                fila("GET", "/api/tecnicos/" + ID + "/documentos", AR),
-                fila("PATCH", "/api/tecnicos/" + ID + "/validacion", AR),
-                fila("GET", "/api/proveedores", AR),
-                fila("GET", "/api/proveedores/" + ID + "/documentos", AR),
-                fila("PATCH", "/api/proveedores/" + ID + "/validacion", AR),
-                fila("GET", "/api/proveedores/incumplimientos", A),
-                fila("GET", "/api/usuarios", A),
-                fila("GET", "/api/tecnicos/" + ID, A));
+                fila("GET", "/api/v1/admin/metricas", AC),
+                fila("GET", "/api/v1/admin/ot", AC),
+                fila("GET", "/api/v1/admin/liquidaciones", AC),
+                fila("GET", "/api/v1/admin/liquidaciones/pendientes", AC),
+                fila("POST", "/api/v1/admin/liquidaciones/" + ID + "/aprobar", AC),
+                fila("POST", "/api/v1/admin/liquidaciones/" + ID + "/rechazar", AC),
+                fila("GET", "/api/v1/admin/disputas", A),
+                fila("GET", "/api/v1/admin/disputas/abiertas", A),
+                fila("GET", "/api/v1/tecnicos", ACR),
+                fila("GET", "/api/v1/tecnicos/" + ID + "/documentos", AR),
+                fila("PATCH", "/api/v1/tecnicos/" + ID + "/validacion", AR),
+                fila("GET", "/api/v1/proveedores", AR),
+                fila("GET", "/api/v1/proveedores/" + ID + "/documentos", AR),
+                fila("PATCH", "/api/v1/proveedores/" + ID + "/validacion", AR),
+                fila("GET", "/api/v1/proveedores/incumplimientos", A),
+                fila("GET", "/api/v1/usuarios", A),
+                fila("GET", "/api/v1/tecnicos/" + ID, A));
     }
 
     private static Arguments fila(String metodo, String ruta, Rol[] permitidos) {
@@ -127,7 +127,7 @@ class RolesInternosPermisosIT {
                 Instant.now().plusSeconds(3600), Instant.now(), Instant.now(),
                 null, null, null, null, null, null)).getId();
         int esperado = rol == Rol.ADMINISTRADOR || rol == Rol.CONTABLE ? 200 : 403;
-        for (String ruta : List.of("/api/ot/" + otId.valor(), "/api/ot/" + otId.valor() + "/historial")) {
+        for (String ruta : List.of("/api/v1/ot/" + otId.valor(), "/api/v1/ot/" + otId.valor() + "/historial")) {
             int estado = mockMvc.perform(request(HttpMethod.GET, ruta)
                             .header("Authorization", "Bearer " + token(rol)))
                     .andReturn().getResponse().getStatus();
@@ -139,7 +139,7 @@ class RolesInternosPermisosIT {
     @EnumSource(value = Rol.class, names = { "ADMINISTRADOR", "CONTABLE", "RECURSOS_HUMANOS", "CLIENTE" })
     void elStreamDelPanelAdmiteACualquierRolInterno(Rol rol) throws Exception {
         String ticket = tickets.emitir(new AuthenticatedUser(new UsuarioId(900_000L), rol));
-        int estado = mockMvc.perform(request(HttpMethod.GET, "/api/admin/stream")
+        int estado = mockMvc.perform(request(HttpMethod.GET, "/api/v1/admin/stream")
                         .param("ticket", ticket)
                         .accept(MediaType.TEXT_EVENT_STREAM))
                 .andReturn().getResponse().getStatus();
