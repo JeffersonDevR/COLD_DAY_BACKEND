@@ -136,7 +136,7 @@ export class LiquidacionApi {
       this.mockDb.rechazarLiquidacion(liqId, motivo);
       return of(undefined).pipe(delay(300));
     }
-    const body: RechazoLiquidacionApiRequest = { motivo };
+    const body: RechazoLiquidacionApiRequest = { reason: motivo };
     return this.http.post<void>(this.apiConfig.url(`/admin/liquidaciones/${liqId}/revocar`), body);
   }
 

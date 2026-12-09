@@ -88,9 +88,9 @@ describe('LiquidacionApi', () => {
 
   it('revocarLiquidacion envía el motivo', async () => {
     const promise = firstValueFrom(api.revocarLiquidacion('l1', 'no corresponde'));
-    const req = http.expectOne('/api/admin/liquidaciones/l1/revocar');
+    const req = http.expectOne('/api/v1/admin/liquidaciones/l1/revocar');
     expect(req.request.method).toBe('POST');
-    expect(req.request.body).toEqual({ motivo: 'no corresponde' });
+    expect(req.request.body).toEqual({ reason: 'no corresponde' });
     req.flush(null);
     await promise;
   });

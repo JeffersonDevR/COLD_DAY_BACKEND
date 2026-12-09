@@ -62,7 +62,7 @@ Módulos: `ot`, `proveedores`, `usuarios`, `tecnicos`, `administracion`, `maps`,
 - **BE-P1** *(automática)* Prohibido listar tablas completas desde un caso de uso (`findAll()`, `listarTodas()`, `findByActivoTrue()` sin límite). Toda lista de admin/métricas pagina o limita. Hoy hay 13 usos: es la deuda de mayor impacto (TB-01).
 - `@Transactional` en el caso de uso; `readOnly = true` en consultas.
 - Escrituras concurrentes (p. ej. "el primer técnico que acepta toma la OT"): **UPDATE condicional que devuelve filas afectadas**; 0 filas ⇒ excepción de dominio. No uses leer-modificar-guardar sin bloqueo.
-- **Flyway:** `V{n}__descripcion.sql`, **append-only** (el CI lo comprueba), `IF NOT EXISTS`/`DO $$` para idempotencia. Última: V25; la siguiente V26. `ddl-auto=validate` siempre. **BE-D1** *(automática)*.
+- **Flyway:** `V{n}__descripcion.sql`, **append-only** (el CI lo comprueba), `IF NOT EXISTS`/`DO $$` para idempotencia. Última: V29; la siguiente V30. `ddl-auto=validate` siempre. **BE-D1** *(automática)*.
 - Índices para toda consulta nueva por columna no PK (GiST para geografía). Sin N+1: usa carga en lote (`NombresOtResolver`).
 - **BE-J1** *(automática)* Cada `@Scheduled` debe ser seguro con 2 instancias (`@SchedulerLock` con ShedLock) o estar documentado "1 instancia" en `ARQUITECTURA.md` §16 (despliegue en Railway). Hoy hay 7 sin bloqueo (TB-03).
 
