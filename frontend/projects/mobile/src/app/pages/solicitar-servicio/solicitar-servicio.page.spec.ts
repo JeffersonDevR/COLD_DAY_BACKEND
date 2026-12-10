@@ -236,18 +236,19 @@ describe('SolicitarServicioPage móvil', () => {
     });
   });
 
-  it('si el permiso de ubicación se niega, avisa con el copy del GPS y no fija el punto', () => {
-    const { page, toast } = setup({
+  it('si el permiso de ubicación se niega, lo explica junto a la dirección y no fija el punto', () => {
+    const { fixture, page } = setup({
       posicion: throwError(() => ({ code: 1 })),
     });
 
     page.usarMiUbicacion();
 
     expect(page.coordenadas()).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(
-      'Sin ubicación',
-      expect.stringContaining('Permiso de ubicación denegado'),
-    );
+    fixture.detectChanges();
+    const error = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="error-ubicacion"]');
+    expect(error?.getAttribute('role')).toBe('alert');
+    expect(error?.textContent).toContain('Permiso de ubicación denegado');
+    expect(error?.textContent).toContain('Escribe la dirección y toca «Ubicar dirección».');
   });
 
   it('guarda el borrador y lo restaura al volver a la pantalla', () => {
@@ -605,5 +606,23 @@ describe('SolicitarServicioPage móvil', () => {
       expect(cta()).toContain('Continuar a revisión');
       expect(fixture.nativeElement.querySelector('[data-testid="enviar"]')).toBeNull();
     });
+  });
+});
+
+describe('SolicitarServicioPage · la dirección no se encuentra', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('lo explica junto al campo, propone la otra vía y se retira al fijar el punto', () => {
+    const { fixture, page } = setup({ geocodificar: throwError(() => new ApiHttpError('boom', 404)) });
+    const error = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="error-ubicacion"]');
+    page.solicitudForm.setValue({ descripcionFalla: 'No enfría nada.', direccion: 'Calle inexistente 99' });
+
+    page.geocodificar();
+    fixture.detectChanges();
+    expect(error()?.textContent).toContain('No pudimos ubicar esa dirección. Revísala o toca «Usar mi ubicación».');
+
+    page.usarMiUbicacion();
+    fixture.detectChanges();
+    expect(error()).toBeNull();
   });
 });

@@ -44,6 +44,7 @@ import {
 } from '@core/service/ruta-seguimiento.service';
 import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { SseService } from '@core/service/sse.service';
+import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { EstadoOt, MedioPago, OtResponse, Point } from '@core/models/common.models';
 import { MobileToastService } from '../../core/toast.service';
 import {
@@ -123,6 +124,7 @@ import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 export class SeguimientoOtPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly draftService = inject(SolicitudDraftService);
   private readonly clientesApi = inject(ClientesApi);
   private readonly otApi = inject(OtApi);
   private readonly sse = inject(SseService);
@@ -480,6 +482,19 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
 
   tonoEstado(estado: EstadoOt): 'ok' | 'curso' | 'espera' | 'cerrada' {
     return tonoEstadoOt(estado);
+  }
+
+  /** Sin técnicos es definitivo: se parte de una solicitud nueva ya diligenciada. */
+  solicitarDeNuevo(orden: OtResponse): void {
+    this.draftService.guardar({
+      categoria: orden.categoriaServicio,
+      descripcion: orden.descripcionFalla,
+      direccion: orden.direccion ?? '',
+      coordenadas: orden.punto ?? null,
+      evidenciaUrl: '',
+      actualizadoEn: new Date().toISOString(),
+    });
+    this.irA(['/cliente/solicitar']);
   }
 
   irA(ruta: string[]): void {

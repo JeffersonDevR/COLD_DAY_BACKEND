@@ -429,6 +429,17 @@
             }
           </ion-button>
         }
+        @case ('repetir') {
+          <ion-button
+            expand="block"
+            class="cd-cta"
+            data-testid="cta-solicitar-de-nuevo"
+            (click)="solicitarDeNuevo(orden)"
+          >
+            <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+            Solicitar de nuevo
+          </ion-button>
+        }
         @case ('acta') {
           <ion-button
             expand="block"

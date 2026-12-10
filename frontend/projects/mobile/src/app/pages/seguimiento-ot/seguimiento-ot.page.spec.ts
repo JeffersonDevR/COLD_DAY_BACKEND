@@ -6,6 +6,7 @@ import { WritableSignal } from '@angular/core';
 import { of, throwError, Subject } from 'rxjs';
 import { ApiHttpError } from '@core/alertas/api-http.error';
 import { OtApi } from '@core/service/ot-api';
+import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { ClientesApi } from '@core/service/clientes-api';
 import { SseService, OtEstadoCambiado } from '@core/service/sse.service';
 import { RutaSeguimientoService } from '@core/service/ruta-seguimiento.service';
@@ -1125,5 +1126,40 @@ describe('seguimiento con la visita ya pagada', () => {
     );
     expect(saldo?.textContent).toContain('Por pagar');
     expect(saldo?.textContent).toContain('180.000');
+  });
+});
+
+describe('sin técnicos disponibles', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('ofrece volver a solicitar con los mismos datos', () => {
+    const { fixture, navigate } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'SIN_TECNICOS_DISPONIBLES',
+              categoriaServicio: 'ELECTRICIDAD',
+              descripcionFalla: 'Salta el taco.',
+              direccion: 'Calle 15 # 3E-28',
+              punto: { latitud: 7.89, longitud: -72.5 },
+            }),
+          ),
+        ),
+      },
+    });
+    const guardarBorrador = vi.spyOn(TestBed.inject(SolicitudDraftService), 'guardar');
+
+    click(fixture, 'cta-solicitar-de-nuevo');
+
+    expect(guardarBorrador).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categoria: 'ELECTRICIDAD',
+        descripcion: 'Salta el taco.',
+        direccion: 'Calle 15 # 3E-28',
+        coordenadas: { latitud: 7.89, longitud: -72.5 },
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith('/cliente/solicitar');
   });
 });

@@ -2,7 +2,7 @@ import { OtResponse } from '@core/models/common.models';
 import { ETIQUETA_ESTADO_OT } from '@core/service/estado-ot';
 
 /** Lo que el cliente tiene que hacer con una orden. */
-export type AccionOt = 'pagar-visita' | 'presupuesto' | 'acta' | null;
+export type AccionOt = 'pagar-visita' | 'presupuesto' | 'acta' | 'repetir' | null;
 
 /** Pagar una cancelada o disputada reabre el despacho; una asignada habilita el desplazamiento. */
 export function puedePagarVisita(ot: OtResponse): boolean {
@@ -13,6 +13,7 @@ export function puedePagarVisita(ot: OtResponse): boolean {
 export function accionOtCliente(ot: OtResponse): AccionOt {
   if (puedePagarVisita(ot)) return 'pagar-visita';
   if (ot.estado === 'EN_DIAGNOSTICO' && ot.diagnostico) return 'presupuesto';
+  if (ot.estado === 'SIN_TECNICOS_DISPONIBLES') return 'repetir';
   return ot.estado === 'FINALIZADA' ? 'acta' : null;
 }
 

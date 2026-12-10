@@ -192,3 +192,18 @@ describe('mobileErrorInterceptor', () => {
     expect(toast.error).not.toHaveBeenCalled();
   });
 });
+
+describe('bandeja del proveedor sin habilitar', () => {
+  beforeEach(() => TestBed.resetTestingModule());
+  const url = 'http://x/api/v1/proveedores/me/solicitudes';
+
+  it('el 403 lo explica la pantalla, sin aviso rojo encima', async () => {
+    const { toast } = await run(url, new HttpErrorResponse({ status: 403 }));
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it('un fallo del servidor sí avisa', async () => {
+    const { toast } = await run(url, new HttpErrorResponse({ status: 500 }));
+    expect(toast.error).toHaveBeenCalled();
+  });
+});
