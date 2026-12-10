@@ -61,7 +61,7 @@ const CATEGORIAS: readonly {
   {
     valor: 'ELECTRICIDAD',
     etiqueta: 'Electricidad',
-    subtipo: 'Tableros y tomas',
+    subtipo: 'Tableros y tomacorrientes',
     icono: 'flash-outline',
   },
   {

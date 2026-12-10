@@ -20,7 +20,7 @@ const CAMPO_UNICO_POR_ROL: Partial<Record<RolAlta, string>> = {
 
 export function copyConflictoAlta(rol: RolAlta): string {
   if (rol === 'CLIENTE') {
-    return 'Ya existe una cuenta con ese correo. Iniciá sesión o recuperá tu contraseña.';
+    return 'Ya existe una cuenta con ese correo. Inicia sesión o recupera tu contraseña.';
   }
   const campo = CAMPO_UNICO_POR_ROL[rol];
   return campo

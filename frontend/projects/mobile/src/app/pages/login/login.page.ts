@@ -18,7 +18,7 @@ import { ModoService } from '../../modo/modo.service';
 
 /** En el login un 401 son credenciales que no coinciden, no una sesión vencida. */
 const MENSAJES_LOGIN: Record<number, string> = {
-  401: 'Correo o contraseña incorrectos. Revisalos e intentá de nuevo.',
+  401: 'Correo o contraseña incorrectos. Revísalos e intenta de nuevo.',
 };
 
 /**

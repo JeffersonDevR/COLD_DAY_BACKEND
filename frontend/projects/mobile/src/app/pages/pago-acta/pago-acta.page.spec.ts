@@ -405,7 +405,7 @@ describe('PagoActaPage móvil (A8)', () => {
 
     expect(toast.error).toHaveBeenCalledWith(
       'No pudimos registrar tu acta',
-      'La firma no es válida: volvé a dibujarla y registrá el acta de nuevo.',
+      'La firma no es válida: vuelve a dibujarla y registra el acta de nuevo.',
     );
   });
 

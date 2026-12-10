@@ -221,7 +221,7 @@ Toda pantalla con datos remotos implementa los 8 estados: default, hover, `focus
 
 ## 7. Copy y localización
 
-- **UI-L1 — Tuteo, no voseo.** El producto habla de "tú" (`tienes`, `puedes`, `elige`, `crea`). `PRODUCT.md` lo fija. El código móvil actual está en voseo ("tenés", "pedí"): es **deuda** (techo en baseline, hoy 40 mobile/19 web). Todo texto **nuevo** va en tuteo. Migrar una pantalla = cambiar copy **y** su spec en el mismo commit. *(Automática.)*
+- **UI-L1 — Tuteo, no voseo.** El producto habla de "tú" (`tienes`, `puedes`, `elige`, `crea`). `PRODUCT.md` lo fija. El voseo quedó en cero en web y móvil (techo en baseline): no puede volver. Cambiar un texto = cambiar copy **y** su spec en el mismo commit. *(Automática.)*
 - **UI-L2 — Mercado Colombia.** Cero términos argentinos: heladera→nevera, lavarropas→lavadora, service→mantenimiento, CUIT→NIT, AFIP→DIAN, CBU/CVU→cuenta bancaria, `.com.ar`/`+54`→`.co`/`+57`, Mercado Pago→Nequi/Daviplata. *(Automática; hoy 0.)*
 - Formatos `es-CO`: `$1.240.000 COP`, `1,4 km`, hora `10:30`, fechas `es-CO`.
 - Los `tel:` y los dominios de correo son lo más caro: marcan a otro país y no se ven en una revisión visual.

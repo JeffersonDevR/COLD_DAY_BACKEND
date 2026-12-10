@@ -23,4 +23,4 @@ export function esErrorPerfilClienteFaltante(err: unknown): boolean {
  * que reintentar no ayuda. Hay que reautenticarse y el borrador sigue guardado.
  */
 export const MENSAJE_PERFIL_CLIENTE_YA_EXISTE =
-  'Tu perfil de cliente ya existe. Iniciá sesión para continuar; tu solicitud quedó guardada.';
+  'Tu perfil de cliente ya existe. Inicia sesión para continuar; tu solicitud quedó guardada.';

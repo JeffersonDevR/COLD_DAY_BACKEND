@@ -51,7 +51,7 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
  */
 const MENSAJES_ACTA: Record<number, string> = {
   409: 'El acta ya quedó registrada o la orden no está finalizada todavía. Actualiza la pantalla para ver el estado actual.',
-  400: 'La firma no es válida: volvé a dibujarla y registrá el acta de nuevo.',
+  400: 'La firma no es válida: vuelve a dibujarla y registra el acta de nuevo.',
   403: 'Esta orden no te pertenece, así que no puedes firmar su acta.',
 };
 

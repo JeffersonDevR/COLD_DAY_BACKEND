@@ -85,19 +85,19 @@ export const TEXTOS_FILTRO_OTS: Readonly<Record<FiltroOts, TextoFiltro>> = {
   },
   ACTIVAS: {
     subtitulo: 'Trazabilidad en tiempo real y asignación perimetral',
-    tituloVacio: 'No tenés servicios en curso',
+    tituloVacio: 'No tienes servicios en curso',
     descripcionVacio:
-      'Todos tus requerimientos técnicos están al día. Si necesitás asistencia para tus aires o electrodomésticos, pedí uno nuevo.',
+      'Todos tus requerimientos técnicos están al día. Si necesitas asistencia para tus aires o electrodomésticos, pide uno nuevo.',
   },
   COMPLETADAS: {
     subtitulo: 'Órdenes ya finalizadas, con su acta de garantía',
-    tituloVacio: 'Todavía no tenés servicios completados',
+    tituloVacio: 'Todavía no tienes servicios completados',
     descripcionVacio:
       'Cuando un técnico termine un servicio, quedará listado acá con su garantía certificada.',
   },
   SIN_TECNICO: {
     subtitulo: 'Órdenes que todavía esperan la asignación de un técnico',
-    tituloVacio: 'No tenés servicios esperando técnico',
+    tituloVacio: 'No tienes servicios esperando técnico',
     descripcionVacio: 'Todas tus órdenes ya tienen un técnico asignado o están cerradas.',
   },
 };
