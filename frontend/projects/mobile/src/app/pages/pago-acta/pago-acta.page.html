@@ -124,6 +124,16 @@
             <span>Total del servicio</span>
             <strong data-testid="costo-total">{{ formatoTotal(totalMonto()) }}</strong>
           </div>
+          @if (saldoSinVisita(orden, tarifaVisita()); as saldo) {
+            <div class="cd-desglose__fila">
+              <span class="cd-desglose__nombre">Visita ya pagada</span>
+              <span class="cd-desglose__valor">− {{ formatoTotal(tarifaVisita()!) }}</span>
+            </div>
+            <div class="cd-desglose__total" data-testid="saldo-por-pagar">
+              <span>{{ etiquetaSaldo(orden) }}</span>
+              <strong>{{ formatoTotal(saldo) }}</strong>
+            </div>
+          }
         </div>
 
         @if (esFinalizada() && orden.presupuesto) {

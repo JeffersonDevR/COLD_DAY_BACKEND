@@ -1100,3 +1100,30 @@ describe('deslizar tras fallar la carga inicial', () => {
     expect(fixture.nativeElement.textContent).toContain('OT-RECUPERADA');
   });
 });
+
+describe('seguimiento con la visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('la ficha muestra lo que falta por pagar', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'EN_REPARACION',
+              visitaPagada: true,
+              tarifaVisita: 30000,
+              presupuesto: { aprobado: true, total: 180000, manoObra: 180000, repuestos: 0 },
+            }),
+          ),
+        ),
+      },
+    });
+
+    const saldo = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="saldo-por-pagar"]',
+    );
+    expect(saldo?.textContent).toContain('Por pagar');
+    expect(saldo?.textContent).toContain('180.000');
+  });
+});

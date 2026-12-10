@@ -81,6 +81,8 @@ const MENSAJES_ACTA: Record<number, string> = {
  */
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
+
 @Component({
   selector: 'app-pago-acta',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -159,6 +161,9 @@ export class PagoActaPage implements OnInit {
   );
 
   readonly visitaPagada = computed<boolean>(() => this.ot()?.visitaPagada === true);
+
+  readonly saldoSinVisita = saldoSinVisita;
+  readonly etiquetaSaldo = etiquetaSaldo;
 
   readonly visitaPendienteDePago = computed<boolean>(() => {
     const orden = this.ot();

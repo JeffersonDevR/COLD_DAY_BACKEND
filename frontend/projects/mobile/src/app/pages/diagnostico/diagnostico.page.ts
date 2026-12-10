@@ -62,6 +62,8 @@ import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 
+import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
+
 @Component({
   selector: 'app-diagnostico',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -122,6 +124,19 @@ export class DiagnosticoPage implements OnInit {
   });
 
   /** Repair budget + recorded visit tariff. */
+  readonly saldoSinVisita = saldoSinVisita;
+  readonly etiquetaSaldo = etiquetaSaldo;
+
+  /** Lo que se lee antes de aprobar; con la visita pagada, también cuánto falta. */
+  readonly textoAprobacion = computed(() => {
+    const orden = this.ot();
+    const saldo = orden ? saldoSinVisita(orden, this.tarifaVisita()) : null;
+    const base = 'El técnico inicia la reparación y ya no podrás cancelar la orden.';
+    return saldo == null
+      ? base
+      : `Ya pagaste la visita: al finalizar pagarás ${this.formatoTotal(saldo)}. ${base}`;
+  });
+
   readonly totalServicio = computed<number>(
     () => (this.ot()?.presupuesto?.total || 0) + (this.tarifaVisita() ?? 0),
   );

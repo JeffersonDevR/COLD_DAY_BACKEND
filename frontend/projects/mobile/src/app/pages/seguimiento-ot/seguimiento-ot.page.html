@@ -210,8 +210,14 @@
         @if (orden.presupuesto) {
           <div class="cd-ficha__total" data-testid="ficha-total-cotizado">
             <span>{{ etiquetaTotal(orden) }}</span>
-            <strong>$ {{ totalConVisita(orden) | number: '1.0-0' }} COP</strong>
+            <strong>$ {{ totalConVisita(orden)?.toLocaleString('es-CO') }} COP</strong>
           </div>
+          @if (saldoSinVisita(orden); as saldo) {
+            <div class="cd-ficha__fila" data-testid="saldo-por-pagar">
+              <span>{{ etiquetaSaldo(orden) }}</span>
+              <strong>$ {{ saldo.toLocaleString('es-CO') }} COP</strong>
+            </div>
+          }
         }
         <p class="cd-detalle__subtitulo">Falla reportada</p>
         <p class="cd-detalle__texto">{{ orden.descripcionFalla }}</p>
@@ -417,7 +423,7 @@
             <ion-icon slot="start" name="cash-outline" aria-hidden="true"></ion-icon>
             Revisar Presupuesto
             @if (orden.presupuesto) {
-              ($ {{ totalConVisita(orden) | number: '1.0-0' }})
+              ($ {{ totalConVisita(orden)?.toLocaleString('es-CO') }})
             } @else {
               (sin presupuesto)
             }

@@ -209,6 +209,9 @@
               <div><dt>Mano de obra</dt><dd>$ {{ (presupuesto.manoDeObra ?? presupuesto.manoObra).toLocaleString('es-CO') }} COP</dd></div>
               <div><dt>Repuestos</dt><dd>$ {{ presupuesto.repuestos.toLocaleString('es-CO') }} COP</dd></div>
               <div><dt>{{ etiquetaTotal(orden) }}</dt><dd data-testid="total-presupuesto-enviado">$ {{ totalConVisita(orden)?.toLocaleString('es-CO') }} COP</dd></div>
+              @if (saldoSinVisita(orden); as saldo) {
+                <div data-testid="saldo-por-pagar"><dt>Cobrarás al finalizar</dt><dd>$ {{ saldo.toLocaleString('es-CO') }} COP</dd></div>
+              }
             </dl>
           </ion-card-content>
         </ion-card>
@@ -219,7 +222,7 @@
         titulo="¿Finalizar y cobrar?"
         [valor]="
           valorACobrar()
-            ? '$ ' + valorACobrar()!.toLocaleString('es-CO') + ' COP' + (incluyeVisita() ? '' : ' + visita')
+            ? '$ ' + valorACobrar()!.toLocaleString('es-CO') + ' COP' + (incluyeVisita() || visitaPagada() ? '' : ' + visita')
             : null
         "
         [texto]="
@@ -242,13 +245,18 @@
           @if (valorACobrar(); as valor) {
             <p class="cd-desglose__total tnum" data-testid="valor-a-cobrar">
               Valor a cobrar: $ {{ valor.toLocaleString('es-CO') }} COP
-              @if (!incluyeVisita()) {
+              @if (!incluyeVisita() && !visitaPagada()) {
                 más la visita
               }
             </p>
+            @if (visitaPagada()) {
+              <p class="cd-ayuda" data-testid="visita-ya-pagada">
+                El cliente ya pagó la visita: no la cobres de nuevo.
+              </p>
+            }
             <p class="cd-ayuda tnum" data-testid="comision-a-consignar">
               @if (incluyeVisita()) {
-                Comisión de la plataforma (15 %): $ {{ comision().toLocaleString('es-CO') }} COP.
+                Comisión de la plataforma (15 % del total del servicio): $ {{ comision().toLocaleString('es-CO') }} COP.
               } @else {
                 La plataforma cobra el 15 % del total.
               }

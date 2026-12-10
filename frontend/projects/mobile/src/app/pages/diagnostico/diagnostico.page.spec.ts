@@ -564,3 +564,19 @@ describe('diagnóstico según el estado real', () => {
     expect(html.textContent).not.toContain('todavía no lo envía');
   });
 });
+
+describe('diagnóstico con la visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('muestra el saldo y la hoja de aprobar dice cuánto falta', () => {
+    const pagada = ot({ tarifaVisita: 30000, visitaPagada: true });
+    const { fixture } = setup({ otApi: { getOtById: vi.fn(() => of(pagada)) } });
+    const html = fixture.nativeElement as HTMLElement;
+
+    expect(html.querySelector('[data-testid="saldo-por-pagar"]')?.textContent).toContain('350.000');
+    click(fixture, 'aprobar-presupuesto');
+    expect(html.querySelector('[role="dialog"]')?.textContent).toContain(
+      'Ya pagaste la visita: al finalizar pagarás $ 350.000 COP.',
+    );
+  });
+});

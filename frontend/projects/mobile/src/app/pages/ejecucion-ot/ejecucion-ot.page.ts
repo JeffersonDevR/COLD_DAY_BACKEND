@@ -56,7 +56,7 @@ import { MobileToastService } from '../../core/toast.service';
 import { CatalogoInsumosService, ProductoCatalogo } from '../../core/catalogo-insumos';
 import { ActivatedRoute } from '@angular/router';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
-import { etiquetaTotal, totalConVisita } from '../../shared/orden-reglas';
+import { etiquetaTotal, saldoSinVisita, totalConVisita } from '../../shared/orden-reglas';
 
 /** Only a 409 proves the client has not paid yet or the order moved elsewhere. */
 const MENSAJES_DESPLAZAMIENTO: Record<number, string> = {
@@ -134,6 +134,7 @@ export class EjecucionOtPage implements OnInit {
 
   readonly etiquetaTotal = etiquetaTotal;
   readonly totalConVisita = totalConVisita;
+  readonly saldoSinVisita = saldoSinVisita;
   readonly visitaPagada = computed(() => this.ot()?.visitaPagada === true);
   readonly desplazamientoBloqueadoPorPago = computed(
     () => this.ot()?.estado === 'ASIGNADA' && this.ot()?.visitaPagada === false,
@@ -200,14 +201,19 @@ export class EjecucionOtPage implements OnInit {
   readonly incluyeVisita = computed(() => this.visita() !== null);
 
   /** Presupuesto más visita; sin presupuesto no se afirma un valor. */
-  readonly valorACobrar = computed<number | null>(() => {
+  private readonly totalServicio = computed<number | null>(() => {
     const orden = this.ot();
     if (!orden?.presupuesto) return null;
     return orden.presupuesto.total + (this.visita() ?? 0);
   });
 
+  /** Lo que falta por cobrarle al cliente: la visita ya pagada no se repite. */
+  readonly valorACobrar = computed<number | null>(() =>
+    this.visitaPagada() ? (this.ot()?.presupuesto?.total ?? null) : this.totalServicio(),
+  );
+
   /** Comisión de la plataforma: 15 % de lo cobrado (la calcula y registra el servidor). */
-  readonly comision = computed(() => Math.round((this.valorACobrar() ?? 0) * 0.15));
+  readonly comision = computed(() => Math.round((this.totalServicio() ?? 0) * 0.15));
 
   /** La misma tarifa que usa el servidor al cerrar, pedida al llegar al cierre. */
   private estimarVisita(): void {

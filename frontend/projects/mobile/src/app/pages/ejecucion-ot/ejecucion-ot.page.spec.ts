@@ -709,3 +709,31 @@ describe('EjecucionOtPage · acta', () => {
     expect(hoja.textContent).not.toContain('Se envía');
   });
 });
+
+describe('EjecucionOtPage · visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const orden = () =>
+    ot({
+      estado: 'EN_REPARACION',
+      visitaPagada: true,
+      tarifaVisita: 30000,
+      presupuesto: { aprobado: true, total: 200000, manoObra: 200000, repuestos: 0 },
+    });
+
+  it('no la vuelve a cobrar, pero la comisión sigue sobre el total del servicio', () => {
+    const { fixture } = setup({ orden: orden() });
+    const html = fixture.nativeElement as HTMLElement;
+    const leer = (id: string) => html.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+
+    expect(leer('valor-a-cobrar')).toContain('200.000');
+    expect(leer('valor-a-cobrar')).not.toContain('más la visita');
+    expect(leer('visita-ya-pagada')).toContain('no la cobres');
+    expect(leer('comision-a-consignar')).toContain('34.500');
+
+    (html.querySelector('[data-testid="finalizar-servicio"]') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(html.querySelector('[role="dialog"]')?.textContent).toContain('200.000');
+    expect(html.querySelector('[role="dialog"]')?.textContent).not.toContain('230.000');
+  });
+});

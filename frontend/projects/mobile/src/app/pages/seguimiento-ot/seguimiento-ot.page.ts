@@ -52,6 +52,8 @@ import {
   etiquetaTotal,
   puedePagarVisita,
   totalConVisita,
+  saldoSinVisita,
+  etiquetaSaldo,
 } from '../../shared/orden-reglas';
 import { MapaSeguimientoComponent } from './mapa-seguimiento.component';
 import { OtTimelineComponent } from './ot-timeline.component';
@@ -232,6 +234,8 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   readonly categoriaLabel = categoriaLabel;
   readonly etiquetaTotal = etiquetaTotal;
   readonly totalConVisita = totalConVisita;
+  readonly saldoSinVisita = saldoSinVisita;
+  readonly etiquetaSaldo = etiquetaSaldo;
 
   /** `$ 50.000 COP` en es-CO (misma convención que A7). */
   formatoCop(valor: number): string {

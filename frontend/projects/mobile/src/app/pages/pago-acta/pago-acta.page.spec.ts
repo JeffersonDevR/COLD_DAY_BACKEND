@@ -740,3 +740,24 @@ describe('pago y acta según el estado real', () => {
     expect(texto(fixture)).not.toContain('Por confirmar');
   });
 });
+
+describe('pago con la visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const saldo = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup({ orden: ot({ estado: 'EN_REPARACION', tarifaVisita: 30000, ...overrides }) });
+    return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="saldo-por-pagar"]')
+      ?.textContent;
+  };
+
+  it('descuenta la visita del saldo solo cuando ya se pagó', () => {
+    expect(saldo({ visitaPagada: true })).toContain('Por pagar');
+    expect(saldo({ visitaPagada: true })).toContain('350.000');
+    expect(saldo({ visitaPagada: false })).toBeUndefined();
+  });
+
+  it('finalizada habla del saldo sin afirmar cuánto se cobró', () => {
+    expect(saldo({ estado: 'FINALIZADA', visitaPagada: true })).toContain('Saldo sin la visita');
+  });
+});

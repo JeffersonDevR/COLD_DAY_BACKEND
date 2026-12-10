@@ -24,6 +24,23 @@ export function totalConVisita(ot: OtResponse): number | null {
   return ot.presupuesto ? ot.presupuesto.total + (ot.tarifaVisita ?? 0) : null;
 }
 
+/**
+ * Lo que queda por pagar cuando la visita ya se cobró: solo el presupuesto.
+ * `null` si no hay nada que descontar. La comisión no cambia: es del total.
+ */
+export function saldoSinVisita(
+  ot: OtResponse,
+  tarifa: number | null | undefined = ot.tarifaVisita,
+): number | null {
+  if (ot.estado === 'CANCELADA' || !ot.visitaPagada || !ot.presupuesto || tarifa == null) return null;
+  return ot.presupuesto.total;
+}
+
+/** En una finalizada no se afirma qué se cobró: solo cuánto es sin la visita. */
+export function etiquetaSaldo(ot: OtResponse): string {
+  return ot.estado === 'FINALIZADA' ? 'Saldo sin la visita' : 'Por pagar';
+}
+
 /** El total solo se llama «con visita» cuando la orden ya tiene su tarifa. */
 export function etiquetaTotal(ot: OtResponse): string {
   return ot.tarifaVisita != null ? 'Total con visita' : 'Total cotizado';
