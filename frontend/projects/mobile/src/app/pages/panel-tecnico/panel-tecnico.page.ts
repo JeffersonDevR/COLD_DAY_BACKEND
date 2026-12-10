@@ -120,8 +120,17 @@ export class PanelTecnicoPageMobile implements OnInit {
     () => this.tecnico()?.estadoOperativo === 'BLOQUEADO_POR_LIQUIDACION',
   );
 
-  /** El chip de la barra de marca refleja el estado operativo real (Stitch B0). */
+  /** Por qué un técnico «disponible» igual no recibe ofertas. */
+  readonly impedimento = computed<'documentos' | 'ubicacion' | null>(() => {
+    if (this.tecnico()?.estadoOperativo !== 'DISPONIBLE') return null;
+    if (!this.validacionAprobada()) return 'documentos';
+    return this.presencia.modo() === 'apagada' || this.presencia.motivo() ? 'ubicacion' : null;
+  });
+
+  /** El chip de la barra de marca no dice «Disponible» si no le llegan ofertas. */
   readonly chipEstado = computed(() => {
+    const impedimento = this.impedimento();
+    if (impedimento) return impedimento === 'documentos' ? 'Sin aprobar' : 'Sin ubicación';
     const estado = this.tecnico()?.estadoOperativo;
     return estado ? estadoOperativoLabel(estado) : '';
   });
@@ -133,7 +142,9 @@ export class PanelTecnicoPageMobile implements OnInit {
   readonly modoUbicacion = computed(() => this.presencia.modo());
   /** Stitch B0: el título afirma el estado ("Compartiendo ubicación"). */
   readonly tituloUbicacion = computed(() =>
-    this.presencia.modo() === 'apagada' ? 'Compartir ubicación' : 'Compartiendo ubicación',
+    this.presencia.modo() === 'apagada' || this.presencia.motivo()
+      ? 'Compartir ubicación'
+      : 'Compartiendo ubicación',
   );
   readonly compartirUbicacion = computed(() => this.presencia.compartirUbicacion());
   readonly switchBloqueado = computed(() => this.presencia.switchBloqueado());

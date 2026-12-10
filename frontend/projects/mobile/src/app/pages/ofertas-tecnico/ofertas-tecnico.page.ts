@@ -163,6 +163,18 @@ export class OfertasTecnicoPage implements OnInit {
   };
 
   ngOnInit(): void {
+    this.cargarPerfil();
+
+    this.escucharOfertas();
+
+    pollVisibleTab()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cargarOfertas(false));
+  }
+
+  /** Sin perfil no hay radar: el fallo se dice, no se confunde con «sin ofertas». */
+  private cargarPerfil(): void {
+    this.cargando.set(true);
     cargarTecnicoAutenticado(
       this.tecnicosApi,
       (tecnico) => {
@@ -173,17 +185,11 @@ export class OfertasTecnicoPage implements OnInit {
           this.cargando.set(false);
         }
       },
-      (err) => {
+      () => {
         this.cargando.set(false);
-        void avisarErrorAccion(this.toast, 'No pudimos cargar tu perfil de técnico', err);
+        this.errorCarga.set(true);
       },
     );
-
-    this.escucharOfertas();
-
-    pollVisibleTab()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.cargarOfertas(false));
   }
 
   private cargarOfertas(inicial: boolean): void {
@@ -243,7 +249,11 @@ export class OfertasTecnicoPage implements OnInit {
 
   reintentar(): void {
     this.errorCarga.set(false);
-    this.cargarOfertas(true);
+    if (this.tecnico()) {
+      this.cargarOfertas(true);
+    } else {
+      this.cargarPerfil();
+    }
   }
 
   private escucharOfertas(): void {

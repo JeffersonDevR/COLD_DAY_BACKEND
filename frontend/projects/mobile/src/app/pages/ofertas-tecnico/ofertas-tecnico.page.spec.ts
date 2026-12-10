@@ -375,3 +375,26 @@ describe('OfertasTecnicoPage · información antes de aceptar', () => {
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 });
+
+describe('OfertasTecnicoPage · falla el perfil', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('muestra el error con Reintentar, no «No hay ofertas», y reintentar trae el perfil', () => {
+    const getMiPerfil = vi
+      .fn()
+      .mockReturnValueOnce(throwError(() => new ApiHttpError('boom', 500)))
+      .mockReturnValue(of(tecnico()));
+    const { fixture, api } = setup({ tecnicoApi: { getMiPerfil } });
+    const html = fixture.nativeElement as HTMLElement;
+
+    expect(html.querySelector('[data-testid="radar-error"]')).not.toBeNull();
+    expect(html.textContent).not.toContain('No hay ofertas activas');
+
+    (html.querySelector('[data-testid="radar-reintentar"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    expect(getMiPerfil).toHaveBeenCalledTimes(2);
+    expect(api.getOfertasParaTecnico).toHaveBeenCalledWith('tec-1');
+    expect(html.querySelector('[data-testid="radar-error"]')).toBeNull();
+  });
+});

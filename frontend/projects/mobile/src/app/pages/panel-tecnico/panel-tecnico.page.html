@@ -95,6 +95,9 @@
       <div class="cd-estado__texto">
         <h2 class="cd-estado__titulo">{{ tituloUbicacion() }}</h2>
         <p class="cd-muted">
+          @if (ubicacionMotivo()) {
+            No podemos leer tu ubicación: no recibes ofertas.
+          } @else {
           @switch (modoUbicacion()) {
             @case ('ejecutando') {
               Reportando por la OT en curso.
@@ -105,6 +108,7 @@
             @default {
               Apagada: no recibes ofertas.
             }
+          }
           }
         </p>
       </div>
@@ -132,6 +136,15 @@
             >{{ opcion.etiqueta }}</button>
           }
         </div>
+        @if (impedimento(); as falta) {
+          <p class="cd-ayuda" data-testid="disponibilidad-sin-ofertas">
+            {{
+              falta === 'documentos'
+                ? 'No recibirás ofertas hasta que aprueben tus documentos.'
+                : 'No recibirás ofertas hasta activar tu ubicación.'
+            }}
+          </p>
+        }
       </div>
     }
   </section>
