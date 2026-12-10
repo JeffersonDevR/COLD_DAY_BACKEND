@@ -117,6 +117,19 @@
             <span>Total del servicio</span>
             <strong data-testid="costo-total">{{ formatoTotal(totalMonto()) }}</strong>
           </div>
+
+          @if (visitaAbonada()) {
+            <div class="cd-desglose__fila" data-testid="visita-abonada">
+              <div class="cd-desglose__detalle">
+                <span class="cd-desglose__nombre">Visita ya pagada</span>
+              </div>
+              <span class="cd-desglose__valor">− {{ formatoMoneda(visitaAbonada()) }}</span>
+            </div>
+            <div class="cd-desglose__total">
+              <span>Saldo por pagar</span>
+              <strong data-testid="saldo-pendiente">{{ formatoTotal(saldoPendiente()) }}</strong>
+            </div>
+          }
         </div>
 
         @if (!orden.presupuesto) {

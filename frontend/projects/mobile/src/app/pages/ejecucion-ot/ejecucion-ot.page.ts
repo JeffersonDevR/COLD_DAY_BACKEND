@@ -188,6 +188,12 @@ export class EjecucionOtPage implements OnInit {
     return orden.presupuesto.total + (this.visita() ?? 0);
   });
 
+  /** Lo que el cliente ya pagó por la visita: no se le vuelve a cobrar. */
+  readonly visitaAbonada = computed(() => (this.ot()?.visitaPagada ? (this.visita() ?? 0) : 0));
+
+  /** Lo que el técnico todavía debe recibir del cliente al cerrar. */
+  readonly saldoPorCobrar = computed(() => (this.valorACobrar() ?? 0) - this.visitaAbonada());
+
   /** Comisión de la plataforma: 15 % de lo cobrado (la calcula y registra el servidor). */
   readonly comision = computed(() => Math.round((this.valorACobrar() ?? 0) * 0.15));
 

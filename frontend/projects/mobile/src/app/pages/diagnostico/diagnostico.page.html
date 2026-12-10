@@ -57,7 +57,7 @@
     <!-- El dinero que se autoriza, primero. -->
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       @if (orden.presupuesto) {
-        <p class="cd-dato__grande tnum">{{ formatoTotal(totalServicio()) }}</p>
+        <p class="cd-dato__grande tnum">{{ formatoTotal(totalPorAutorizar()) }}</p>
         <p class="cd-dato__detalle">Total a autorizar</p>
       } @else {
         <p class="cd-dato__grande">Presupuesto pendiente</p>
@@ -90,6 +90,11 @@
                 <p class="cd-desglose__nota">Tarifa por distancia registrada en la orden</p>
               } @else {
                 <p class="cd-desglose__nota">El cargo de visita se confirma con el técnico</p>
+              }
+              @if (visitaPagada()) {
+                <p class="cd-desglose__nota cd-desglose__nota--ok">
+                  Ya la pagaste: no se suma al total a autorizar.
+                </p>
               }
             </div>
             <span class="cd-desglose__valor" data-testid="costo-visita">{{ visitaLabel() }}</span>
@@ -127,7 +132,7 @@
 
           <div class="cd-desglose__total">
             <span>Total a autorizar</span>
-            <strong data-testid="costo-total">{{ formatoTotal(totalServicio()) }}</strong>
+            <strong data-testid="costo-total">{{ formatoTotal(totalPorAutorizar()) }}</strong>
           </div>
         </div>
         <p class="cd-desglose__legal">

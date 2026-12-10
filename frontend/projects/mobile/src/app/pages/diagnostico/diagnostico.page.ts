@@ -121,6 +121,13 @@ export class DiagnosticoPage implements OnInit {
     () => (this.ot()?.presupuesto?.total || 0) + (this.tarifaVisita() ?? 0),
   );
 
+  readonly visitaPagada = computed<boolean>(() => this.ot()?.visitaPagada === true);
+
+  /** Lo que el cliente autoriza ahora: el total menos la visita que ya pagó. */
+  readonly totalPorAutorizar = computed<number>(
+    () => this.totalServicio() - (this.visitaPagada() ? (this.tarifaVisita() ?? 0) : 0),
+  );
+
   /** Technician dictamen with the web fallbacks; null = not loaded yet. */
   readonly dictamen = computed<string | null>(() => {
     const tecnico = this.ot()?.diagnostico;

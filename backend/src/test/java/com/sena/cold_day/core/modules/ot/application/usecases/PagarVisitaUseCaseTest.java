@@ -33,6 +33,7 @@ import com.sena.cold_day.core.modules.ot.domain.valueobjects.EstadoOt;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.MotivoCancelacion;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.TarifaFuente;
+import com.sena.cold_day.core.modules.ot.domain.valueobjects.TarifaEstimada;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
@@ -47,6 +48,7 @@ class PagarVisitaUseCaseTest {
     @Mock OtRepository otRepository;
     @Mock OfertaOtRepository ofertaRepository;
     @Mock IniciarBusquedaTecnicoUseCase iniciarBusqueda;
+    @Mock EstimarTarifaUseCase estimarTarifa;
     @Mock ApplicationEventPublisher events;
     @Mock Cliente cliente;
 
@@ -55,7 +57,7 @@ class PagarVisitaUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new PagarVisitaUseCase(clienteRepository, otRepository, ofertaRepository,
-                iniciarBusqueda, events, Clock.fixed(AHORA, ZoneOffset.UTC));
+                iniciarBusqueda, estimarTarifa, events, Clock.fixed(AHORA, ZoneOffset.UTC));
     }
 
     @Test
@@ -153,6 +155,30 @@ class PagarVisitaUseCaseTest {
         assertThat(resultado.medioPagoVisita()).isEqualTo("PSE");
         verify(iniciarBusqueda, never()).iniciar(ot);
         verify(iniciarBusqueda, never()).ofrecer(ot, IniciarBusquedaTecnicoUseCase.RADIO_INICIAL_KM, AHORA);
+    }
+
+    @Test
+    void laTarifaQuedaFijaDesdeQueElClientePagaLaVisita() {
+        UsuarioId usuarioId = new UsuarioId(15L);
+        Ot ot = Ot.reconstituir(OtId.nueva(), ClienteId.nueva(), TecnicoId.nueva(),
+                CategoriaServicio.REFRIGERACION, "No enciende", List.of(), "Calle 1",
+                new Point(7.89, -72.49), EstadoOt.ASIGNADA, 10.0, AHORA.plusSeconds(60), AHORA, AHORA,
+                null, null, null, null, null, null);
+
+        when(clienteRepository.findByUsuarioId(usuarioId)).thenReturn(Optional.of(cliente));
+        when(cliente.getId()).thenReturn(ot.getClienteId());
+        when(otRepository.buscarPorId(ot.getId())).thenReturn(Optional.of(ot));
+        when(otRepository.save(ot)).thenReturn(ot);
+        when(estimarTarifa.estimarPara(ot.getUbicacion())).thenReturn(Optional.of(
+                new TarifaEstimada(2.5, TarifaFuente.LINEAL, 1, new java.math.BigDecimal("30000"), false)));
+
+        var resultado = useCase.pagar(usuarioId, ot.getId(), "EFECTIVO");
+
+        assertThat(resultado.tarifaVisita()).isEqualByComparingTo("30000");
+        // Ni el recalculo del cierre ni una cancelacion cambian lo que ya se pago.
+        ot.registrarTarifaVisita(new java.math.BigDecimal("45000"), 6.0, TarifaFuente.ROAD, AHORA);
+        ot.cancelar(ActorOt.CLIENTE, MotivoCancelacion.RECHAZO_PRESUPUESTO, "Muy caro", AHORA, null);
+        assertThat(ot.getTarifaVisita()).isEqualByComparingTo("30000");
     }
 
     /**

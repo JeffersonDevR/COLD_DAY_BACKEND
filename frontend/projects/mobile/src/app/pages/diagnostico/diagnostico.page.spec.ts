@@ -233,6 +233,18 @@ describe('DiagnosticoPage móvil (A7)', () => {
     );
   });
 
+  it('con la visita ya pagada no la vuelve a sumar a lo que se autoriza', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ tarifaVisita: 20000, visitaPagada: true }))) },
+    });
+    const nodo = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+
+    expect(nodo('costo-visita')?.textContent).toContain('20.000');
+    expect(nodo('costo-total')?.textContent).toContain('350.000');
+    expect(nodo('dato-dominante')?.textContent).toContain('350.000');
+    expect(texto(fixture)).toContain('Ya la pagaste');
+  });
+
   it('el total suma la tarifa de visita cuando la estimación existe', () => {
     const { fixture } = setup({});
     const page = fixture.componentInstance;

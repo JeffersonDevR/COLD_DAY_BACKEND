@@ -156,6 +156,12 @@ export class PagoActaPage implements OnInit {
 
   readonly visitaPagada = computed<boolean>(() => this.ot()?.visitaPagada === true);
 
+  /** Lo ya pagado por la visita y lo que falta por pagar del servicio. */
+  readonly visitaAbonada = computed<number>(() =>
+    this.visitaPagada() ? (this.tarifaVisita() ?? 0) : 0,
+  );
+  readonly saldoPendiente = computed<number>(() => this.totalMonto() - this.visitaAbonada());
+
   readonly visitaPendienteDePago = computed<boolean>(() => {
     const orden = this.ot();
     return orden?.estado === 'ASIGNADA' && orden.visitaPagada === false;

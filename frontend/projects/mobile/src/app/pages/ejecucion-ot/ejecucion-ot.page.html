@@ -200,11 +200,17 @@
           <h2 class="cd-card__titulo">Finalizar servicio</h2>
           @if (valorACobrar(); as valor) {
             <p class="cd-desglose__total tnum" data-testid="valor-a-cobrar">
-              Valor a cobrar: $ {{ valor.toLocaleString('es-CO') }} COP
-              @if (!incluyeVisita()) {
+              Valor a cobrar: $ {{ saldoPorCobrar().toLocaleString('es-CO') }} COP
+              @if (!incluyeVisita() && !orden.visitaPagada) {
                 más la visita
               }
             </p>
+            @if (visitaAbonada()) {
+              <p class="cd-ayuda tnum" data-testid="visita-ya-pagada">
+                Total del servicio: $ {{ valor.toLocaleString('es-CO') }} COP. El cliente ya pagó la
+                visita ($ {{ visitaAbonada().toLocaleString('es-CO') }}): no la cobres otra vez.
+              </p>
+            }
             <p class="cd-ayuda tnum" data-testid="comision-a-consignar">
               @if (incluyeVisita()) {
                 Comisión de la plataforma (15 %): $ {{ comision().toLocaleString('es-CO') }} COP.
