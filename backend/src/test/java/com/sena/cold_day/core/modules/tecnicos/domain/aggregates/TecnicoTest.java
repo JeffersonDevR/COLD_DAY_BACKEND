@@ -18,8 +18,47 @@ import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoNoValidad
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.EstadoOperativo;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.EstadoValidacion;
+import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
 
 class TecnicoTest {
+
+    private static Tecnico aprobado(EstadoOperativo operativo) {
+        return Tecnico.reconstituir(TecnicoId.nueva(), 7L, "123", Set.of(CategoriaServicio.REFRIGERACION),
+                operativo, EstadoValidacion.APROBADO, null, Set.of(), true, null, false, null);
+    }
+
+    @Test
+    void cambiarLaIdentificacionQuitaLaAprobacion() {
+        Tecnico tecnico = aprobado(EstadoOperativo.DISPONIBLE);
+
+        tecnico.actualizarDatosValidados("999", tecnico.getCategoriasServicio(), tecnico.getCertificaciones());
+
+        assertThat(tecnico.getNumeroIdentificacion()).isEqualTo("999");
+        assertThat(tecnico.getCategoriasServicio()).containsExactly(CategoriaServicio.REFRIGERACION);
+        assertThat(tecnico.getEstadoValidacion()).isEqualTo(EstadoValidacion.PENDIENTE);
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.FUERA_DE_SERVICIO);
+    }
+
+    @Test
+    void editarElPerfilNoBorraElBloqueoPorLiquidacion() {
+        Tecnico tecnico = aprobado(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+
+        tecnico.actualizarEspecialidades(Set.of(CategoriaServicio.ELECTRICIDAD));
+
+        assertThat(tecnico.getEstadoValidacion()).isEqualTo(EstadoValidacion.PENDIENTE);
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+    }
+
+    @Test
+    void unRechazadoQueCorrigeSusDatosVuelveARevision() {
+        Tecnico tecnico = aprobado(EstadoOperativo.FUERA_DE_SERVICIO);
+        tecnico.rechazarValidacion("Cedula ilegible");
+
+        tecnico.actualizarDatosValidados("999", tecnico.getCategoriasServicio(), tecnico.getCertificaciones());
+
+        assertThat(tecnico.getEstadoValidacion()).isEqualTo(EstadoValidacion.PENDIENTE);
+        assertThat(tecnico.getMotivoRechazoValidacion()).isNull();
+    }
 
     @Test
     void startsPendingAndOutOfServiceUntilApproved() {

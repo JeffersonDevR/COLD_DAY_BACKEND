@@ -280,6 +280,58 @@ class TecnicosApiIT {
                 .andExpect(status().isForbidden());
     }
 
+    @Test
+    void cambiarEspecialidadesDevuelveAlTecnicoAprobadoARevision() throws Exception {
+        String tecnicoToken = registrarYAprobar("REVAL-1", "Ana");
+
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"categoriasServicio\":[\"ELECTRICIDAD\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoValidacion").value("PENDIENTE"))
+                .andExpect(jsonPath("$.estadoOperativo").value("FUERA_DE_SERVICIO"));
+    }
+
+    @Test
+    void guardarElMismoPerfilNoQuitaLaAprobacion() throws Exception {
+        String tecnicoToken = registrarYAprobar("REVAL-2", "Ana");
+
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"categoriasServicio\":[\"REFRIGERACION\"],\"numeroIdentificacion\":\"REVAL-2\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoValidacion").value("APROBADO"));
+    }
+
+    @Test
+    void cambiarCertificacionesPorIdDevuelveAlTecnicoARevision() throws Exception {
+        String tecnicoToken = registrarYAprobar("REVAL-3", "Ana");
+        String id = objectMapper.readTree(mockMvc.perform(get("/api/v1/tecnicos/me")
+                .header("Authorization", "Bearer " + tecnicoToken)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString()).get("id").asText();
+        String conCertificacion = validPayload("REVAL-3", "Ana").replace("\"aceptaHabeasData\":true",
+                "\"certificaciones\":[{\"nombre\":\"Alturas\",\"institucion\":\"SENA\","
+                        + "\"fechaObtencion\":\"2025-01-01\",\"fechaVencimiento\":\"2030-01-01\"}],"
+                        + "\"aceptaHabeasData\":true");
+
+        mockMvc.perform(put("/api/v1/tecnicos/" + id).header("Authorization", "Bearer " + tecnicoToken)
+                .contentType(MediaType.APPLICATION_JSON).content(conCertificacion))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.estadoValidacion").value("PENDIENTE"))
+                .andExpect(jsonPath("$.estadoOperativo").value("FUERA_DE_SERVICIO"));
+    }
+
+    @Test
+    void unTecnicoConUnaOrdenEnCursoNoPuedeCambiarSuPerfil() throws Exception {
+        String tecnicoToken = registrarYAprobar("REVAL-4", "Ana");
+        mockMvc.perform(put("/api/v1/tecnicos/me/estado").header("Authorization", "Bearer " + tecnicoToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"estadoOperativo\":\"OCUPADO\"}"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(put("/api/v1/tecnicos/me/perfil").header("Authorization", "Bearer " + tecnicoToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"categoriasServicio\":[\"ELECTRICIDAD\"]}"))
+                .andExpect(status().isConflict());
+    }
+
     /** Registers a technician, approves them, and returns their own JWT. */
     private String registrarYAprobar(String numeroIdentificacion, String nombre) throws Exception {
         String body = mockMvc.perform(post("/api/v1/tecnicos").contentType(MediaType.APPLICATION_JSON)

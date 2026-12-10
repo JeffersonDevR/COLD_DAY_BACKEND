@@ -16,9 +16,8 @@ public class TecnicoMapper {
 
     /** Profile-only apply used on updates (identity fields belong to Usuario). */
     public void apply(TecnicoRequest request, Tecnico tecnico, Usuario usuario) {
-        tecnico.actualizarPerfil(request.numeroIdentificacion());
-        tecnico.reemplazarCategorias(request.categoriasServicio());
-        tecnico.reemplazarCertificaciones(request.certificaciones());
+        tecnico.actualizarDatosValidados(request.numeroIdentificacion(), request.categoriasServicio(),
+                request.certificaciones());
         usuario.actualizarPerfil(request.nombre(), request.telefono(), request.fotoUrl());
     }
 
