@@ -190,11 +190,11 @@ describe('RegistroPage móvil', () => {
     page.enviar();
 
     expect(clientesApi.registrarCliente).toHaveBeenCalledWith({
-      nombre: 'Ana Pérez',
-      correo: 'ana@coldday.co',
+      name: 'Ana Pérez',
+      email: 'ana@coldday.co',
       password: 'secreto1',
-      telefono: '3001234567',
-      aceptaHabeasData: true,
+      phone: '3001234567',
+      acceptsDataPolicy: true,
     });
     expect(usuariosApi.login).toHaveBeenCalledWith('ana@coldday.co', 'secreto1');
     expect(auth.establecerSesionDesdeToken).toHaveBeenCalledWith(respuesta, 'ana@coldday.co');
@@ -210,11 +210,11 @@ describe('RegistroPage móvil', () => {
     page.enviar();
 
     expect(tecnicosApi.registrar).toHaveBeenCalledWith({
-      nombre: 'Ana Pérez',
-      correo: 'tecnico@coldday.co',
+      name: 'Ana Pérez',
+      email: 'tecnico@coldday.co',
       password: 'secreto1',
-      telefono: '3001234567',
-      aceptaHabeasData: true,
+      phone: '3001234567',
+      acceptsDataPolicy: true,
     });
     expect(navigate).toHaveBeenCalledWith('/tecnico/radar');
   });
