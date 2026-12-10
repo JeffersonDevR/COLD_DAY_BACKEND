@@ -381,7 +381,7 @@ describe('PagoActaPage móvil (A8)', () => {
     expect(toast.success).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith(
       'No pudimos registrar tu acta',
-      'El acta ya quedó registrada o la orden no está finalizada todavía. Actualizá la pantalla para ver el estado actual.',
+      'El acta ya quedó registrada o la orden no está finalizada todavía. Actualiza la pantalla para ver el estado actual.',
     );
     expect(String(toast.error.mock.calls[0]?.[1])).not.toContain('EN_REPARACION');
     expect(page.acta()).toBeNull();

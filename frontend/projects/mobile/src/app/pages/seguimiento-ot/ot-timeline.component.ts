@@ -32,7 +32,6 @@ const ICONO_PASO: Readonly<Record<string, string>> = {
       <div class="cd-timeline__encabezado">
         <div>
           <h2 class="cd-timeline__titulo">Ciclo del servicio</h2>
-          <p class="cd-timeline__nota">Dónde está tu orden, paso a paso.</p>
         </div>
       </div>
 

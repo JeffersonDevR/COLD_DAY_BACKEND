@@ -47,10 +47,6 @@ const MENSAJES_LOGIN: Record<number, string> = {
     <ion-content class="cd-auth" [fullscreen]="true">
       <main class="cd-auth__inner">
         <div class="cd-auth__bar">
-          <span class="cd-auth__pill">
-            <span class="cd-auth__dot" aria-hidden="true"></span>
-            Sistema activo
-          </span>
           <ion-icon class="cd-auth__shield" name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
         </div>
 
@@ -130,13 +126,13 @@ const MENSAJES_LOGIN: Record<number, string> = {
         </form>
 
         <p class="cd-auth__link">
-          ¿No tenés cuenta?
-          <a routerLink="/registro" data-testid="ir-registro">Creá una</a>
+          ¿No tienes cuenta?
+          <a routerLink="/registro" data-testid="ir-registro">Crea una</a>
         </p>
 
         <footer class="cd-auth__footer">
           <ion-icon name="lock-closed-outline" aria-hidden="true"></ion-icon>
-          <span>Conexión cifrada de extremo a extremo · Colombia</span>
+          <span>Conexión cifrada · Colombia</span>
         </footer>
       </main>
     </ion-content>

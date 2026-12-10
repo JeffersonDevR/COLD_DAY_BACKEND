@@ -16,6 +16,19 @@ export function accionOtCliente(ot: OtResponse): AccionOt {
   return ot.estado === 'FINALIZADA' ? 'acta' : null;
 }
 
+/**
+ * Lo que paga el cliente: presupuesto más la visita registrada en la orden (la misma
+ * suma de diagnóstico y pago). `null` sin presupuesto.
+ */
+export function totalConVisita(ot: OtResponse): number | null {
+  return ot.presupuesto ? ot.presupuesto.total + (ot.tarifaVisita ?? 0) : null;
+}
+
+/** El total solo se llama «con visita» cuando la orden ya tiene su tarifa. */
+export function etiquetaTotal(ot: OtResponse): string {
+  return ot.tarifaVisita != null ? 'Total con visita' : 'Total cotizado';
+}
+
 /** El dato grande de la orden: lo primero que se lee. */
 export function tituloEstadoOt(ot: OtResponse): string {
   if (ot.estado === 'SOLICITADA' || ot.estado === 'BUSCANDO_TECNICO') return 'Buscando técnico';

@@ -8,7 +8,6 @@
       ></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Diagnóstico y presupuesto</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
@@ -36,21 +35,17 @@
 </ion-refresher>
   <!-- The load is never invisible: either content, or an error with Retry. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando el diagnóstico…</p>
-    </div>
+    <cd-skeleton label="Cargando el diagnóstico…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {

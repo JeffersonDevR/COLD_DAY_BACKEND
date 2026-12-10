@@ -29,7 +29,7 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
  * activa el administrador por fuera. Un cliente puro no ve modos ni solicitudes.
  *
  * Organización: el mismo `<cd-page>` de las otras pantallas principales. El
- * título vive en la cabecera y las secciones siguen el orden
+ * título va en el contenido y las secciones siguen el orden
  * identidad → modo → solicitud → cerrar sesión. No hay CTA de pie propio: las
  * acciones siguen junto a su sección, sin inventar un footer nuevo.
  */
@@ -45,10 +45,10 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
     MarcaBarraComponent,
   ],
   template: `
-    <cd-page>
+    <cd-page titulo="Mi cuenta">
       <ion-header class="cd-header" cdHeader>
         <ion-toolbar>
-          <cd-marca pantalla="Mi cuenta" [chip]="etiqueta(modoActivo())" chipTestId="cuenta-verificado" />
+          <cd-marca [chip]="etiqueta(modoActivo())" chipTestId="cuenta-verificado" />
         </ion-toolbar>
       </ion-header>
 

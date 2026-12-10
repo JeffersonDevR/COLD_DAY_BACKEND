@@ -210,6 +210,24 @@ describe('EjecucionOtPage (B3)', () => {
     expect(enviado?.textContent).toContain('Compresor con fuga.');
   });
 
+  it('el total del presupuesto enviado incluye la visita que verá el cliente', () => {
+    const { fixture } = setup({
+      orden: ot({
+        estado: 'EN_DIAGNOSTICO',
+        diagnostico: { diagnostico: 'Compresor con fuga.' } as OtResponse['diagnostico'],
+        tarifaVisita: 30000,
+        presupuesto: { aprobado: false, total: 350000, manoObra: 200000, manoDeObra: 200000, repuestos: 150000 },
+      }),
+    });
+    fixture.detectChanges();
+    const total = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="total-presupuesto-enviado"]',
+    )?.parentElement?.textContent;
+
+    expect(total).toContain('Total con visita');
+    expect(total).toContain('380.000');
+  });
+
   it('sin presupuesto en diagnóstico el formulario sigue disponible', () => {
     const { fixture } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
     fixture.detectChanges();

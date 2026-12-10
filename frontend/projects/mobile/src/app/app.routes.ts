@@ -225,7 +225,7 @@ export const routes: Routes = [
   },
   {
     path: 'solo-web',
-    title: 'Usá la web · Cold Day',
+    title: 'Usa la web · Cold Day',
     canActivate: [authGuardMobile],
     loadComponent: () => import('./pages/solo-web/solo-web.page').then((m) => m.SoloWebPage),
   },

@@ -50,7 +50,7 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
  * that says what to do, never the raw backend message.
  */
 const MENSAJES_ACTA: Record<number, string> = {
-  409: 'El acta ya quedó registrada o la orden no está finalizada todavía. Actualizá la pantalla para ver el estado actual.',
+  409: 'El acta ya quedó registrada o la orden no está finalizada todavía. Actualiza la pantalla para ver el estado actual.',
   400: 'La firma no es válida: volvé a dibujarla y registrá el acta de nuevo.',
   403: 'Esta orden no te pertenece, así que no puedes firmar su acta.',
 };
@@ -79,10 +79,14 @@ const MENSAJES_ACTA: Record<number, string> = {
  * split, the legal clause verbatim from the web, and a success that only
  * shows the server's verification code.
  */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 @Component({
   selector: 'app-pago-acta',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,

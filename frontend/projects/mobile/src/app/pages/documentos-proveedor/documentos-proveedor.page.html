@@ -1,16 +1,6 @@
 <ion-header class="cd-header">
   <ion-toolbar>
-    <cd-marca pantalla="Portal de proveedor" chip="Proveedor" />
-    <div class="cd-hero cd-hero--compacto">
-      <h1 class="cd-headline">Mis documentos</h1>
-      <p class="cd-hero__nota">Los papeles de tu empresa y cuándo vencen.</p>
-      @if (!cargando() && documentos().length > 0) {
-        <p class="cd-hero__nota cd-bandeja__conteo" data-testid="documentos-conteo">
-          {{ documentos().length }}
-          {{ documentos().length === 1 ? 'documento declarado' : 'documentos declarados' }}
-        </p>
-      }
-    </div>
+    <cd-marca chip="Proveedor" />
   </ion-toolbar>
 </ion-header>
 
@@ -19,6 +9,15 @@
 <ion-refresher slot="fixed" [cdRecargar]="recargar">
   <cd-recarga-contenido />
 </ion-refresher>
+  <div class="cd-hero">
+    <h1 class="cd-headline">Mis documentos</h1>
+    @if (!cargando() && documentos().length > 0) {
+      <p class="cd-hero__nota cd-bandeja__conteo" data-testid="documentos-conteo">
+        {{ documentos().length }}
+        {{ documentos().length === 1 ? 'documento declarado' : 'documentos declarados' }}
+      </p>
+    }
+  </div>
   <section class="cd-alerta cd-alerta--{{ tonoEstado() }}" role="status" data-testid="estado-validacion">
     <h2 class="cd-alerta__titulo">
       @switch (estadoValidacion()) {
@@ -88,8 +87,8 @@
 
   @if (!cargando() && documentos().length === 0) {
     <cd-empty-state
-      titulo="Todavía no declaraste documentos"
-      texto="Declara al menos el RUT y la Cámara de Comercio para que un administrador pueda validar tu cuenta."
+      titulo="Sin documentos declarados"
+      texto="Declara el RUT y la Cámara de Comercio para validar tu cuenta."
       testId="documentos-vacio"
     />
   }

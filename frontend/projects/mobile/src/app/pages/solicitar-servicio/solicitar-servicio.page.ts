@@ -55,7 +55,7 @@ const CATEGORIAS: readonly {
   {
     valor: 'REFRIGERACION',
     etiqueta: 'Refrigeración',
-    subtipo: 'Heladeras y freezers',
+    subtipo: 'Neveras y congeladores',
     icono: 'thermometer-outline',
   },
   {
@@ -73,8 +73,8 @@ const CATEGORIAS: readonly {
 ];
 
 const TIPOS_CLIENTE: readonly { valor: TipoCliente; etiqueta: string }[] = [
-  { valor: 'B2C', etiqueta: 'Persona (B2C)' },
-  { valor: 'B2B', etiqueta: 'Empresa (B2B)' },
+  { valor: 'B2C', etiqueta: 'Persona' },
+  { valor: 'B2B', etiqueta: 'Empresa' },
 ];
 
 const MSG_FALTA_UBICACION =
@@ -120,7 +120,7 @@ const MSG_FALTA_UBICACION =
             <ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true"></ion-icon>
           </ion-button>
         </ion-buttons>
-        <ion-title>Nueva solicitud</ion-title>
+        <ion-title>Solicitud</ion-title>
         <ion-buttons slot="end">
           <span class="cd-paso__contador" data-testid="paso-contador">
             Paso {{ paso() }} de {{ totalPasos }}
@@ -139,8 +139,7 @@ const MSG_FALTA_UBICACION =
         <header class="cd-solicitud__intro">
           <h1 class="cd-headline">¿Dónde es el servicio?</h1>
           <p class="cd-muted">
-            El técnico necesita el punto exacto. La orden sale a los técnicos cercanos de Cúcuta
-            ({{ radioInicialKm() }} km) y el primero que acepta la toma.
+            La orden sale a técnicos a menos de {{ radioInicialKm() }} km; el primero que acepta la toma.
           </p>
         </header>
       }
@@ -249,7 +248,7 @@ const MSG_FALTA_UBICACION =
       <form class="cd-solicitud" [formGroup]="solicitudForm" (ngSubmit)="enviar()" novalidate>
         @if (paso() === 2) {
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">1. Selecciona la especialidad</legend>
+          <legend class="cd-bloque__titulo">Especialidad</legend>
           <div class="cd-categorias" role="radiogroup" aria-label="Línea de especialidad">
             @for (cat of categorias; track cat.valor) {
               <button
@@ -275,7 +274,7 @@ const MSG_FALTA_UBICACION =
         </fieldset>
 
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">2. Describe la falla o ruido extraño</legend>
+          <legend class="cd-bloque__titulo">Falla o ruido extraño</legend>
 
           <ion-list lines="none" class="cd-form">
             <ion-item>
@@ -301,7 +300,7 @@ const MSG_FALTA_UBICACION =
 
         @if (paso() === 1) {
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">3. Dónde es el servicio</legend>
+          <legend class="cd-bloque__titulo">Dirección</legend>
           <ion-list lines="none" class="cd-form">
             <ion-item>
               <ion-input
@@ -335,7 +334,6 @@ const MSG_FALTA_UBICACION =
             <ion-button
               size="small"
               fill="outline"
-              color="tertiary"
               data-testid="usar-ubicacion"
               [disabled]="geocodificando() || ubicando()"
               (click)="usarMiUbicacion()"
@@ -350,8 +348,7 @@ const MSG_FALTA_UBICACION =
           </div>
 
           <p class="cd-ayuda">
-            El técnico necesita el punto exacto: ubicá la dirección o compartí tu ubicación
-            actual.
+            El técnico necesita el punto exacto.
           </p>
 
           @if (coordenadas()) {
@@ -773,7 +770,7 @@ export class SolicitarServicioPage {
           this.draftService.limpiar();
           void this.toast.success(
             'Solicitud creada',
-            `OT ${nuevaOt.codigo || 'Sin código'} transmitida por broadcast (${this.radioInicialKm()} km)`,
+            `OT ${nuevaOt.codigo || 'Sin código'} enviada a técnicos a menos de ${this.radioInicialKm()} km`,
           );
           // A6: el cliente aterriza en el seguimiento de la OT que acaba de crear.
           void this.router.navigateByUrl(`/cliente/ot/${nuevaOt.id}`);

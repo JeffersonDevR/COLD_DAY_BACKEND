@@ -4,7 +4,7 @@
 >
   <ion-header class="cd-header" cdHeader>
     <ion-toolbar>
-      <cd-marca pantalla="Panel de técnico" [chip]="chipEstado()" />
+      <cd-marca [chip]="chipEstado()" />
     </ion-toolbar>
   </ion-header>
 
@@ -190,7 +190,7 @@
   @if (!cargando() && !otsError() && misOts().length === 0) {
     <cd-empty-state
       titulo="No tienes órdenes en curso"
-      texto="Cuando aceptes una oferta, la vas a ver acá con su estado y dirección."
+      texto="Las ofertas que aceptes aparecen aquí."
       icono="clipboard-outline"
       testId="ots-vacio"
     >

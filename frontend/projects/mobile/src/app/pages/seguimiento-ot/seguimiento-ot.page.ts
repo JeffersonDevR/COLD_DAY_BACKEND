@@ -26,11 +26,11 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
-  IonSpinner,
   IonToolbar,
   IonRefresher,
 } from '@ionic/angular';
 import { avisarErrorAccion } from '@core/alertas/mensaje-error';
+import { categoriaLabel } from '@core/ui/labels';
 import { ApiConfig } from '@core/service/api.config';
 import { MockDbService } from '@core/service/mock-db.service';
 import { ClientesApi } from '@core/service/clientes-api';
@@ -46,7 +46,13 @@ import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { SseService } from '@core/service/sse.service';
 import { EstadoOt, MedioPago, OtResponse, Point } from '@core/models/common.models';
 import { MobileToastService } from '../../core/toast.service';
-import { AccionOt, accionOtCliente, puedePagarVisita } from '../../shared/orden-reglas';
+import {
+  AccionOt,
+  accionOtCliente,
+  etiquetaTotal,
+  puedePagarVisita,
+  totalConVisita,
+} from '../../shared/orden-reglas';
 import { MapaSeguimientoComponent } from './mapa-seguimiento.component';
 import { OtTimelineComponent } from './ot-timeline.component';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
@@ -77,10 +83,14 @@ type DatoDominante =
  * ETA locales (haversine, 25 km/h), pago de visita, cancelación y disputa con
  * modal, y CTAs de Acta/Calificar solo en FINALIZADA.
  */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 @Component({
   selector: 'app-seguimiento-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -97,7 +107,6 @@ type DatoDominante =
     IonFooter,
     IonHeader,
     IonIcon,
-    IonSpinner,
     IonToolbar,
     MapaSeguimientoComponent,
     OtTimelineComponent,
@@ -216,6 +225,10 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     const punto = this.puedePagarVisita() ? this.ot()?.punto : null;
     return punto ? `${punto.latitud},${punto.longitud}` : null;
   });
+
+  readonly categoriaLabel = categoriaLabel;
+  readonly etiquetaTotal = etiquetaTotal;
+  readonly totalConVisita = totalConVisita;
 
   /** `$ 50.000 COP` en es-CO (misma convención que A7). */
   formatoCop(valor: number): string {

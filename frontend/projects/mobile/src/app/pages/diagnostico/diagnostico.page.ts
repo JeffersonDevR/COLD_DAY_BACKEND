@@ -21,7 +21,6 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
-  IonSpinner,
   IonToolbar,
   IonRefresher,
 } from '@ionic/angular';
@@ -59,10 +58,14 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
  * 25 s poll fallback, dictamen with honest fallbacks, fixed three-row
  * breakdown and approve/reject CTAs only in EN_DIAGNOSTICO.
  */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 @Component({
   selector: 'app-diagnostico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -76,7 +79,6 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
     IonFooter,
     IonHeader,
     IonIcon,
-    IonSpinner,
     IonToolbar,
   ],
   templateUrl: './diagnostico.page.html',

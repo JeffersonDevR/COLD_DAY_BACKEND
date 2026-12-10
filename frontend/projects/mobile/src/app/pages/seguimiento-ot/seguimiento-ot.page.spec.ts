@@ -549,6 +549,29 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(navigate).toHaveBeenCalledWith('/cliente/ot/ot1/diagnostico');
   });
 
+  it('el total de la ficha y del CTA incluyen la visita, como en diagnóstico y pago', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'EN_DIAGNOSTICO',
+              diagnostico: {},
+              tarifaVisita: 30000,
+              presupuesto: { aprobado: false, total: 180000, manoObra: 100000, repuestos: 80000 },
+            }),
+          ),
+        ),
+      },
+    });
+    const html = fixture.nativeElement as HTMLElement;
+    const ficha = html.querySelector('[data-testid="ficha-total-cotizado"]')?.textContent;
+
+    expect(ficha).toContain('Total con visita');
+    expect(ficha).toContain('210');
+    expect(html.querySelector('[data-testid="cta-presupuesto"]')?.textContent).toContain('210');
+  });
+
   it('Abrir Disputa aparece en EN_REPARACION', () => {
     const { fixture } = setup({
       otApi: { getOtById: vi.fn(() => of(ot({ estado: 'EN_REPARACION' }))) },

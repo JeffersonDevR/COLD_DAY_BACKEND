@@ -8,7 +8,7 @@
 .cd-eyebrow {
   margin: 0 0 0.25rem;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -108,7 +108,7 @@ section.cd-card + section.cd-card {
 
 .cd-tagline {
   margin: 0;
-  font-size: 0.88rem;
+  font-size: var(--cd-fs-body);
   color: var(--cd-muted);
 }
 
@@ -124,7 +124,7 @@ section.cd-card + section.cd-card {
   border: 0;
   color: var(--ion-color-primary);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-auth__error {
@@ -133,7 +133,7 @@ section.cd-card + section.cd-card {
   gap: 0.45rem;
   margin: 0;
   padding: 0.65rem 0.8rem;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.35;
   color: var(--cd-danger-soft);
   background: rgba(248, 113, 113, 0.12);
@@ -150,7 +150,7 @@ section.cd-card + section.cd-card {
 
 .cd-auth__link {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   text-align: center;
   color: var(--cd-muted);
 }
@@ -170,7 +170,7 @@ section.cd-card + section.cd-card {
 /* Título de pantalla de las auth sin marca (recuperar): Grotesk en frase. */
 .cd-auth__titulo {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--cd-fs-title);
   line-height: 1.25;
 }
 
@@ -185,7 +185,7 @@ section.cd-card + section.cd-card {
   align-items: center;
   min-height: 44px;
   padding-inline: 0.5rem;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   color: var(--ion-color-primary);
   text-decoration: none;
@@ -197,7 +197,7 @@ section.cd-card + section.cd-card {
   align-items: flex-start;
   gap: 0.5rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-text-2);
 }
@@ -211,7 +211,7 @@ section.cd-card + section.cd-card {
 
 .cd-field-error {
   margin: 0.15rem 0 0.1rem;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-danger-ink);
 }
 
@@ -222,7 +222,7 @@ section.cd-card + section.cd-card {
 
 .cd-rol__etiqueta {
   margin: 0 0 0.35rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--cd-muted);
 }
@@ -255,7 +255,7 @@ section.cd-card + section.cd-card {
 
 .cd-section__titulo {
   padding: 0 0.35rem;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--ion-color-primary);
 }
@@ -285,7 +285,7 @@ section.cd-card + section.cd-card {
   border-radius: 999px;
   color: var(--cd-muted);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-chip--activo {
@@ -296,7 +296,7 @@ section.cd-card + section.cd-card {
 
 .cd-ayuda {
   margin: 0.35rem 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -304,7 +304,7 @@ section.cd-card + section.cd-card {
 .cd-legal {
   --checkbox-background: transparent;
   margin-top: 0.35rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
 }
 
 /* El texto legal largo desbordaba a 390 px (medido: right 636). Ionic mide el
@@ -318,7 +318,7 @@ section.cd-card + section.cd-card {
 .cd-legal::part(label) {
   white-space: normal;
   text-overflow: clip;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
   flex-wrap: wrap;
@@ -378,7 +378,7 @@ section.cd-card + section.cd-card {
 
 .cd-modo__nota {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 400;
   color: var(--cd-muted);
 }
@@ -403,14 +403,14 @@ section.cd-card + section.cd-card {
   padding: 0;
   color: var(--cd-text-1);
   font-family: var(--cd-font-headline);
-  font-size: 1.15rem;
+  font-size: var(--cd-fs-lead);
   letter-spacing: -0.02em;
 }
 
 .cd-home-servicios__nota {
   margin: 0 0 0.1rem;
   color: var(--cd-text-4);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.4;
 }
 
@@ -470,7 +470,7 @@ section.cd-card + section.cd-card {
   /* Título de tarjeta del diseño: Space Grotesk en frase, no mono en mayúsculas
      (ion-button lo uppercasea y "ACONDICIONADO" se partía a 360 px). */
   font-family: var(--cd-font-headline);
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   letter-spacing: 0;
   line-height: 1.25;
@@ -488,7 +488,7 @@ section.cd-card + section.cd-card {
 
 .cd-home-servicio__texto small {
   color: var(--cd-text-4);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 500;
   line-height: 1.3;
 }
@@ -496,7 +496,7 @@ section.cd-card + section.cd-card {
 .cd-home-servicio__flecha {
   flex: 0 0 auto;
   color: var(--cd-text-4);
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-home-servicio:focus-visible::part(native) {
@@ -561,7 +561,7 @@ transition-duration: 0.01ms;
   justify-content: center;
   width: 1.9rem;
   height: 1.9rem;
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   background: var(--cd-surface);
   border: 1px solid var(--cd-surface-border);
   color: var(--ion-color-primary);
@@ -579,17 +579,8 @@ transition-duration: 0.01ms;
 .cd-marca__nombre {
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
-}
-
-.cd-marca__pantalla {
-  margin: 0;
-  font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--cd-muted);
 }
 
 /* Sección de una lista (p. ej. «En curso» / «Anteriores»): título en frase
@@ -604,14 +595,14 @@ transition-duration: 0.01ms;
 .cd-seccion__titulo {
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   color: var(--cd-text-1);
 }
 
 .cd-seccion__conteo {
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-4);
 }
 

@@ -4,16 +4,17 @@
       <ion-back-button defaultHref="/cliente/panel" text="" aria-label="Volver al panel"></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Seguimiento de la orden</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
             {{ orden.codigo || 'Orden de trabajo' }}
           </h1>
-          <span
-            class="cd-chip cd-chip--{{ tonoEstado(orden.estado) }}"
-            data-testid="ot-estado"
-          >{{ etiquetaEstado(orden.estado) }}</span>
+          @if (datoDominante()?.tipo !== 'estado') {
+            <span
+              class="cd-chip cd-chip--{{ tonoEstado(orden.estado) }}"
+              data-testid="ot-estado"
+            >{{ etiquetaEstado(orden.estado) }}</span>
+          }
         </div>
       } @else {
         <h1 class="cd-headline cd-ot-head__codigo">Orden de trabajo</h1>
@@ -29,21 +30,17 @@
 </ion-refresher>
   <!-- La carga nunca queda invisible: o hay contenido, o hay error con Reintentar. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando la orden…</p>
-    </div>
+    <cd-skeleton label="Cargando la orden…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
@@ -219,7 +216,7 @@
         <h2 class="cd-card__titulo">Servicio</h2>
         <div class="cd-ficha__fila">
           <span>Línea</span>
-          <strong>{{ orden.categoriaServicio.replaceAll('_', ' ') }}</strong>
+          <strong>{{ categoriaLabel(orden.categoriaServicio) }}</strong>
         </div>
         <div class="cd-ficha__fila">
           <span>Dirección</span>
@@ -237,8 +234,8 @@
         </div>
         @if (orden.presupuesto) {
           <div class="cd-ficha__total" data-testid="ficha-total-cotizado">
-            <span>Total cotizado</span>
-            <strong>$ {{ orden.presupuesto.total | number: '1.0-0' }} COP</strong>
+            <span>{{ etiquetaTotal(orden) }}</span>
+            <strong>$ {{ totalConVisita(orden) | number: '1.0-0' }} COP</strong>
           </div>
         }
         <p class="cd-detalle__subtitulo">Falla reportada</p>
@@ -246,14 +243,16 @@
       </ion-card-content>
     </ion-card>
 
-    <!-- Regla de cancelación gratuita -->
-    <div class="cd-nota cd-nota--cancelacion" role="note">
-      <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-      <p>
-        <strong>Política de cancelación.</strong> Puedes cancelar mientras la orden no entre en
-        la fase de reparación física; a partir de ahí ya no es posible.
-      </p>
-    </div>
+    @if (puedeCancelar()) {
+      <!-- Regla de cancelación gratuita -->
+      <div class="cd-nota cd-nota--cancelacion" role="note">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <p>
+          <strong>Política de cancelación.</strong> Puedes cancelar mientras la orden no entre en
+          la fase de reparación física; a partir de ahí ya no es posible.
+        </p>
+      </div>
+    }
 
     <!-- Acciones secundarias: la principal vive en el pie. -->
     <div class="cd-acciones" data-testid="ot-acciones">
@@ -427,7 +426,7 @@
             <ion-icon slot="start" name="cash-outline" aria-hidden="true"></ion-icon>
             Revisar Presupuesto
             @if (orden.presupuesto) {
-              ($ {{ orden.presupuesto.total | number: '1.0-0' }})
+              ($ {{ totalConVisita(orden) | number: '1.0-0' }})
             } @else {
               (sin presupuesto)
             }

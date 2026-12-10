@@ -5,18 +5,19 @@
 }
 
 /* El bloque del saludo respira antes del contenido. */
-.cd-page .cd-hero {
+.cd-page .cd-hero,
+ion-content > .cd-hero {
   margin-bottom: var(--cd-space-5);
 }
 
 .cd-hero h1 {
   margin: 0;
-  font-size: 1.375rem;
+  font-size: var(--cd-fs-title);
 }
 
 .cd-hero__nota {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-text-3);
 }
@@ -41,7 +42,7 @@
   justify-items: center;
   gap: 0.5rem;
   padding: 2.5rem 0;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
 }
 
 /* Panel técnico: la cola de OTs tiene forma predecible, así que se carga con
@@ -54,14 +55,14 @@
 
 .cd-metrica__valor {
   font-family: var(--cd-font-headline);
-  font-size: 1.15rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 600;
   color: var(--ion-color-primary);
 }
 
 .cd-metrica__rotulo {
   font-family: var(--cd-font-label);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.25;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -157,20 +158,20 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-ot__codigo {
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   color: var(--cd-muted);
 }
 
 .cd-ot__categoria {
   margin: 0.35rem 0 0.2rem;
-  font-size: 0.95rem;
+  font-size: var(--cd-fs-lead);
   text-transform: capitalize;
 }
 
 .cd-ot__descripcion {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.4;
   color: var(--cd-muted);
   overflow-wrap: anywhere;
@@ -184,7 +185,7 @@ button.cd-ot.cd-ot--compacta {
   margin-top: 0.7rem;
   padding-top: 0.6rem;
   border-top: 1px solid var(--cd-surface-border);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-ot__direccion {
@@ -238,20 +239,20 @@ button.cd-ot.cd-ot--compacta {
   text-align: center;
 }
 
-.cd-vacio ion-icon {
+.cd-vacio > ion-icon {
   font-size: 1.8rem;
   color: var(--cd-muted);
 }
 
 .cd-vacio__titulo {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-vacio__texto {
   margin: 0 0 0.5rem;
   max-width: 22rem;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -279,12 +280,12 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-alerta__titulo {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-alerta__texto {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -298,12 +299,12 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-solicitud__intro h1 {
   margin: 0;
-  font-size: 1.3rem;
+  font-size: var(--cd-fs-heading);
 }
 
 .cd-solicitud__intro p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
 }
 
@@ -317,7 +318,7 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-bloque__titulo {
   padding: 0 0.35rem;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -383,7 +384,7 @@ button.cd-ot.cd-ot--compacta {
 }
 
 .cd-categoria__nombre {
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   line-height: 1.25;
   color: var(--ion-text-color);
@@ -391,7 +392,7 @@ button.cd-ot.cd-ot--compacta {
 }
 
 .cd-categoria__subtipo {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 500;
   line-height: 1.3;
   color: var(--cd-muted);
@@ -402,7 +403,7 @@ button.cd-ot.cd-ot--compacta {
 .cd-paso__contador {
   padding-right: 0.35rem;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--cd-muted);
@@ -440,7 +441,7 @@ button.cd-ot.cd-ot--compacta {
 .cd-resumen__rotulo {
   display: block;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -449,7 +450,7 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-resumen__valor {
   margin: 0.15rem 0 0;
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   line-height: 1.35;
   color: var(--ion-text-color);
@@ -459,7 +460,7 @@ button.cd-ot.cd-ot--compacta {
 .cd-resumen__coords {
   margin: 0.1rem 0 0;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -470,7 +471,7 @@ button.cd-ot.cd-ot--compacta {
   background: none;
   border: 0;
   color: var(--ion-color-primary);
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
 }
 
@@ -484,7 +485,7 @@ button.cd-ot.cd-ot--compacta {
 .cd-coordenadas {
   margin: 0.25rem 0 0;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -512,7 +513,7 @@ button.cd-ot.cd-ot--compacta {
 .cd-ot-head__codigo {
   margin: 0;
   font-family: var(--cd-font-mono);
-  font-size: 1.25rem;
+  font-size: var(--cd-fs-heading);
   line-height: 1.25;
 }
 
@@ -540,14 +541,14 @@ button.cd-ot.cd-ot--compacta {
 .cd-busqueda-tecnicos__cabecera h2 {
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 1.05rem;
+  font-size: var(--cd-fs-lead);
   letter-spacing: -0.01em;
   color: var(--cd-text-1);
 }
 
 .cd-busqueda-tecnicos__cabecera p {
   margin: 0.1rem 0 0;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-4);
 }
 
@@ -572,7 +573,7 @@ button.cd-ot.cd-ot--compacta {
   background: var(--cd-surface);
   border-color: var(--cd-line);
   color: var(--cd-text-3);
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   font-weight: 500;
 }
 
@@ -582,7 +583,7 @@ button.cd-ot.cd-ot--compacta {
   justify-content: center;
   gap: 0.5rem;
   min-height: 96px;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-3);
   background: var(--cd-surface);
   border: 1px solid var(--cd-line);
@@ -607,13 +608,13 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-tecnicos-vacio p {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-text-3);
 }
 
 .cd-tecnicos-vacio__pista {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-4);
 }
 
@@ -640,19 +641,19 @@ button.cd-ot.cd-ot--compacta {
   --padding-start: 0.85rem;
   --inner-padding-end: 0.85rem;
   --min-height: 68px;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
 }
 
 .cd-tecnicos-lista ion-item h2 {
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   color: var(--cd-text-1);
 }
 
 .cd-tecnicos-lista ion-item p {
   margin: 0.1rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.35;
   color: var(--cd-text-4);
 }
@@ -674,7 +675,7 @@ button.cd-ot.cd-ot--compacta {
   border-radius: 999px;
   background: rgba(34, 197, 94, 0.12);
   color: var(--cd-success-ink);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -735,14 +736,14 @@ button.cd-ot.cd-ot--compacta {
 .cd-sheet__titulo {
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 1.1rem;
+  font-size: var(--cd-fs-lead);
   color: var(--cd-text-1);
   overflow-wrap: anywhere;
 }
 
 .cd-sheet__meta {
   margin: 0.15rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-4);
 }
 
@@ -755,7 +756,7 @@ button.cd-ot.cd-ot--compacta {
   border-radius: 999px;
   background: rgba(34, 197, 94, 0.12);
   color: var(--cd-success-ink);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
 }
 
@@ -766,7 +767,7 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-sheet__aclaracion {
   margin: 0.75rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-text-3);
 }
@@ -781,12 +782,12 @@ button.cd-ot.cd-ot--compacta {
 }
 
 .cd-tecnico-seleccionado strong {
-  font-size: 0.92rem;
+  font-size: var(--cd-fs-body);
   color: var(--cd-text-1);
 }
 
 .cd-tecnico-seleccionado span {
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-4);
 }
 
@@ -797,7 +798,7 @@ button.cd-ot.cd-ot--compacta {
 
 .cd-tecnico-seleccionado p {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-text-3);
 }
@@ -845,7 +846,7 @@ app-seguimiento-ot .cd-map__chip {
   gap: 0.3rem;
   flex: 0 0 auto;
   padding: 0.35rem 0.6rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--ion-color-primary);
   background: rgba(34, 211, 238, 0.1);
@@ -866,7 +867,7 @@ app-seguimiento-ot .cd-map__chip {
   border-color: var(--cd-line-strong);
   color: var(--cd-text-1);
   font: inherit;
-  font-size: 0.76rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   cursor: pointer;
 }
@@ -887,7 +888,7 @@ app-seguimiento-ot .cd-map__chip {
   border-radius: 999px;
   color: var(--cd-text-1);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   box-shadow: 0 6px 16px rgba(2, 6, 23, 0.45);
   cursor: pointer;
@@ -921,7 +922,7 @@ app-seguimiento-ot .cd-map__chip {
   border: 1px solid var(--cd-line-strong);
   border-radius: 999px;
   color: var(--ion-color-primary);
-  font-size: 1.15rem;
+  font-size: var(--cd-fs-lead);
   box-shadow: 0 6px 16px rgba(2, 6, 23, 0.45);
   cursor: pointer;
 }
@@ -970,14 +971,14 @@ app-seguimiento-ot .cd-map__chip {
 .cd-map__vacio-titulo,
 .cd-map__fallback-titulo {
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
 }
 
 .cd-map__vacio-texto {
   margin: 0;
   max-width: 19rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -1000,14 +1001,14 @@ app-seguimiento-ot .cd-map__chip {
 .cd-dato__grande {
   margin: 0;
   font-family: var(--cd-font-head);
-  font-size: 1.75rem;
+  font-size: var(--cd-fs-title);
   font-weight: 700;
   line-height: 1.2;
 }
 
 .cd-dato__detalle {
   margin: 0.35rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -1032,14 +1033,14 @@ app-seguimiento-ot .cd-map__chip {
 .cd-orden-activa__categoria {
   margin: 0;
   font-family: var(--cd-font-head);
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
 }
 
 .cd-orden-activa__contexto,
 .cd-orden-activa__direccion {
   margin: 0.35rem 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-text-3);
   overflow-wrap: anywhere;
@@ -1067,13 +1068,13 @@ app-seguimiento-ot .cd-map__chip {
   width: 3.25rem;
   height: 3.25rem;
   font-family: var(--cd-font-headline);
-  font-size: 1.3rem;
+  font-size: var(--cd-fs-heading);
   font-weight: 600;
   color: var(--ion-color-primary);
   text-transform: uppercase;
   background: rgba(34, 211, 238, 0.1);
   border: 1px solid rgba(34, 211, 238, 0.35);
-  border-radius: 12px;
+  border-radius: var(--cd-radius-sm);
 }
 
 .cd-tecnico__datos {
@@ -1084,12 +1085,12 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-tecnico__nombre {
   margin: 0;
-  font-size: 0.98rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-tecnico__rol {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -1106,7 +1107,7 @@ app-seguimiento-ot .cd-map__chip {
   align-items: center;
   gap: 0.3rem;
   padding: 0.5rem 0.75rem;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--ion-text-color);
   text-decoration: none;
@@ -1155,12 +1156,12 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-pago__titulo {
   margin: 0 0 0.2rem;
-  font-size: 0.92rem;
+  font-size: var(--cd-fs-body);
 }
 
 .cd-pago__texto {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -1178,7 +1179,7 @@ app-seguimiento-ot .cd-map__chip {
   gap: 0.35rem;
   padding: 0.5rem 0.75rem;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--cd-muted);
   background: transparent;
@@ -1212,14 +1213,14 @@ app-seguimiento-ot .cd-map__chip {
 .cd-timeline__titulo {
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .cd-timeline__nota {
   margin: 0.15rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -1260,14 +1261,14 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-timeline__resumen-etiqueta {
   font-family: var(--cd-font-headline);
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   line-height: 1.3;
   color: var(--cd-text-1);
 }
 
 .cd-timeline__resumen-progreso {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-3);
 }
 
@@ -1338,13 +1339,13 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-timeline__etiqueta {
   min-width: 0;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.3;
 }
 
 .cd-timeline__hora {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
   text-align: right;
 }
@@ -1380,7 +1381,7 @@ app-seguimiento-ot .cd-map__chip {
 .cd-timeline__historial-toggle {
   min-height: 44px;
   align-content: center;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--cd-muted);
   cursor: pointer;
@@ -1402,18 +1403,18 @@ app-seguimiento-ot .cd-map__chip {
   background: rgba(14, 24, 40, 0.6);
   border: 1px solid var(--cd-surface-border);
   border-radius: var(--cd-radius-control);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-timeline__actor {
   flex: 0 0 auto;
   padding: 0.15rem 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   color: var(--ion-text-color);
   background: var(--cd-surface-3);
   border: 1px solid var(--cd-surface-border);
-  border-radius: 6px;
+  border-radius: var(--cd-radius-control);
 }
 
 .cd-timeline__historial-fila {
@@ -1424,7 +1425,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-timeline__historial-fecha {
   color: var(--cd-muted);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-timeline__historial-motivo {
@@ -1439,7 +1440,7 @@ app-seguimiento-ot .cd-map__chip {
 .cd-card__titulo {
   margin: 0 0 0.5rem;
   font-family: var(--cd-font-head);
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   line-height: 1.3;
   letter-spacing: 0;
@@ -1449,13 +1450,13 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-detalle__texto {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.55;
 }
 
 .cd-detalle__subtitulo {
   margin: 0.75rem 0 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--cd-muted);
 }
@@ -1481,7 +1482,7 @@ app-seguimiento-ot .cd-map__chip {
   align-items: baseline;
   gap: 0.75rem;
   padding: 0.4rem 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   border-bottom: 1px solid var(--cd-surface-border);
 }
 
@@ -1504,7 +1505,7 @@ app-seguimiento-ot .cd-map__chip {
   gap: 0.75rem;
   margin-top: 0.5rem;
   padding: 0.55rem 0.65rem;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   background: rgba(34, 211, 238, 0.08);
   border: 1px solid rgba(34, 211, 238, 0.25);
   border-radius: var(--cd-radius-control);
@@ -1513,7 +1514,7 @@ app-seguimiento-ot .cd-map__chip {
 /* El monto manda (Stitch): Grotesk grande con cifras tabulares (UI-T4). */
 .cd-ficha__total strong {
   font-family: var(--cd-font-headline);
-  font-size: 1.05rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1523,7 +1524,7 @@ app-seguimiento-ot .cd-map__chip {
   gap: 0.5rem;
   align-items: flex-start;
   padding: 0.7rem 0.8rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.5;
   color: var(--cd-warn-soft);
   background: rgba(245, 158, 11, 0.1);
@@ -1573,7 +1574,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-modal__encabezado h2 {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-modal__encabezado ion-icon {
@@ -1590,13 +1591,13 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-modal__texto {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.5;
   color: var(--cd-muted);
 }
 
 .cd-modal__label {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--ion-text-color);
 }
@@ -1606,7 +1607,7 @@ app-seguimiento-ot .cd-map__chip {
   box-sizing: border-box;
   padding: 0.6rem 0.7rem;
   font: inherit;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   color: var(--ion-text-color);
   background: var(--cd-well);
   border: 1px solid var(--cd-surface-border);
@@ -1621,7 +1622,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-field-hint {
   margin: -0.2rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -1641,7 +1642,7 @@ app-seguimiento-ot .cd-map__chip {
 /* B1 — Ofertas: selector compacto y CTA en la misma fila. El select de Ionic
    ocupaba todo el ancho y empujaba el botón a la línea siguiente. */
 .cd-oferta .cd-ot__categoria {
-  font-size: 0.8125rem;
+  font-size: var(--cd-fs-body);
   letter-spacing: 0;
   /* Etiqueta canónica de labels.ts: ya llega en frase, sin mayúsculas por CSS,
      y puede envolver junto al icono en 320 px. */
@@ -1664,6 +1665,7 @@ app-seguimiento-ot .cd-map__chip {
    categoría y código → estado → falla → pie con fecha y lugar. */
 .cd-historial-card {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   width: 100%;
   margin: 0 0 0.75rem;
@@ -1702,7 +1704,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-historial-card__titulo {
   font-family: var(--cd-font-headline);
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   line-height: 1.3;
   color: var(--cd-text-1);
@@ -1723,7 +1725,7 @@ app-seguimiento-ot .cd-map__chip {
 .cd-historial-card__falla {
   display: -webkit-box;
   overflow: hidden;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.45;
   color: var(--cd-text-2);
   -webkit-box-orient: vertical;
@@ -1737,7 +1739,7 @@ app-seguimiento-ot .cd-map__chip {
   gap: 0.5rem 1rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--cd-line);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-3);
 }
 
@@ -1794,7 +1796,7 @@ app-seguimiento-ot .cd-map__chip {
 .cd-oferta__titulo {
   margin: 0.5rem 0 0;
   font-family: var(--cd-font-headline);
-  font-size: 0.95rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   line-height: 1.35;
   color: var(--cd-text-1);
@@ -1818,7 +1820,7 @@ app-seguimiento-ot .cd-map__chip {
   align-items: baseline;
   gap: 0.5rem;
   margin: 0;
-  font-size: 0.9rem;
+  font-size: var(--cd-fs-body);
   font-weight: 500;
   color: var(--cd-text-1);
   overflow-wrap: anywhere;
@@ -1898,18 +1900,18 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-dictamen__titulo {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-dictamen__sub {
   margin: 0.1rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
 .cd-dictamen__cuerpo {
   padding: 0.7rem 0.75rem;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.55;
   color: var(--ion-text-color);
   background: var(--cd-well);
@@ -1920,7 +1922,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-desglose__titulo {
   margin: 0 0 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1952,13 +1954,13 @@ app-seguimiento-ot .cd-map__chip {
 }
 
 .cd-desglose__nombre {
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
 }
 
 .cd-desglose__nota {
   margin: 0.15rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.4;
   color: var(--cd-muted);
 }
@@ -1969,7 +1971,7 @@ app-seguimiento-ot .cd-map__chip {
 
 .cd-desglose__valor {
   flex: 0 0 auto;
-  font-size: 0.9rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1981,7 +1983,7 @@ app-seguimiento-ot .cd-map__chip {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.75rem;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   color: var(--ion-color-primary);
   background: rgba(34, 211, 238, 0.1);
 }
@@ -1990,7 +1992,7 @@ app-seguimiento-ot .cd-map__chip {
    en headline bold): Grotesk grande y cifras tabulares (UI-T4). */
 .cd-desglose__total strong {
   font-family: var(--cd-font-headline);
-  font-size: 1.15rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -2051,14 +2053,14 @@ app-seguimiento-ot .cd-map__chip {
 .cd-estado__titulo {
   margin: 0 0 0.15rem;
   font-family: var(--cd-font-headline);
-  font-size: 0.95rem;
+  font-size: var(--cd-fs-lead);
   font-weight: 700;
   color: var(--cd-text-1);
 }
 
 .cd-estado__texto .cd-muted {
   margin: 0 0 0.3rem;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-estado__fila ion-toggle {
@@ -2097,7 +2099,7 @@ app-seguimiento-ot .cd-map__chip {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   color: var(--cd-warn-ink);
   white-space: nowrap;
@@ -2120,7 +2122,7 @@ button.cd-ot.cd-oferta-panel {
 
 /* La etiqueta canónica ya llega en frase desde labels.ts (igual que B1). */
 .cd-oferta-panel .cd-ot__categoria {
-  font-size: 0.8125rem;
+  font-size: var(--cd-fs-body);
   text-transform: none;
 }
 
@@ -2138,7 +2140,7 @@ button.cd-ot.cd-oferta-panel {
   min-height: 44px;
   margin-top: 0.7rem;
   padding: 0.5rem 1rem;
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   color: var(--cd-text-2);
   border: 1px solid var(--cd-line-strong);
@@ -2153,7 +2155,7 @@ button.cd-ot.cd-oferta-panel {
   margin: 0.35rem 0 0;
   padding: 0;
   list-style: none;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-text-2);
 }
 
@@ -2176,7 +2178,7 @@ button.cd-ot.cd-oferta-panel {
   align-items: flex-start;
   gap: 0.4rem;
   margin: 0.4rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
@@ -2210,7 +2212,7 @@ button.cd-ot.cd-oferta-panel {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -2223,13 +2225,13 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-rechazo__texto {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-muted);
 }
 
 .cd-rechazo__label {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
 }
 
@@ -2246,7 +2248,7 @@ button.cd-ot.cd-oferta-panel {
   gap: 0.55rem;
   margin-bottom: 0.75rem;
   padding: 0.75rem 0.85rem;
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.45;
   color: var(--cd-success-soft);
   background: rgba(34, 197, 94, 0.1);
@@ -2304,14 +2306,14 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-proximamente__titulo {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
 }
 
 .cd-proximamente__badge {
   justify-self: start;
   padding: 0.1rem 0.45rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2324,7 +2326,7 @@ button.cd-ot.cd-oferta-panel {
 .cd-proximamente__texto {
   flex: 1 1 100%;
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.5;
   color: var(--cd-muted);
 }
@@ -2372,19 +2374,19 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-acta__empresa {
   margin: 0;
-  font-size: 0.92rem;
+  font-size: var(--cd-fs-body);
 }
 
 .cd-acta__nit {
   margin: 0.1rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   overflow-wrap: anywhere;
   color: var(--cd-muted);
 }
 
 .cd-acta__clausula {
   padding: 0.7rem 0.75rem;
-  font-size: 0.76rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.55;
   color: var(--ion-text-color);
   background: var(--cd-well);
@@ -2412,7 +2414,7 @@ button.cd-ot.cd-oferta-panel {
 .cd-firma__label {
   flex: 1 1 auto;
   min-width: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1.35;
@@ -2447,7 +2449,7 @@ button.cd-ot.cd-oferta-panel {
   display: grid;
   place-items: center;
   padding: 0 1rem;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   text-align: center;
   color: rgba(226, 232, 240, 0.28);
@@ -2462,7 +2464,7 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-acta__codigo {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.5;
   color: var(--cd-success-soft);
 }
@@ -2474,7 +2476,7 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-acta__sin-firma {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   text-align: center;
 }
 
@@ -2540,7 +2542,7 @@ button.cd-ot.cd-oferta-panel {
 }
 
 .cd-desplegable__resumen {
-  font-size: 0.8rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -2555,14 +2557,14 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-liq__etiqueta {
   margin: 0.75rem 0 0.15rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
 .cd-liq__monto {
   margin: 0;
   font-family: var(--cd-font-head);
-  font-size: 1.25rem;
+  font-size: var(--cd-fs-heading);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--cd-text-1);
@@ -2570,7 +2572,7 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-liq__meta {
   margin: 0.25rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-variant-numeric: tabular-nums;
   color: var(--cd-muted);
   overflow-wrap: anywhere;
@@ -2589,7 +2591,7 @@ button.cd-ot.cd-oferta-panel {
   gap: 0.35rem;
   margin-top: 0.75rem;
   padding: 0.65rem 0.75rem;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
   background: rgba(17, 28, 46, 0.6);
   border: 1px solid var(--cd-surface-border);
@@ -2612,7 +2614,7 @@ button.cd-ot.cd-oferta-panel {
 /* A9 — Calificar servicio: estrellas, aspectos y avisos de estado. */
 .cd-calificar__subtitulo {
   margin: 1rem 0 0.25rem;
-  font-size: 0.9rem;
+  font-size: var(--cd-fs-body);
 }
 
 .cd-estrellas {
@@ -2650,7 +2652,7 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-estrellas__valor {
   margin: 0 0 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -2687,7 +2689,7 @@ button.cd-ot.cd-oferta-panel {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
 }
 
 .cd-perfil-datos dt {
@@ -2700,28 +2702,13 @@ button.cd-ot.cd-oferta-panel {
   color: var(--ion-text-color);
 }
 
-/* A1 — chrome del login (píldora SISTEMA ACTIVO, escudo, footer cifrado). */
+/* A1 — chrome del login (escudo, footer cifrado). */
 .cd-auth__bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   padding-top: var(--cd-safe-top);
   margin-bottom: 0.75rem;
-}
-
-.cd-auth__pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.25rem 0.6rem;
-  border-radius: 999px;
-  background: var(--cd-surface);
-  border: 1px solid var(--cd-surface-border);
-  font-family: 'Space Mono', monospace;
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--cd-muted);
 }
 
 @keyframes cd-pulse {
@@ -2750,7 +2737,7 @@ button.cd-ot.cd-oferta-panel {
   gap: 0.35rem;
   padding: 1rem 0 calc(var(--cd-safe-bottom) + 0.5rem);
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
   text-align: center;
 }
@@ -2787,7 +2774,7 @@ button.cd-ot.cd-oferta-panel {
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   color: var(--cd-muted);
   text-decoration: none;
 }
@@ -2799,7 +2786,7 @@ button.cd-ot.cd-oferta-panel {
 .cd-auth__bar-titulo {
   margin: 0;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
   text-align: center;
   color: var(--ion-text-color);
 }
@@ -2814,7 +2801,7 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-auth__ops-marca {
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -2823,13 +2810,13 @@ button.cd-ot.cd-oferta-panel {
 
 .cd-auth__ops-fase {
   font-family: 'Space Mono', monospace;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--cd-muted);
   background: var(--cd-surface);
   border: 1px solid var(--cd-surface-border);
-  border-radius: 4px;
+  border-radius: var(--cd-radius-control);
   padding: 0.15rem 0.4rem;
 }
 
@@ -2865,7 +2852,7 @@ button.cd-ot.cd-oferta-panel {
   color: var(--cd-action-on);
   font-family: 'Space Grotesk', sans-serif;
   font-weight: 700;
-  font-size: 1.35rem;
+  font-size: var(--cd-fs-title);
 }
 
 .cd-cuenta__datos {
@@ -2875,13 +2862,13 @@ button.cd-ot.cd-oferta-panel {
 .cd-cuenta__nombre {
   margin: 0;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 1.05rem;
+  font-size: var(--cd-fs-lead);
 }
 
 .cd-cuenta__rol {
   margin: 0.15rem 0;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--ion-color-primary);
@@ -2913,7 +2900,7 @@ button.cd-ot.cd-oferta-panel {
   justify-content: center;
   width: 2.1rem;
   height: 2.1rem;
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   background: var(--cd-canvas);
   border: 1px solid var(--cd-surface-border);
   color: var(--ion-color-primary);
@@ -2932,14 +2919,14 @@ button.cd-ot.cd-oferta-panel {
 }
 
 .cd-modo__nota {
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 500;
   color: var(--cd-muted);
 }
 
 .cd-modo__pill {
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--cd-action-on);
@@ -2969,7 +2956,7 @@ ion-header:not(.cd-header) {
   --padding-top: 0;
   --padding-bottom: 0;
   border: 1px solid var(--cd-surface-border);
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   margin-bottom: 0.35rem;
   overflow: hidden;
 }
@@ -2985,7 +2972,7 @@ ion-header:not(.cd-header) {
 .cd-form ion-textarea {
   /* 16 px: el valor del campo se lee de un vistazo en campo (y evita el zoom
      automático de iOS al enfocar). Antes 0.85 rem era ilegible bajo el sol. */
-  font-size: 1rem;
+  font-size: var(--cd-fs-lead);
 }
 
 /* La superficie tocable del control debe llegar a 44 px (medido: el input
@@ -2996,7 +2983,7 @@ ion-header:not(.cd-header) {
 
 .cd-form .label-text {
   font-family: var(--cd-font-body);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.35;
@@ -3049,7 +3036,7 @@ width: 100%;
 }
 
 .cd-foto__titulo {
-  font-size: 0.85rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
 }
 
@@ -3057,13 +3044,13 @@ width: 100%;
   width: 100%;
   max-height: 220px;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   border: 1px solid var(--cd-surface-border);
 }
 
 .cd-foto__nota {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   line-height: 1.4;
   color: var(--cd-muted);
 }
@@ -3090,7 +3077,7 @@ width: 100%;
   padding: var(--cd-safe-top) 0.75rem 0;
   background: var(--cd-warn);
   color: var(--cd-warn-on);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 600;
   text-align: center;
   white-space: nowrap;
@@ -3151,13 +3138,13 @@ width: 100%;
   --color: var(--cd-muted);
   --color-checked: var(--ion-color-primary);
   --indicator-color: transparent;
-  --border-radius: 8px;
+  --border-radius: var(--cd-radius-control);
   min-height: 48px;
   margin-right: 0.3rem;
   font-family: var(--cd-font-mono);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0.06em;
-  text-transform: uppercase;
+  text-transform: none;
 flex: 0 0 auto;
   min-width: max-content;
 }
@@ -3208,13 +3195,13 @@ flex: 0 0 auto;
 
 .cd-form ion-item.item-has-focus {
   --border-color: var(--ion-color-primary);
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
   box-shadow: 0 0 0 1px var(--ion-color-primary);
 }
 
 .cd-form ion-item.ion-invalid.ion-touched {
   --border-color: var(--ion-color-danger);
-  border-radius: 8px;
+  border-radius: var(--cd-radius-control);
 }
 
 .cd-ubicacion-confirmada {
@@ -3243,19 +3230,19 @@ flex: 0 0 auto;
 .cd-ubicacion-confirmada__titulo {
   margin: 0;
   font-family: 'Space Grotesk', sans-serif;
-  font-size: 0.82rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
 }
 
 .cd-ubicacion-confirmada__texto {
   margin: 0;
-  font-size: 0.78rem;
+  font-size: var(--cd-fs-label);
 }
 
 .cd-ubicacion-confirmada__coords {
   margin: 0;
   font-family: 'Space Mono', monospace;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -3328,7 +3315,7 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
   border-radius: var(--cd-radius-control);
   color: var(--cd-text-2);
   font: inherit;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   text-align: left;
   cursor: pointer;
 }
@@ -3347,7 +3334,7 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
 
 .cd-catalogo__unidad {
   flex: 0 0 auto;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   color: var(--cd-muted);
 }
 
@@ -3394,20 +3381,6 @@ grid-template-columns: repeat(2, minmax(0, 1fr));
 .cd-hero {
   min-width: 0;
   max-width: 100%;
-}
-
-/* 8. Revision de impeccable sobre el login (detector con DOM real):
-   - "Sistema activo" media 10.4 px: piso de legibilidad de 11 px.
-   - El punto de 6x6 px pulsaba en bucle sin dato vivo detras. */
-.cd-auth__pill {
-  font-size: 0.75rem;
-}
-
-.cd-auth__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--ion-color-primary);
 }
 
 /* 9. Navegacion y bloques reportados en el APK (vista del tecnico).
@@ -3467,7 +3440,7 @@ ion-content.ion-padding {
   }
 
   .cd-hero h1 {
-    font-size: 1.2rem;
+    font-size: var(--cd-fs-heading);
   }
 
   .cd-auth__inner {
@@ -3484,7 +3457,7 @@ ion-tab-bar ion-tab-button ion-icon {
 ion-tab-bar ion-tab-button ion-label {
   margin: 1px 0 2px;
   font-family: var(--cd-font-body, inherit);
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: none;
@@ -3513,7 +3486,7 @@ ion-tab-bar ion-tab-button.tab-selected ion-label {
 
 .cd-card ion-segment-button ion-label {
   margin: 0;
-  font-size: 0.75rem;
+  font-size: var(--cd-fs-label);
   letter-spacing: 0;
   white-space: nowrap;
 }
@@ -3592,14 +3565,14 @@ ion-toast.cd-toast::part(container) {
 
 ion-toast.cd-toast::part(header) {
   font-family: var(--cd-font-head);
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   line-height: 1.3;
   color: var(--cd-text-1);
 }
 
 ion-toast.cd-toast::part(message) {
-  font-size: 0.8125rem;
+  font-size: var(--cd-fs-body);
   line-height: 1.35;
   color: var(--cd-text-3);
 }
@@ -3622,7 +3595,7 @@ ion-toast.cd-toast--info::part(icon) { color: var(--cd-action-soft); }
 ion-toast.cd-toast::part(button) {
   min-width: 44px;
   min-height: 44px;
-  font-size: 1.125rem;
+  font-size: var(--cd-fs-lead);
 }
 
 /* Selector de archivo (documentos y comprobantes): el input real queda oculto, el botón lo abre. */
@@ -3638,7 +3611,7 @@ ion-toast.cd-toast::part(button) {
   align-items: center;
   gap: 0.4rem;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   overflow-wrap: anywhere;
 }
 

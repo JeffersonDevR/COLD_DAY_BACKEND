@@ -1,10 +1,10 @@
 <cd-page
   titulo="Ofertas cercanas"
-  subtitulo="Recibes ofertas de clientes cercanos; la primera que aceptas es tuya."
+  subtitulo="La primera que aceptes es tuya."
 >
   <ion-header class="cd-header" cdHeader>
     <ion-toolbar>
-      <cd-marca pantalla="Radar" chip="Técnico" />
+      <cd-marca chip="Técnico" />
     </ion-toolbar>
   </ion-header>
 
@@ -81,12 +81,11 @@
   @if (!cargando() && !errorCarga() && ofertas().length === 0) {
     <cd-empty-state
       titulo="No hay ofertas activas"
-      texto="Cuando un cliente pida un servicio cerca de tu zona, la oferta aparece acá y te llega al instante. Mantén tu ubicación compartida y tu disponibilidad en “Disponible”."
+      texto="Mantén tu ubicación activa y tu estado en “Disponible”."
       icono="radio-outline"
       testId="radar-vacio"
     >
-      <ion-button class="cd-cta" (click)="irAPanel()" data-testid="radar-ir-panel">
-        <ion-icon slot="start" name="person-outline" aria-hidden="true"></ion-icon>
+      <ion-button class="cd-cta cd-cta--secundaria" fill="outline" (click)="irAPanel()" data-testid="radar-ir-panel">
         Ir a mi panel
       </ion-button>
     </cd-empty-state>

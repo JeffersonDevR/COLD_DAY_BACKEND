@@ -59,6 +59,7 @@ import { MobileToastService } from '../../core/toast.service';
 import { CatalogoInsumosService, ProductoCatalogo } from '../../core/catalogo-insumos';
 import { ActivatedRoute } from '@angular/router';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
+import { etiquetaTotal, totalConVisita } from '../../shared/orden-reglas';
 
 /** Only a 409 proves the client has not paid yet or the order moved elsewhere. */
 const MENSAJES_DESPLAZAMIENTO: Record<number, string> = {
@@ -69,10 +70,14 @@ const INTERVALO_PEDIDOS_MS = 30_000;
 const ESTADOS_PEDIDO_EN_CURSO: readonly string[] = ['SOLICITADO', 'ASIGNADO', 'DESPACHADO'];
 
 /** B3 — Technician execution: travel, arrival, diagnosis and closure. */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 @Component({
   selector: 'app-ejecucion-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -130,6 +135,8 @@ export class EjecucionOtPage implements OnInit {
   readonly cambiandoProveedor = signal<string | null>(null);
   readonly medioPagoCierre = signal<MedioPago>('EFECTIVO');
 
+  readonly etiquetaTotal = etiquetaTotal;
+  readonly totalConVisita = totalConVisita;
   readonly visitaPagada = computed(() => this.ot()?.visitaPagada === true);
   readonly desplazamientoBloqueadoPorPago = computed(
     () => this.ot()?.estado === 'ASIGNADA' && this.ot()?.visitaPagada === false,

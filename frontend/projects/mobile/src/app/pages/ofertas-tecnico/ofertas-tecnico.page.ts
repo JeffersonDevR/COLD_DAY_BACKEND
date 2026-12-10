@@ -47,7 +47,7 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
 
 /** Only a 409 proves another technician took the order first. */
 const MENSAJES_ACEPTAR_OFERTA: Record<number, string> = {
-  409: 'Esta orden ya fue tomada por otro técnico en el perímetro.',
+  409: 'Esta orden ya la tomó otro técnico.',
 };
 
 /** B1 — Offer radar for the technician (broadcast, first to accept wins). */
