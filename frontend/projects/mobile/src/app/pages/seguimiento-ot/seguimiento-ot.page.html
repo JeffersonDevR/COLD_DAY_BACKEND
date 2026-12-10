@@ -134,31 +134,6 @@
               <strong class="tnum">{{ formatoCop(tarifa) }}</strong>
             </p>
           }
-
-          <div class="cd-pago__medios" role="group" aria-label="Medio de pago">
-            <button
-              type="button"
-              class="cd-chip-pago"
-              [class.cd-chip-pago--activo]="medioPagoVisita() === 'EFECTIVO'"
-              [attr.aria-pressed]="medioPagoVisita() === 'EFECTIVO'"
-              data-testid="medio-efectivo"
-              (click)="medioPagoVisita.set('EFECTIVO')"
-            >
-              <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
-              Efectivo
-            </button>
-            <button
-              type="button"
-              class="cd-chip-pago"
-              [class.cd-chip-pago--activo]="medioPagoVisita() === 'TRANSFERENCIA'"
-              [attr.aria-pressed]="medioPagoVisita() === 'TRANSFERENCIA'"
-              data-testid="medio-transferencia"
-              (click)="medioPagoVisita.set('TRANSFERENCIA')"
-            >
-              <ion-icon name="card-outline" aria-hidden="true"></ion-icon>
-              Transferencia
-            </button>
-          </div>
         </ion-card-content>
       </ion-card>
     }
@@ -283,6 +258,22 @@
     </div>
   }
 
+  @if (confirmandoVisita()) {
+    <cd-confirmar
+      titulo="¿Pagar la visita?"
+      [valor]="tarifaVisita() ? formatoCop(tarifaVisita()!) : null"
+      [texto]="
+        pagoVisitaReabreDespacho()
+          ? 'La orden vuelve a buscar un técnico disponible.'
+          : 'El técnico podrá iniciar el desplazamiento.'
+      "
+      accion="Pagar visita"
+      [pedirMedio]="true"
+      (confirmar)="pagarVisita($event!)"
+      (cerrar)="confirmandoVisita.set(false)"
+    />
+  }
+
   <!-- Modal de cancelación -->
   @if (mostrarModalCancelar()) {
     <div class="cd-modal__overlay" role="presentation">
@@ -393,7 +384,7 @@
 <!-- Una sola acción rellena, en la zona del pulgar (DESIGN §4). Se retira con un
      modal abierto: el pie queda fuera de ion-content y se vería por encima. -->
 @if (ot(); as orden) {
-  @if (accionPrincipal() && !mostrarModalCancelar() && !mostrarModalDisputa()) {
+  @if (accionPrincipal() && !confirmandoVisita() && !mostrarModalCancelar() && !mostrarModalDisputa()) {
     <ion-footer class="cd-footer" data-testid="ot-pie">
       @switch (accionPrincipal()) {
         @case ('pagar-visita') {
@@ -403,7 +394,7 @@
             data-testid="pagar-visita"
             [attr.aria-busy]="pagandoVisita()"
             [disabled]="pagandoVisita()"
-            (click)="pagarVisita()"
+            (click)="confirmandoVisita.set(true)"
           >
             <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
             {{

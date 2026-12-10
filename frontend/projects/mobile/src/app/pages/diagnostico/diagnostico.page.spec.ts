@@ -323,11 +323,22 @@ describe('DiagnosticoPage móvil (A7)', () => {
     expect(getOtById).toHaveBeenCalledTimes(3);
   });
 
+  it('un toque en aprobar no aprueba: abre la confirmación con el total', () => {
+    const aprobarDiagnostico = vi.fn(() => of(undefined));
+    const { fixture } = setup({ clientesApi: { aprobarDiagnostico } });
+
+    click(fixture, 'aprobar-presupuesto');
+
+    expect(aprobarDiagnostico).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')?.textContent).toContain('$');
+  });
+
   it('aprobar llama a aprobarDiagnostico, avisa y vuelve a la OT', () => {
     const aprobarDiagnostico = vi.fn(() => of(undefined));
     const { fixture, toast, navigate } = setup({ clientesApi: { aprobarDiagnostico } });
 
     click(fixture, 'aprobar-presupuesto');
+    click(fixture, 'confirmar-aceptar');
 
     expect(aprobarDiagnostico).toHaveBeenCalledWith('ot1');
     expect(toast.success).toHaveBeenCalledWith('Presupuesto aprobado', expect.any(String));
@@ -341,6 +352,7 @@ describe('DiagnosticoPage móvil (A7)', () => {
     const { fixture, toast, navigate } = setup({ clientesApi: { aprobarDiagnostico } });
 
     click(fixture, 'aprobar-presupuesto');
+    click(fixture, 'confirmar-aceptar');
 
     expect(toast.error).toHaveBeenCalledWith(
       'No se pudo aprobar el presupuesto',

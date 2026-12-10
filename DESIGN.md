@@ -173,6 +173,7 @@ Los iconos no son texto y no usan estos tokens. La marca (`cd-wordmark`) es la �
 | Vacío / carga / error | `shared/ui`: `empty-state`, `skeleton`, `loading`, `error-alert` | **obligatorios** en toda lista (UI-X6) |
 | Timeline | `shared/ui/service-timeline` | nodos con etiqueta |
 | Modal | `.cd-modal*` | foco atrapado, Escape cierra |
+| Confirmación | `cd-confirmar`, `shared/ui/confirmar` | obligatoria antes de finalizar, aprobar un presupuesto o pagar: valor, consecuencia y botón con el verbo. Si pide medio de pago, **ninguno viene preseleccionado**. Mientras está abierta se oculta el pie. *(2026-12-10.)* |
 
 **Regla de organización única:** todas las pantallas de **tab** (panel, mis órdenes, cuenta, radar, mis OTs, gestión, insumos, documentos) usan `cd-page` con esta jerarquía: **barra de marca (cabecera) → título y, si aporta, un subtítulo (contenido, nunca dentro de la cabecera) → resumen → filtros → cards → CTA**. Sin rótulos sobre el título; los rótulos son solo de sección. Las pantallas sin CTA de pie (cuenta, colas) mantienen sus acciones junto a su sección.
 

@@ -29,9 +29,6 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
-  IonLabel,
-  IonSegment,
-  IonSegmentButton,
   IonSpinner,
   IonTextarea,
   IonToolbar,
@@ -72,10 +69,13 @@ const ESTADOS_PEDIDO_EN_CURSO: readonly string[] = ['SOLICITADO', 'ASIGNADO', 'D
 /** B3 — Technician execution: travel, arrival, diagnosis and closure. */
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+
 @Component({
   selector: 'app-ejecucion-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     IonRefresher,
@@ -92,9 +92,6 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
     IonHeader,
     IonIcon,
     IonInput,
-    IonLabel,
-    IonSegment,
-    IonSegmentButton,
     IonSpinner,
     IonTextarea,
     IonToolbar,
@@ -133,7 +130,7 @@ export class EjecucionOtPage implements OnInit {
   readonly avisosPlegados = signal<ReadonlySet<string>>(new Set());
   readonly confirmandoCambio = signal<string | null>(null);
   readonly cambiandoProveedor = signal<string | null>(null);
-  readonly medioPagoCierre = signal<MedioPago>('EFECTIVO');
+  readonly confirmandoCierre = signal(false);
 
   readonly etiquetaTotal = etiquetaTotal;
   readonly totalConVisita = totalConVisita;
@@ -541,10 +538,11 @@ export class EjecucionOtPage implements OnInit {
       });
   }
 
-  finalizarServicio(): void {
+  finalizarServicio(medio: MedioPago): void {
+    this.confirmandoCierre.set(false);
     if (this.finalizando()) return;
     this.finalizando.set(true);
-    this.tecnicosApi.finalizarServicio(this.otId(), this.medioPagoCierre()).subscribe({
+    this.tecnicosApi.finalizarServicio(this.otId(), medio).subscribe({
       next: () => {
         this.finalizando.set(false);
         this.presencia.liberarContexto();

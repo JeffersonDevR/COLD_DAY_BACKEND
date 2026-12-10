@@ -188,6 +188,26 @@
         </ion-card>
     }
 
+    @if (confirmandoCierre()) {
+      <cd-confirmar
+        titulo="¿Finalizar y cobrar?"
+        [valor]="
+          valorACobrar()
+            ? '$ ' + valorACobrar()!.toLocaleString('es-CO') + ' COP' + (incluyeVisita() ? '' : ' + visita')
+            : null
+        "
+        [texto]="
+          valorACobrar()
+            ? 'Se envía el acta al cliente. No podrás tomar órdenes hasta consignar la comisión y que se apruebe.'
+            : 'Se envía el acta al cliente.'
+        "
+        accion="Finalizar"
+        [pedirMedio]="true"
+        (confirmar)="finalizarServicio($event!)"
+        (cerrar)="confirmandoCierre.set(false)"
+      />
+    }
+
     <!-- Cierre del servicio -->
     @if (orden.estado === 'EN_REPARACION') {
       <ion-card class="cd-card">
@@ -209,14 +229,6 @@
               Al finalizar no podrás tomar órdenes hasta consignar y que se apruebe.
             </p>
           }
-          <ion-segment
-            [value]="medioPagoCierre()"
-            (ionChange)="medioPagoCierre.set($any($event).detail.value)"
-            data-testid="medio-pago"
-          >
-            <ion-segment-button value="EFECTIVO"><ion-label>Efectivo</ion-label></ion-segment-button>
-            <ion-segment-button value="TRANSFERENCIA"><ion-label>Transferencia</ion-label></ion-segment-button>
-          </ion-segment>
         </ion-card-content>
       </ion-card>
     }
@@ -309,7 +321,7 @@
 </ion-content>
 
 @if (ot(); as orden) {
-  @if (accionPie(); as accion) {
+  @if (!confirmandoCierre() && accionPie(); as accion) {
     <ion-footer class="cd-footer">
       @switch (accion) {
         @case ('salir') {
@@ -357,7 +369,7 @@
             class="cd-cta"
             [attr.aria-busy]="finalizando()"
             [disabled]="finalizando()"
-            (click)="finalizarServicio()"
+            (click)="confirmandoCierre.set(true)"
             data-testid="finalizar-servicio"
           >
             @if (finalizando()) {

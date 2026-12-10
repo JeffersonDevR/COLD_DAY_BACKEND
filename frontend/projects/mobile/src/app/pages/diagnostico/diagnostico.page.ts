@@ -60,10 +60,13 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
  */
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+
 @Component({
   selector: 'app-diagnostico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     IonRefresher,
@@ -264,7 +267,13 @@ export class DiagnosticoPage implements OnInit {
     void this.router.navigate(['/cliente/ot', this.otId()]);
   }
 
+  readonly confirmandoAprobacion = signal(false);
+  readonly aprobando = signal(false);
+
   aprobarPresupuesto(): void {
+    this.confirmandoAprobacion.set(false);
+    if (this.aprobando()) return;
+    this.aprobando.set(true);
     this.clientesApi.aprobarDiagnostico(this.otId()).subscribe({
       next: () => {
         this.toast.success(
@@ -274,8 +283,10 @@ export class DiagnosticoPage implements OnInit {
         void this.router.navigate(['/cliente/ot', this.otId()]);
       },
       // No navigation: the approval was not recorded and the user must retry.
-      error: (err: unknown) =>
-        avisarErrorAccion(this.toast, 'No se pudo aprobar el presupuesto', err),
+      error: (err: unknown) => {
+        this.aprobando.set(false);
+        avisarErrorAccion(this.toast, 'No se pudo aprobar el presupuesto', err);
+      },
     });
   }
 

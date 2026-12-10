@@ -237,10 +237,19 @@ describe('EjecucionOtPage (B3)', () => {
     expect(html.querySelector('[data-testid="presupuesto-enviado"]')).toBeNull();
   });
 
-  it('finaliza el servicio con el medio elegido', () => {
+  it('finaliza el servicio solo tras confirmar y con el medio elegido', () => {
     const { fixture, api, presencia } = setup({ orden: ot({ estado: 'EN_REPARACION' }) });
-    fixture.componentInstance.finalizarServicio();
-    expect(api.finalizarServicio).toHaveBeenCalledWith('ot1', 'EFECTIVO');
+    const tocar = (id: string) => {
+      (fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
+      fixture.detectChanges();
+    };
+
+    tocar('finalizar-servicio');
+    expect(api.finalizarServicio).not.toHaveBeenCalled();
+    tocar('medio-transferencia');
+    tocar('confirmar-aceptar');
+
+    expect(api.finalizarServicio).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
     expect(presencia.liberarContexto).toHaveBeenCalled();
   });
 

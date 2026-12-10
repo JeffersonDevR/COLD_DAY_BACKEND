@@ -156,7 +156,7 @@
     </ion-card>
 
     <!-- Decision: only while the OT waits for the client's answer -->
-    @if (orden.estado === 'EN_DIAGNOSTICO') {
+    @if (orden.estado === 'EN_DIAGNOSTICO' && !confirmandoAprobacion()) {
       @if (mostrarRechazo()) {
         <section
           class="cd-rechazo"
@@ -217,10 +217,21 @@
     <ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
     Volver al seguimiento de la OT
   </ion-button>
+
+  @if (confirmandoAprobacion()) {
+    <cd-confirmar
+      titulo="¿Aprobar el presupuesto?"
+      [valor]="formatoTotal(totalServicio())"
+      texto="El técnico inicia la reparación y ya no podrás cancelar la orden."
+      accion="Aprobar"
+      (confirmar)="aprobarPresupuesto()"
+      (cerrar)="confirmandoAprobacion.set(false)"
+    />
+  }
 </ion-content>
 
 @if (ot(); as orden) {
-  @if (orden.estado === 'EN_DIAGNOSTICO') {
+  @if (orden.estado === 'EN_DIAGNOSTICO' && !confirmandoAprobacion()) {
     <ion-footer class="cd-footer">
       <div class="cd-decision" data-testid="decision-presupuesto">
         <ion-button
@@ -232,7 +243,7 @@
           <ion-icon slot="start" name="thumbs-down-outline" aria-hidden="true"></ion-icon>
           Rechazar
         </ion-button>
-        <ion-button class="cd-cta" data-testid="aprobar-presupuesto" (click)="aprobarPresupuesto()">
+        <ion-button class="cd-cta" data-testid="aprobar-presupuesto" [disabled]="aprobando()" (click)="confirmandoAprobacion.set(true)">
           <ion-icon slot="start" name="thumbs-up-outline" aria-hidden="true"></ion-icon>
           Aprobar y reparar
         </ion-button>

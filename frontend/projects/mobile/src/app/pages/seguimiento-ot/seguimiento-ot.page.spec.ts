@@ -340,8 +340,11 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="panel-pago-visita"]')).not.toBeNull();
 
-    click(fixture, 'medio-transferencia');
     click(fixture, 'pagar-visita');
+    // Un toque no cobra: primero se confirma valor y medio.
+    expect(pagarVisita).not.toHaveBeenCalled();
+    click(fixture, 'medio-transferencia');
+    click(fixture, 'confirmar-aceptar');
 
     expect(pagarVisita).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
     expect(toast.success).toHaveBeenCalledWith('Visita pagada', expect.any(String));
@@ -357,6 +360,8 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(texto(fixture)).toContain('reabrir el despacho');
 
     click(fixture, 'pagar-visita');
+    click(fixture, 'medio-efectivo');
+    click(fixture, 'confirmar-aceptar');
 
     expect(pagarVisita).toHaveBeenCalledWith('ot1', 'EFECTIVO');
     expect(toast.success).toHaveBeenCalledWith(
@@ -389,6 +394,8 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     });
 
     click(fixture, 'pagar-visita');
+    click(fixture, 'medio-efectivo');
+    click(fixture, 'confirmar-aceptar');
 
     expect(toast.error).toHaveBeenCalledWith('No se pudo pagar la visita', expect.any(String));
     const boton = fixture.nativeElement.querySelector('[data-testid="pagar-visita"]') as HTMLButtonElement;

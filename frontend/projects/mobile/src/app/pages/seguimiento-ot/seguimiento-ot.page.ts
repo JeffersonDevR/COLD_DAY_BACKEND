@@ -85,10 +85,13 @@ type DatoDominante =
  */
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+
 @Component({
   selector: 'app-seguimiento-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     IonRefresher,
@@ -168,7 +171,7 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   });
 
   /** RF-F1-26: medio de pago de la visita y estado de la petición. */
-  readonly medioPagoVisita = signal<MedioPago>('EFECTIVO');
+  readonly confirmandoVisita = signal(false);
   readonly pagandoVisita = signal(false);
 
   /**
@@ -513,11 +516,12 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   }
 
   /** RF-F1-26: paga la tarifa de visita y reabre el despacho. */
-  pagarVisita(): void {
+  pagarVisita(medio: MedioPago): void {
+    this.confirmandoVisita.set(false);
     if (this.pagandoVisita()) return;
 
     this.pagandoVisita.set(true);
-    this.clientesApi.pagarVisita(this.otId(), this.medioPagoVisita()).subscribe({
+    this.clientesApi.pagarVisita(this.otId(), medio).subscribe({
       next: () => {
         this.pagandoVisita.set(false);
         const mensaje = this.pagoVisitaReabreDespacho()
