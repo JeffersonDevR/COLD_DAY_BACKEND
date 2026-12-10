@@ -57,6 +57,18 @@
           Cómo llegar
         </ion-button>
       }
+      @if (orden.clienteTelefono) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          class="cd-cta cd-cta--secundaria"
+          [href]="'tel:' + orden.clienteTelefono"
+          data-testid="llamar-cliente"
+        >
+          <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+          Llamar
+        </ion-button>
+      }
     </section>
 
     <!-- Desplazamiento: la visita debe estar paga. -->

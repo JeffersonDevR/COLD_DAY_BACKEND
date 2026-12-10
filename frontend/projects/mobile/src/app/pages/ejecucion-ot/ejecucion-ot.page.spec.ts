@@ -661,3 +661,22 @@ describe('EjecucionOtPage · cómo llegar', () => {
     expect(enlace({ estado: 'FINALIZADA' })).toBeNull();
   });
 });
+
+describe('EjecucionOtPage · llamar al cliente', () => {
+  const boton = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot(overrides) }).fixture.nativeElement as HTMLElement;
+    return html.querySelector('[data-testid="llamar-cliente"]') as HTMLAnchorElement | null;
+  };
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('abre el marcador con el teléfono que envía el servidor', () => {
+    expect(boton({ clienteTelefono: '3001234567' })?.href).toBe('tel:3001234567');
+    expect(boton({ estado: 'EN_REPARACION', clienteTelefono: '3001234567' })).not.toBeNull();
+  });
+
+  it('sin teléfono no aparece el botón', () => {
+    expect(boton({ clienteTelefono: undefined })).toBeNull();
+  });
+});
