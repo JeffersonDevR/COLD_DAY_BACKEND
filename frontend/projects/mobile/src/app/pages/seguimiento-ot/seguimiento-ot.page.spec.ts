@@ -1163,3 +1163,23 @@ describe('sin técnicos disponibles', () => {
     expect(navigate).toHaveBeenCalledWith('/cliente/solicitar');
   });
 });
+
+describe('reclamo tras finalizar', () => {
+  afterEach(() => TestBed.resetTestingModule());
+  const boton = (estado: OtResponse['estado']) => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup({ otApi: { getOtById: vi.fn(() => of(ot({ estado }))) } });
+    return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="cta-soporte"]');
+  };
+
+  it('abre el WhatsApp de la empresa con el código de la orden', () => {
+    const destino = (boton('FINALIZADA') as unknown as { href: string }).href;
+
+    expect(destino).toContain('https://wa.me/573108492014?text=');
+    expect(decodeURIComponent(destino)).toContain('OT-2026-0001');
+  });
+
+  it('solo aparece en órdenes finalizadas', () => {
+    expect(boton('EN_REPARACION')).toBeNull();
+  });
+});

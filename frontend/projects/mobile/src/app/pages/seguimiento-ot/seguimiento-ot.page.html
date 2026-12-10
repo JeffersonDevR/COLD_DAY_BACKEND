@@ -248,6 +248,19 @@
         </ion-button>
       }
 
+      @if (orden.estado === 'FINALIZADA') {
+        <ion-button
+          fill="outline"
+          [href]="enlaceSoporte(orden.codigo ?? orden.id)"
+          target="_blank"
+          rel="noopener"
+          data-testid="cta-soporte"
+        >
+          <ion-icon slot="start" name="logo-whatsapp" aria-hidden="true"></ion-icon>
+          Reportar un problema
+        </ion-button>
+      }
+
       @if (orden.estado === 'EN_DIAGNOSTICO' || orden.estado === 'EN_REPARACION') {
         <ion-button fill="outline" data-testid="cta-disputa" (click)="abrirModalDisputa()">
           <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true"></ion-icon>

@@ -44,6 +44,7 @@ import {
 } from '@core/service/ruta-seguimiento.service';
 import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { SseService } from '@core/service/sse.service';
+import { enlaceSoporte } from '../../shared/soporte';
 import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { EstadoOt, MedioPago, OtResponse, Point } from '@core/models/common.models';
 import { MobileToastService } from '../../core/toast.service';
@@ -237,6 +238,7 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   readonly etiquetaTotal = etiquetaTotal;
   readonly totalConVisita = totalConVisita;
   readonly saldoSinVisita = saldoSinVisita;
+  readonly enlaceSoporte = enlaceSoporte;
   readonly etiquetaSaldo = etiquetaSaldo;
 
   /** `$ 50.000 COP` en es-CO (misma convención que A7). */
