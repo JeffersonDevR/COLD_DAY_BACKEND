@@ -200,6 +200,15 @@ export class PagoActaPage implements OnInit {
    */
   readonly acta = signal<ActaGarantia | null>(null);
 
+  /** Firmada ahora o en una visita anterior: la orden también lo registra. */
+  readonly actaRegistrada = computed<boolean>(
+    () => this.acta() !== null || this.ot()?.actaFirmada === true,
+  );
+
+  readonly codigoActa = computed<string | null>(
+    () => this.acta()?.codigoVerificacion ?? this.ot()?.actaCodigoVerificacion ?? null,
+  );
+
   /** Request in flight: disables the CTA and blocks double submission. */
   readonly guardando = signal<boolean>(false);
 
@@ -367,7 +376,7 @@ export class PagoActaPage implements OnInit {
    * document failed when the real cause was a double tap.
    */
   registrarActa(): void {
-    if (this.guardando() || this.acta() || !this.hasFirma() || !this.esFinalizada()) {
+    if (this.guardando() || this.actaRegistrada() || !this.hasFirma() || !this.esFinalizada()) {
       return;
     }
 

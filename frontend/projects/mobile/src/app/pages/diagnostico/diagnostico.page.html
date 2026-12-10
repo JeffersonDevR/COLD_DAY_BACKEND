@@ -49,11 +49,19 @@
   }
 
   @if (ot(); as orden) {
+    @if (orden.estado === 'CANCELADA') {
+      <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="orden-cancelada">
+        <h2 class="cd-alerta__titulo">Orden cancelada</h2>
+        <p class="cd-alerta__texto">Esta orden se canceló. No hay presupuesto por aprobar.</p>
+      </section>
+    } @else {
     <!-- El dinero que se autoriza, primero. -->
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       @if (orden.presupuesto) {
         <p class="cd-dato__grande tnum">{{ formatoTotal(totalServicio()) }}</p>
-        <p class="cd-dato__detalle">Total a autorizar</p>
+        <p class="cd-dato__detalle">
+          {{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}
+        </p>
       } @else {
         <p class="cd-dato__grande">Presupuesto pendiente</p>
         <p class="cd-dato__detalle">El técnico todavía no lo envía.</p>
@@ -121,7 +129,7 @@
           </div>
 
           <div class="cd-desglose__total">
-            <span>Total a autorizar</span>
+            <span>{{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}</span>
             <strong data-testid="costo-total">{{ formatoTotal(totalServicio()) }}</strong>
           </div>
         </div>
@@ -156,7 +164,7 @@
     </ion-card>
 
     <!-- Decision: only while the OT waits for the client's answer -->
-    @if (orden.estado === 'EN_DIAGNOSTICO' && !confirmandoAprobacion()) {
+    @if (orden.estado === 'EN_DIAGNOSTICO') {
       @if (mostrarRechazo()) {
         <section
           class="cd-rechazo"
@@ -204,12 +212,13 @@
       <div class="cd-gestionado" role="status" data-testid="presupuesto-gestionado">
         <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
         <p>
-          Presupuesto gestionado con éxito. Estado actual:
+          Estado actual de la orden:
           <strong>{{ etiquetaEstado(orden.estado) }}</strong>
         </p>
       </div>
     }
 
+    }
     <!-- Chat with the technician is out of scope in this release: no placeholder block. -->
   }
 

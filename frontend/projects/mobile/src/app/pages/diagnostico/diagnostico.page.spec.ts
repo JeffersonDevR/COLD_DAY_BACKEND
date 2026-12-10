@@ -432,7 +432,7 @@ describe('DiagnosticoPage móvil (A7)', () => {
 
     const banner = fixture.nativeElement.querySelector('[data-testid="presupuesto-gestionado"]');
     expect(banner).not.toBeNull();
-    expect(banner?.textContent).toContain('Presupuesto gestionado con éxito');
+    expect(banner?.textContent).toContain('Estado actual de la orden');
     expect(banner?.textContent).toContain('Finalizada');
     expect(fixture.nativeElement.querySelector('[data-testid="decision-presupuesto"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="rechazar-presupuesto"]')).toBeNull();
@@ -537,5 +537,30 @@ describe('diagnóstico: el dinero primero', () => {
 
     expect(dato.textContent).toContain('Presupuesto pendiente');
     expect(dato.textContent).not.toContain('30.000');
+  });
+});
+
+describe('diagnóstico según el estado real', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('con la hoja de aprobar abierta no dice que ya se gestionó', () => {
+    const { fixture } = setup({});
+    click(fixture, 'aprobar-presupuesto');
+
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).not.toBeNull();
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="presupuesto-gestionado"]'),
+    ).toBeNull();
+  });
+
+  it('una orden cancelada no muestra presupuesto por aprobar', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'CANCELADA', presupuesto: undefined }))) },
+    });
+    const html = fixture.nativeElement as HTMLElement;
+
+    expect(html.querySelector('[data-testid="orden-cancelada"]')?.textContent).toContain('se canceló');
+    expect(html.querySelector('[data-testid="costo-total"]')).toBeNull();
+    expect(html.textContent).not.toContain('todavía no lo envía');
   });
 });

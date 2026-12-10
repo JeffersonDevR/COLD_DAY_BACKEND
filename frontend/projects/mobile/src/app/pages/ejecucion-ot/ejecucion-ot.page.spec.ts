@@ -680,3 +680,32 @@ describe('EjecucionOtPage · llamar al cliente', () => {
     expect(boton({ clienteTelefono: undefined })).toBeNull();
   });
 });
+
+describe('EjecucionOtPage · acta', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const aviso = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot({ estado: 'FINALIZADA', ...overrides }) }).fixture
+      .nativeElement as HTMLElement;
+    return html.querySelector('[data-testid="ot-finalizada"]')?.textContent ?? '';
+  };
+
+  it('dice si el cliente ya firmó, sin afirmar que el acta se envió', () => {
+    expect(aviso({ actaFirmada: false })).toContain('El cliente aún no ha firmado el acta.');
+    expect(aviso({ actaFirmada: true, actaCodigoVerificacion: 'CD-ACT-123' })).toContain(
+      'El cliente firmó el acta. Código: CD-ACT-123',
+    );
+    expect(aviso({ actaFirmada: true })).not.toContain('enviada');
+  });
+
+  it('la confirmación de cierre no promete enviar nada', () => {
+    const { fixture } = setup({ orden: ot({ estado: 'EN_REPARACION' }) });
+    (fixture.nativeElement.querySelector('[data-testid="finalizar-servicio"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    const hoja = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(hoja.textContent).toContain('El cliente podrá firmar el acta.');
+    expect(hoja.textContent).not.toContain('Se envía');
+  });
+});

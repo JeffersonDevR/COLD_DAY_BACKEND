@@ -224,8 +224,8 @@
         "
         [texto]="
           valorACobrar()
-            ? 'Se envía el acta al cliente. No podrás tomar órdenes hasta consignar la comisión y que se apruebe.'
-            : 'Se envía el acta al cliente.'
+            ? 'El cliente podrá firmar el acta. No podrás tomar órdenes hasta consignar la comisión y que se apruebe.'
+            : 'El cliente podrá firmar el acta.'
         "
         accion="Finalizar"
         [pedirMedio]="true"
@@ -261,7 +261,13 @@
 
     @if (orden.estado === 'FINALIZADA') {
       <section class="cd-alerta cd-alerta--ok" role="status" data-testid="ot-finalizada">
-        <p class="cd-alerta__texto">Acta enviada al cliente.</p>
+        <p class="cd-alerta__texto">
+          @if (orden.actaFirmada) {
+            El cliente firmó el acta. Código: {{ orden.actaCodigoVerificacion }}
+          } @else {
+            El cliente aún no ha firmado el acta.
+          }
+        </p>
       </section>
     }
 

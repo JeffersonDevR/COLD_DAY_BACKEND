@@ -275,14 +275,16 @@ describe('PagoActaPage móvil (A8)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="acta-no-finalizada"]')).toBeNull();
   });
 
-  it('el CTA queda deshabilitado y el banner explica por qué si la OT no está FINALIZADA', () => {
+  it('antes de FINALIZADA solo explica cuándo se firma: sin cláusula, lienzo ni botón', () => {
     const { fixture } = setup({ orden: ot({ estado: 'EN_REPARACION' }) });
-    conFirma(fixture);
-    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
 
-    const banner = fixture.nativeElement.querySelector('[data-testid="acta-no-finalizada"]');
-    expect(banner?.textContent).toContain('El acta se registra al finalizar el servicio');
-    expect(botonActa(fixture).disabled).toBe(true);
+    expect(html.querySelector('[data-testid="acta-no-finalizada"]')?.textContent).toContain(
+      'El acta se registra al finalizar el servicio',
+    );
+    expect(html.querySelector('[data-testid="acta-clausula"]')).toBeNull();
+    expect(html.querySelector('[data-testid="firma-canvas"]')).toBeNull();
+    expect(html.querySelector('[data-testid="registrar-acta"]')).toBeNull();
   });
 
   it('fuera de FINALIZADA registrarActa no llama al endpoint ni con firma', () => {
@@ -291,7 +293,9 @@ describe('PagoActaPage móvil (A8)', () => {
       orden: ot({ estado: 'EN_CAMINO' }),
       otApi: { firmarActaGarantia },
     });
-    const page = conFirma(fixture);
+    // Sin lienzo antes de finalizar: la firma se fuerza para probar la guarda.
+    const page = fixture.componentInstance;
+    page.hasFirma.set(true);
 
     page.registrarActa();
 
@@ -308,11 +312,12 @@ describe('PagoActaPage móvil (A8)', () => {
       otApi: { getOtById },
       sse: { abrirOtStream: vi.fn(() => stream.asObservable()) },
     });
-    conFirma(fixture);
-    expect(botonActa(fixture).disabled).toBe(true);
+    expect(botonActa(fixture)).toBeNull();
 
     getOtById.mockReturnValue(of(ot({ estado: 'FINALIZADA' })));
     stream.next({ otId: 'ot1', origen: 'EN_REPARACION', destino: 'FINALIZADA' });
+    fixture.detectChanges();
+    conFirma(fixture);
     fixture.detectChanges();
 
     expect(botonActa(fixture).disabled).toBe(false);
@@ -698,5 +703,40 @@ describe('pago y acta: detalles', () => {
     const { fixture } = setup();
 
     expect(fixture.nativeElement.textContent).not.toContain('Total a pagar');
+  });
+});
+
+describe('pago y acta según el estado real', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const buscar = (fixture: { nativeElement: HTMLElement }, id: string) =>
+    fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+
+  it('un acta firmada antes se muestra con su código y no se vuelve a firmar', () => {
+    const { fixture } = setup({
+      orden: ot({ actaFirmada: true, actaCodigoVerificacion: 'CD-ACT-123' }),
+    });
+
+    expect(buscar(fixture, 'acta-codigo')?.textContent).toContain('CD-ACT-123');
+    expect(texto(fixture)).not.toContain('Sin acta registrada');
+    expect(botonActa(fixture).disabled).toBe(true);
+    expect(buscar(fixture, 'firma-canvas')).toBeNull();
+  });
+
+  it('una orden finalizada no habla de desplazamiento y dice que se cobró', () => {
+    const { fixture } = setup({ orden: ot({ visitaPagada: true }) });
+
+    expect(texto(fixture)).not.toContain('desplazamiento');
+    expect(texto(fixture)).toContain('Cobro registrado al finalizar el servicio');
+  });
+
+  it('una orden cancelada no muestra total del servicio ni acta', () => {
+    const { fixture } = setup({ orden: ot({ estado: 'CANCELADA', presupuesto: undefined }) });
+
+    expect(buscar(fixture, 'orden-cancelada')?.textContent).toContain('se canceló');
+    expect(buscar(fixture, 'costo-total')).toBeNull();
+    expect(buscar(fixture, 'acta-clausula')).toBeNull();
+    expect(buscar(fixture, 'registrar-acta')).toBeNull();
+    expect(texto(fixture)).not.toContain('Por confirmar');
   });
 });

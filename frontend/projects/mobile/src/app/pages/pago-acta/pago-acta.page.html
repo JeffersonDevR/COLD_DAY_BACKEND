@@ -46,6 +46,17 @@
   }
 
   @if (ot(); as orden) {
+    @if (orden.estado === 'CANCELADA') {
+      <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="orden-cancelada">
+        <h2 class="cd-alerta__titulo">Orden cancelada</h2>
+        <p class="cd-alerta__texto">
+          Esta orden se canceló. No hay acta ni total del servicio.
+          @if (orden.tarifaVisita != null) {
+            Cargo de visita: {{ formatoTotal(orden.tarifaVisita) }}{{ visitaPagada() ? ' (pagado)' : '' }}.
+          }
+        </p>
+      </section>
+    } @else {
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande tnum">
         {{ orden.presupuesto ? formatoTotal(totalMonto()) : 'Por confirmar' }}
@@ -78,7 +89,11 @@
                 </p>
               } @else if (visitaPagada()) {
                 <p class="cd-desglose__nota cd-desglose__nota--ok">
-                  Pagada: el técnico ya puede iniciar el desplazamiento.
+                  {{
+                    orden.estado === 'ASIGNADA'
+                      ? 'Pagada: el técnico ya puede iniciar el desplazamiento.'
+                      : 'Pagada.'
+                  }}
                 </p>
               }
             </div>
@@ -111,6 +126,12 @@
           </div>
         </div>
 
+        @if (esFinalizada() && orden.presupuesto) {
+          <p class="cd-desglose__nota cd-desglose__nota--ok" data-testid="cobro-registrado">
+            Cobro registrado al finalizar el servicio.
+          </p>
+        }
+
         @if (!orden.presupuesto) {
           <p class="cd-desglose__nota cd-presupuesto-nota">
             Sin presupuesto registrado: el técnico todavía no cargó los montos del servicio.
@@ -129,7 +150,8 @@
       </section>
     }
 
-    <!-- Acta de garantía: document and digital signature -->
+    <!-- Acta de garantía: solo existe cuando el servicio terminó. -->
+    @if (esFinalizada()) {
     <ion-card class="cd-acta">
       <ion-card-content>
         <div class="cd-acta__encabezado">
@@ -163,6 +185,7 @@
         </div>
 
         <!-- Digital signature (Pointer Events) -->
+        @if (!actaRegistrada()) {
         <div class="cd-firma">
           <div class="cd-firma__cabecera">
             <span class="cd-firma__label" id="firma-label">
@@ -204,12 +227,14 @@
           </div>
         </div>
 
+        }
+
         <!-- Estado del acta (el CTA vive en el footer fijo) -->
         <div class="cd-acta__acciones">
-          @if (acta(); as actaFirmada) {
+          @if (actaRegistrada()) {
             <p class="cd-acta__codigo" data-testid="acta-codigo" role="status">
               Acta registrada. Código de verificación:
-              <strong>{{ actaFirmada.codigoVerificacion }}</strong>
+              <strong>{{ codigoActa() }}</strong>
             </p>
           } @else {
             <p class="cd-muted cd-acta__sin-firma">
@@ -219,6 +244,8 @@
         </div>
       </ion-card-content>
     </ion-card>
+    }
+    }
   }
 
   <ion-button expand="block" fill="outline" class="cd-volver" data-testid="volver-ot" (click)="volver()">
@@ -227,20 +254,20 @@
   </ion-button>
 </ion-content>
 
-@if (ot(); as orden) {
+@if (esFinalizada()) {
   <ion-footer class="cd-footer">
     <ion-button
       expand="block"
       class="cd-cta"
       data-testid="registrar-acta"
       [attr.aria-busy]="guardando()"
-      [disabled]="!hasFirma() || guardando() || !!acta() || !esFinalizada()"
+      [disabled]="!hasFirma() || guardando() || actaRegistrada()"
       (click)="registrarActa()"
     >
       @if (guardando()) {
         <ion-spinner name="dots" aria-hidden="true"></ion-spinner>
         <span class="cd-cta__loading">Registrando el acta…</span>
-      } @else if (acta()) {
+      } @else if (actaRegistrada()) {
         <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
         Acta registrada
       } @else {
