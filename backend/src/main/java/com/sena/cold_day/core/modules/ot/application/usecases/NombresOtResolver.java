@@ -1,6 +1,7 @@
 package com.sena.cold_day.core.modules.ot.application.usecases;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,7 @@ import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteReposito
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
 import com.sena.cold_day.core.modules.ot.application.dto.OtResponse;
 import com.sena.cold_day.core.modules.ot.application.dto.OtResumenResponse;
+import com.sena.cold_day.core.modules.ot.domain.valueobjects.EstadoOt;
 import com.sena.cold_day.core.modules.tecnicos.domain.repository.TecnicoRepository;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.TecnicoId;
 import com.sena.cold_day.core.modules.usuarios.domain.aggregates.Usuario;
@@ -36,6 +38,10 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 @Service
 public class NombresOtResolver {
 
+    /** Estados en los que el tecnico asignado todavia atiende la orden. */
+    private static final Set<EstadoOt> EN_ATENCION = EnumSet.of(
+            EstadoOt.ASIGNADA, EstadoOt.EN_CAMINO, EstadoOt.EN_DIAGNOSTICO, EstadoOt.EN_REPARACION);
+
     private final ClienteRepository clienteRepository;
     private final TecnicoRepository tecnicoRepository;
     private final UsuarioRepository usuarioRepository;
@@ -55,6 +61,21 @@ public class NombresOtResolver {
         return clienteRepository.buscarPorId(clienteId)
                 .flatMap(cliente -> usuarioRepository.buscarPorId(cliente.getUsuarioId()))
                 .map(Usuario::getNombre)
+                .orElse(null);
+    }
+
+    /**
+     * Telefono del cliente para el tecnico que atiende la orden, o {@code null}
+     * una vez cerrada, cancelada o en disputa. Es un dato personal: quien llama
+     * a este metodo ya comprobo que el lector es el tecnico asignado.
+     */
+    public String telefonoClienteEnAtencion(OtResponse ot) {
+        if (ot.clienteId() == null || !EN_ATENCION.contains(ot.estado())) {
+            return null;
+        }
+        return clienteRepository.buscarPorId(ot.clienteId())
+                .flatMap(cliente -> usuarioRepository.buscarPorId(cliente.getUsuarioId()))
+                .map(Usuario::getTelefono)
                 .orElse(null);
     }
 

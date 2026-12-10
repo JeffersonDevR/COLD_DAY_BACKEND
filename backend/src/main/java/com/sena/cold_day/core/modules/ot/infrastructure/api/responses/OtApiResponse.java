@@ -43,6 +43,8 @@ public record OtApiResponse(
         String clienteNombre,
         String tecnicoNombre,
         String tecnicoTelefono,
+        // Solo en el detalle que lee el tecnico asignado con la orden en curso.
+        String clienteTelefono,
         int auxiliaresRequeridos,
         String medioPagoVisita,
         Integer calificacionEstrellas,
@@ -67,12 +69,12 @@ public record OtApiResponse(
         List<HistorialEstadoApiResponse> historial) {
 
     public static OtApiResponse from(OtResponse response) {
-        return from(response, null, null, null);
+        return from(response, null, null, null, null);
     }
 
     /** Listado enriquecido con los nombres legibles de cliente y técnico. */
     public static OtApiResponse from(OtResponse response, String clienteNombre, String tecnicoNombre) {
-        return from(response, clienteNombre, tecnicoNombre, null);
+        return from(response, clienteNombre, tecnicoNombre, null, null);
     }
 
     /**
@@ -81,6 +83,12 @@ public record OtApiResponse(
      */
     public static OtApiResponse from(OtResponse response, String clienteNombre, String tecnicoNombre,
             String tecnicoTelefono) {
+        return from(response, clienteNombre, tecnicoNombre, tecnicoTelefono, null);
+    }
+
+    /** Detalle para el tecnico asignado: suma el telefono del cliente. */
+    public static OtApiResponse from(OtResponse response, String clienteNombre, String tecnicoNombre,
+            String tecnicoTelefono, String clienteTelefono) {
         Point ubicacion = response.ubicacion();
         return new OtApiResponse(
                 response.id() == null ? null : response.id().valor().toString(),
@@ -94,7 +102,8 @@ public record OtApiResponse(
                 response.presupuesto(),
                 ubicacion == null ? null : ubicacion.latitud(),
                 ubicacion == null ? null : ubicacion.longitud(),
-                clienteNombre, tecnicoNombre, tecnicoTelefono, response.auxiliaresRequeridos(),
+                clienteNombre, tecnicoNombre, tecnicoTelefono, clienteTelefono,
+                response.auxiliaresRequeridos(),
                 response.medioPagoVisita(), response.calificacionEstrellas(), response.calificacionComentario(),
                 response.calificacionEn(), response.actaFirmada(), response.actaCodigoVerificacion(),
                 response.actaFirmadaEn(), response.llegadaEn(),
