@@ -992,6 +992,16 @@ app-seguimiento-ot .cd-map__chip {
   border-radius: var(--cd-radius-card);
 }
 
+/* Acción secundaria dentro del dato dominante («Cómo llegar»). La regla de
+   ::part más abajo deja los CTA en 44 px, por eso el 48 va aquí. */
+.cd-dato .cd-cta {
+  margin-top: 0.75rem;
+}
+
+.cd-dato .cd-cta::part(native) {
+  min-height: 48px;
+}
+
 .cd-dato--sobre-mapa {
   position: relative;
   z-index: 1;

@@ -148,6 +148,20 @@ export class EjecucionOtPage implements OnInit {
     return orden?.estado === 'EN_DIAGNOSTICO' && !!orden.presupuesto;
   });
   /** El paso en el que va la orden: lo primero que se lee. */
+  /** Mapa hacia el domicilio, solo mientras el técnico va en camino. */
+  readonly comoLlegar = computed<string | null>(() => {
+    const orden = this.ot();
+    if (!orden || orden.llegadaEn || (orden.estado !== 'ASIGNADA' && orden.estado !== 'EN_CAMINO')) {
+      return null;
+    }
+    const destino = orden.punto
+      ? `${orden.punto.latitud},${orden.punto.longitud}`
+      : orden.direccion;
+    return destino
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`
+      : null;
+  });
+
   readonly paso = computed(() => {
     const orden = this.ot();
     switch (orden?.estado) {

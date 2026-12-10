@@ -629,3 +629,35 @@ describe('cierre con cobro', () => {
     expect(nodo(fixture, 'comision-a-consignar')!.textContent).not.toContain('30.000');
   });
 });
+
+describe('EjecucionOtPage · cómo llegar', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const enlace = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot(overrides) }).fixture.nativeElement as HTMLElement;
+    // Ionic guarda href y target como propiedades del elemento, no como atributos.
+    return html.querySelector('[data-testid="como-llegar"]') as HTMLAnchorElement | null;
+  };
+
+  it('abre el mapa en las coordenadas de la orden', () => {
+    const boton = enlace({ punto: { latitud: 7.89, longitud: -72.5 } });
+
+    expect(boton?.href).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=7.89%2C-72.5',
+    );
+    expect(boton?.target).toBe('_blank');
+  });
+
+  it('sin coordenadas usa la dirección', () => {
+    expect(enlace({ estado: 'EN_CAMINO' })?.href).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Calle%2015%20%23%203E-28',
+    );
+  });
+
+  it('no aparece sin destino ni cuando ya está en el domicilio o terminó', () => {
+    expect(enlace({ direccion: undefined })).toBeNull();
+    expect(enlace({ estado: 'EN_CAMINO', llegadaEn: '2026-12-10T10:00:00Z' })).toBeNull();
+    expect(enlace({ estado: 'FINALIZADA' })).toBeNull();
+  });
+});

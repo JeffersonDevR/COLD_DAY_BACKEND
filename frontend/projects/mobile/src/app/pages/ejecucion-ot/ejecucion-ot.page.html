@@ -43,6 +43,20 @@
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande">{{ paso() }}</p>
       <p class="cd-dato__detalle">{{ orden.direccion }}</p>
+      @if (comoLlegar(); as destino) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          class="cd-cta cd-cta--secundaria"
+          [href]="destino"
+          target="_blank"
+          rel="noopener"
+          data-testid="como-llegar"
+        >
+          <ion-icon slot="start" name="navigate-outline" aria-hidden="true"></ion-icon>
+          Cómo llegar
+        </ion-button>
+      }
     </section>
 
     <!-- Desplazamiento: la visita debe estar paga. -->
