@@ -115,26 +115,36 @@
             <!-- Gráfico de barras SVG -->
             <div class="h-56 w-full pt-4">
               <svg class="w-full h-full" viewBox="0 0 500 180" preserveAspectRatio="none">
-                <!-- Grid Lines -->
-                <line x1="30" y1="20" x2="490" y2="20" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3,3" />
-                <line x1="30" y1="70" x2="490" y2="70" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3,3" />
-                <line x1="30" y1="120" x2="490" y2="120" stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="3,3" />
-                <line x1="30" y1="160" x2="490" y2="160" stroke="currentColor" stroke-opacity="0.2" />
-
-                <!-- Eje Y labels -->
-                <text x="5" y="24" class="text-[10px] fill-slate-400 font-mono">20</text>
-                <text x="5" y="74" class="text-[10px] fill-slate-400 font-mono">10</text>
-                <text x="12" y="124" class="text-[10px] fill-slate-400 font-mono">5</text>
-                <text x="12" y="164" class="text-[10px] fill-slate-400 font-mono">0</text>
+                <!-- Eje Y: líneas y valores salen de los datos -->
+                @for (marca of eje().marcas; track marca.valor) {
+                  <line
+                    x1="30"
+                    [attr.y1]="marca.y"
+                    x2="490"
+                    [attr.y2]="marca.y"
+                    stroke="currentColor"
+                    [attr.stroke-opacity]="marca.valor === 0 ? 0.2 : 0.1"
+                    [attr.stroke-dasharray]="marca.valor === 0 ? null : '3,3'"
+                  />
+                  <text
+                    x="24"
+                    [attr.y]="marca.y + 4"
+                    text-anchor="end"
+                    class="text-[10px] fill-slate-400 font-mono"
+                    data-testid="eje-marca"
+                    [attr.data-y]="marca.y"
+                  >{{ marca.valor }}</text>
+                }
 
                 <!-- Barras de días -->
                 @for (h of m.historicoSemanal; track h.dia; let i = $index) {
                   @let xBase = 50 + i * 62;
-                  @let barHeight = (h.completadas / 20) * 140;
-                  @let cancHeight = (h.canceladas / 20) * 140;
+                  @let barHeight = (h.completadas / eje().tope) * 140;
+                  @let cancHeight = (h.canceladas / eje().tope) * 140;
 
                   <!-- Barra Completadas -->
                   <rect
+                    data-testid="barra-completadas"
                     [attr.x]="xBase"
                     [attr.y]="160 - barHeight"
                     width="22"

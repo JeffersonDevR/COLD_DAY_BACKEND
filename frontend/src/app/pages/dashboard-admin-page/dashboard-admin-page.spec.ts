@@ -187,3 +187,39 @@ describe('DashboardAdminPage', () => {
     });
   });
 });
+
+describe('DashboardAdminPage · eje del gráfico semanal', () => {
+  const grafico = (historicoSemanal: MetricasAdminResponse['historicoSemanal']) => {
+    TestBed.resetTestingModule();
+    const html = setup(vi.fn(() => of({ ...metricas, historicoSemanal }))).nativeElement as HTMLElement;
+    const marcas = [...html.querySelectorAll('[data-testid="eje-marca"]')];
+    return {
+      valores: marcas.map((m) => Number(m.textContent?.trim())),
+      alturas: marcas.map((m) => Number(m.getAttribute('data-y'))),
+      barras: [...html.querySelectorAll('[data-testid="barra-completadas"]')].map((b) => ({
+        y: Number(b.getAttribute('y')),
+        alto: Number(b.getAttribute('height')),
+      })),
+    };
+  };
+
+  it('reparte las marcas en proporción al valor y la barra llega a la suya', () => {
+    const g = grafico([{ dia: 'Lun', completadas: 10, canceladas: 0 }, { dia: 'Mar', completadas: 20, canceladas: 1 }]);
+
+    expect(g.valores).toEqual([0, 5, 10, 15, 20]);
+    expect(g.alturas).toEqual([160, 125, 90, 55, 20]);
+    expect(g.barras[0].y).toBe(90);
+  });
+
+  it('con más de 20 órdenes en un día la barra no se sale', () => {
+    const g = grafico([{ dia: 'Lun', completadas: 63, canceladas: 2 }]);
+
+    expect(g.valores).toEqual([0, 20, 40, 60, 80]);
+    expect(g.barras[0].y).toBeGreaterThanOrEqual(20);
+    expect(g.barras[0].alto).toBeCloseTo((63 / 80) * 140);
+  });
+
+  it('sin órdenes mantiene un eje de números enteros', () => {
+    expect(grafico([{ dia: 'Lun', completadas: 0, canceladas: 0 }]).valores).toEqual([0, 1, 2, 3, 4]);
+  });
+});

@@ -67,6 +67,22 @@ export class DashboardAdminPage implements OnInit {
     });
   });
 
+  /**
+   * Eje del gráfico semanal: cuatro tramos iguales de paso redondo (1, 2, 5 × 10ⁿ)
+   * que cubren el día más alto. La base está en y=160 y el tope en y=20.
+   */
+  readonly eje = computed(() => {
+    const dias = this.metricas()?.historicoSemanal ?? [];
+    const mayor = Math.max(1, ...dias.flatMap((d) => [d.completadas, d.canceladas]));
+    const minimo = Math.ceil(mayor / 4);
+    const potencia = 10 ** Math.floor(Math.log10(minimo));
+    const paso = [1, 2, 5, 10].map((n) => n * potencia).find((n) => n >= minimo)!;
+    return {
+      tope: paso * 4,
+      marcas: [0, 1, 2, 3, 4].map((i) => ({ valor: i * paso, y: 160 - i * 35 })),
+    };
+  });
+
   readonly totalServicios = computed(() =>
     (this.metricas()?.distribucionCategorias ?? []).reduce((total, d) => total + d.cantidad, 0)
   );
