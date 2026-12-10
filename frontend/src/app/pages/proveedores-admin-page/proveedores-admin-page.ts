@@ -11,6 +11,7 @@ import { DocumentoProveedorApiResponse } from '../../core/models/backend.dto';
 import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
 import { AuthService } from '../../core/service/auth.service';
 import { crearExpedientes } from '../../core/service/expedientes';
+import { Dialogo } from '../../shared/dialogo/dialogo';
 
 /**
  * Copy propia de esta pantalla: el 409 de este endpoint significa que el
@@ -33,7 +34,7 @@ const MENSAJES_VALIDACION: Record<number, string> = {
 @Component({
   selector: 'app-proveedores-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, CargaError, DatePipe],
+  imports: [ReactiveFormsModule, CargaError, DatePipe, Dialogo],
   templateUrl: './proveedores-admin-page.html'
 })
 export class ProveedoresAdminPage {

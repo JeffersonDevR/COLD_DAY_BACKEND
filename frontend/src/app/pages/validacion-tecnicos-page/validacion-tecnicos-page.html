@@ -184,8 +184,8 @@
       <!-- Modal de Rechazo -->
       @if (tecnicoARechazar(); as t) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h3 class="text-base font-bold text-rose-600">Rechazar Validación de {{ t.nombreCompleto }}</h3>
+          <div appDialogo aria-labelledby="titulo-rechazo-tecnico" (cerrar)="tecnicoARechazar.set(null)" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 id="titulo-rechazo-tecnico" class="text-base font-bold text-rose-600">Rechazar Validación de {{ t.nombreCompleto }}</h3>
             <p class="text-xs text-slate-500">Indica el motivo o documento con inconformidades para notificar al técnico:</p>
             <textarea
               rows="3"

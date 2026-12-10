@@ -122,3 +122,23 @@ describe('AdminCuentasPage', () => {
     expect(texto()).toContain('Ana Martínez');
   });
 });
+
+describe('modal accesible', () => {
+  it('es un diálogo con título y se cierra con Escape', () => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup();
+    const pagina = fixture.componentInstance;
+    pagina.porDesactivar.set({ id: 'u1', nombre: 'Ana' } as never);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[aria-modal="true"]');
+    expect(panel?.getAttribute('role')).toMatch(/^(alert)?dialog$/);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('titulo-desactivar');
+    expect(panel?.querySelector('#titulo-desactivar')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(pagina.porDesactivar()).toBeNull();
+  });
+});

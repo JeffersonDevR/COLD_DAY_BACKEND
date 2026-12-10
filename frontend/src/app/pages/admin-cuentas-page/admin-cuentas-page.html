@@ -97,6 +97,9 @@
   @if (porDesactivar(); as cuenta) {
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60">
       <div
+        appDialogo
+        aria-modal="true"
+        (cerrar)="porDesactivar.set(null)"
         role="alertdialog"
         aria-labelledby="titulo-desactivar"
         class="w-full max-w-md bg-white rounded-2xl p-6 border border-slate-200 space-y-4"

@@ -241,3 +241,23 @@ describe('DisputasAdminPage', () => {
     });
   });
 });
+
+describe('modal accesible', () => {
+  it('es un diálogo con título y se cierra con Escape', () => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup();
+    const pagina = fixture.componentInstance;
+    pagina.disputaSeleccionada.set({ id: 'D1', otCodigo: 'OT-1' } as never);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[aria-modal="true"]');
+    expect(panel?.getAttribute('role')).toMatch(/^(alert)?dialog$/);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('titulo-mediacion');
+    expect(panel?.querySelector('#titulo-mediacion')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(pagina.disputaSeleccionada()).toBeNull();
+  });
+});
