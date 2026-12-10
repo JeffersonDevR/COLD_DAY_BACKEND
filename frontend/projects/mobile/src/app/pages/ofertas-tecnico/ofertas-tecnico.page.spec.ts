@@ -8,6 +8,7 @@ import { ApiHttpError } from '@core/alertas/api-http.error';
 import { OfertaTecnicoResponse, OtResponse, TecnicoResponse } from '@core/models/common.models';
 import { SseService, OfertaCreada } from '@core/service/sse.service';
 import { TecnicosApi } from '@core/service/tecnicos-api';
+import { OtApi } from '@core/service/ot-api';
 import { TecnicoPresenciaService } from '@core/service/tecnico-presencia.service';
 import { MobileGeolocationService } from '../../core/geolocation-native';
 import { MobileToastService } from '../../core/toast.service';
@@ -57,10 +58,12 @@ function oferta(overrides: Partial<OfertaTecnicoResponse> = {}): OfertaTecnicoRe
 function setup({
   tecnicoApi,
   ofertasApi,
+  estimarTarifa = vi.fn(() => of({ tarifa: 30000, fueraDeRango: false })),
   ubicacionApagada = false,
   posicion = of({ latitud: 7.89, longitud: -72.5 }),
 }: {
   ubicacionApagada?: boolean;
+  estimarTarifa?: Stub;
   posicion?: Observable<{ latitud: number; longitud: number }>;
   tecnicoApi?: { getMiPerfil?: Stub };
   ofertasApi?: { getOfertasParaTecnico?: Stub; aceptarOferta?: Stub };
@@ -87,6 +90,7 @@ function setup({
       provideHttpClient(),
       provideRouter([]),
       { provide: TecnicosApi, useValue: api },
+      { provide: OtApi, useValue: { estimarTarifa } },
       { provide: SseService, useValue: sse },
       { provide: TecnicoPresenciaService, useValue: presencia },
       { provide: MobileGeolocationService, useValue: geolocation },
@@ -101,7 +105,7 @@ function setup({
     TestBed.createComponent(OfertasTecnicoPage);
   fixture.detectChanges();
 
-  return { fixture, api, toast, navigate, presencia, geolocation };
+  return { fixture, api, toast, navigate, presencia, geolocation, estimarTarifa };
 }
 
 function texto(fixture: ComponentFixture<OfertasTecnicoPage>): string {
@@ -302,5 +306,72 @@ describe('Radar: deslizar sin perfil cargado', () => {
 
     expect(api.getOfertasParaTecnico).toHaveBeenCalled();
     expect(fixture.componentInstance.ofertas()).toHaveLength(1);
+  });
+});
+
+describe('OfertasTecnicoPage · información antes de aceptar', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const conPunto = () => oferta({ ot: ot({ punto: { latitud: 7.89, longitud: -72.5 } }) });
+  const montar = (estimarTarifa?: Stub) =>
+    setup({
+      ofertasApi: { getOfertasParaTecnico: vi.fn(() => of([conPunto()])) },
+      ...(estimarTarifa ? { estimarTarifa } : {}),
+    });
+  const tocar = (fixture: ComponentFixture<OfertasTecnicoPage>, id: string) => {
+    (fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
+    fixture.detectChanges();
+  };
+
+  it('explica qué son los auxiliares', () => {
+    const { fixture } = setup();
+
+    expect(texto(fixture)).toContain('Ayudantes que necesitas. No se cobran.');
+  });
+
+  it('muestra el valor estimado de la visita y lo pide una sola vez por oferta', () => {
+    const { fixture, estimarTarifa } = montar();
+
+    expect(texto(fixture)).toContain('Visita estimada: $ 30.000 COP');
+    fixture.componentInstance.reintentar();
+    expect(estimarTarifa).toHaveBeenCalledTimes(1);
+    expect(estimarTarifa).toHaveBeenCalledWith({ latitud: 7.89, longitud: -72.5 });
+  });
+
+  it('sin estimación no inventa el valor', () => {
+    const fallo = montar(vi.fn(() => throwError(() => new ApiHttpError('boom', 500))));
+    expect(texto(fallo.fixture)).not.toContain('Visita estimada');
+    TestBed.resetTestingModule();
+
+    const lejos = montar(vi.fn(() => of({ tarifa: null, fueraDeRango: true })));
+    expect(texto(lejos.fixture)).not.toContain('Visita estimada');
+  });
+
+  it('un toque no acepta: primero confirma lo que vas a tomar', () => {
+    const { fixture, api } = montar();
+    fixture.componentInstance.setAuxiliares('ot1', 2);
+
+    tocar(fixture, 'aceptar-ot1');
+
+    expect(api.aceptarOferta).not.toHaveBeenCalled();
+    const hoja = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(hoja.textContent).toContain('Calle 15 # 3E-28');
+    expect(hoja.textContent).toContain('Auxiliares: 2');
+    expect(hoja.textContent).toContain('Visita estimada: $ 30.000 COP');
+
+    tocar(fixture, 'confirmar-aceptar');
+
+    expect(api.aceptarOferta).toHaveBeenCalledWith('of1', 'tec-1', 2);
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  it('«Volver» no toma la orden', () => {
+    const { fixture, api } = montar();
+
+    tocar(fixture, 'aceptar-ot1');
+    tocar(fixture, 'confirmar-volver');
+
+    expect(api.aceptarOferta).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
   });
 });

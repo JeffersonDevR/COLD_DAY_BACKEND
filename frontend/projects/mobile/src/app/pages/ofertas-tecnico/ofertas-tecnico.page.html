@@ -114,6 +114,9 @@
         {{ oferta.ot.direccion }}
       </p>
       <p class="cd-ayuda">{{ distanciaLinea(oferta) }}</p>
+      @if (visitaDe(oferta.ot.id); as visita) {
+        <p class="cd-ayuda tnum" data-testid="visita-estimada">{{ visita }}</p>
+      }
 
       <div class="cd-ot__acciones cd-acciones-oferta">
         <ion-select
@@ -127,12 +130,13 @@
             <ion-select-option [value]="n">{{ n }}</ion-select-option>
           }
         </ion-select>
+        <p class="cd-ayuda">Ayudantes que necesitas. No se cobran.</p>
 
         <ion-button
           class="cd-cta"
           [attr.aria-busy]="loadingOt() === oferta.ot.id"
           [disabled]="loadingOt() === oferta.ot.id || !validacionAprobada() || bloqueadoPorLiquidacion()"
-          (click)="aceptar(oferta)"
+          (click)="porConfirmar.set(oferta)"
           [attr.data-testid]="'aceptar-' + oferta.ot.id"
         >
           @if (loadingOt() === oferta.ot.id) {
@@ -144,5 +148,15 @@
         </ion-button>
       </div>
     </article>
+  }
+
+  @if (porConfirmar(); as oferta) {
+    <cd-confirmar
+      titulo="¿Aceptar el servicio?"
+      [texto]="resumenOferta(oferta)"
+      accion="Aceptar"
+      (confirmar)="aceptar(oferta)"
+      (cerrar)="porConfirmar.set(null)"
+    />
   }
 </cd-page>
