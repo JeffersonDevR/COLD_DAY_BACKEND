@@ -29,16 +29,18 @@ public class PagarVisitaUseCase {
     private final OtRepository otRepository;
     private final OfertaOtRepository ofertaRepository;
     private final IniciarBusquedaTecnicoUseCase iniciarBusqueda;
+    private final EstimarTarifaUseCase estimarTarifa;
     private final ApplicationEventPublisher events;
     private final Clock clock;
 
     public PagarVisitaUseCase(ClienteRepository clienteRepository, OtRepository otRepository,
             OfertaOtRepository ofertaRepository, IniciarBusquedaTecnicoUseCase iniciarBusqueda,
-            ApplicationEventPublisher events, Clock clock) {
+            EstimarTarifaUseCase estimarTarifa, ApplicationEventPublisher events, Clock clock) {
         this.clienteRepository = clienteRepository;
         this.otRepository = otRepository;
         this.ofertaRepository = ofertaRepository;
         this.iniciarBusqueda = iniciarBusqueda;
+        this.estimarTarifa = estimarTarifa;
         this.events = events;
         this.clock = clock;
     }
@@ -63,6 +65,7 @@ public class PagarVisitaUseCase {
             throw new OtAccesoNoPermitidoException(otId);
         }
         Instant ahora = clock.instant();
+        fijarTarifa(ot, ahora);
         ot.registrarPagoVisita(medioPago, ahora);
         Ot guardada = aplicarEfectosDelPago(ot, ahora);
         // The payment is a fact, not a transition: an ASIGNADA order stays
@@ -73,6 +76,19 @@ public class PagarVisitaUseCase {
         events.publishEvent(new OtVisitaPagada(guardada.getId(), guardada.getEstado(),
                 guardada.getVisitaPagadaEn()));
         return OtResponse.fromDomain(guardada);
+    }
+
+    /**
+     * El monto que el cliente paga queda guardado en la OT en ese momento, para
+     * que el cierre lo descuente tal cual y no lo recalcule. Una OT que ya trae
+     * tarifa (cancelada por rechazo de presupuesto) conserva la suya.
+     */
+    private void fijarTarifa(Ot ot, Instant ahora) {
+        if (ot.getTarifaVisita() != null) {
+            return;
+        }
+        estimarTarifa.estimarPara(ot.getUbicacion()).ifPresent(tarifa -> ot.registrarTarifaVisita(
+                tarifa.tarifa(), tarifa.distanciaKm(), tarifa.tarifaFuente(), ahora));
     }
 
     /**

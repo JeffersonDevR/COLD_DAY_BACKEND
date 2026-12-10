@@ -87,6 +87,24 @@ describe('TecnicoPresenciaService', () => {
     expect(vigilarPosicion).toHaveBeenCalledTimes(1);
   });
 
+  it('reporta al reabrir la app aunque la primera pantalla no sincronice OTs', () => {
+    window.localStorage.setItem(CLAVE_COMPARTIR_UBICACION, 'true');
+
+    // Es lo que hace el Radar: inyecta el servicio y no llama a nada más.
+    setup();
+    posiciones.next({ latitud: 7.88, longitud: -72.49 });
+
+    expect(service.reportando()).toBe(true);
+    expect(actualizarUbicacion).toHaveBeenCalledWith({ latitude: 7.88, longitude: -72.49 });
+  });
+
+  it('no enciende el GPS al arrancar sin preferencia guardada', () => {
+    setup();
+
+    expect(tracking.activo()).toBe(false);
+    expect(vigilarPosicion).not.toHaveBeenCalled();
+  });
+
   it('persiste el switch para el próximo refresh', () => {
     setup();
 

@@ -58,7 +58,9 @@
     <!-- El dinero que se autoriza, primero. -->
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       @if (orden.presupuesto) {
-        <p class="cd-dato__grande tnum">{{ formatoTotal(totalServicio()) }}</p>
+        <p class="cd-dato__grande tnum">
+          {{ formatoTotal(orden.estado === 'EN_DIAGNOSTICO' ? totalPorAutorizar() : totalServicio()) }}
+        </p>
         <p class="cd-dato__detalle">
           {{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}
         </p>
@@ -93,6 +95,11 @@
                 <p class="cd-desglose__nota">Tarifa por distancia registrada en la orden</p>
               } @else {
                 <p class="cd-desglose__nota">El cargo de visita se confirma con el técnico</p>
+              }
+              @if (visitaPagada()) {
+                <p class="cd-desglose__nota cd-desglose__nota--ok">
+                  Ya la pagaste: no se suma al total a autorizar.
+                </p>
               }
             </div>
             <span class="cd-desglose__valor" data-testid="costo-visita">{{ visitaLabel() }}</span>
@@ -130,16 +137,18 @@
 
           <div class="cd-desglose__total">
             <span>{{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}</span>
-            <strong data-testid="costo-total">{{ formatoTotal(totalServicio()) }}</strong>
+            <strong data-testid="costo-total">{{
+              formatoTotal(orden.estado === 'EN_DIAGNOSTICO' ? totalPorAutorizar() : totalServicio())
+            }}</strong>
           </div>
-          @if (saldoSinVisita(orden, tarifaVisita()); as saldo) {
+          @if (orden.estado !== 'EN_DIAGNOSTICO' && saldoSinVisita(orden, tarifaVisita()) !== null) {
             <div class="cd-desglose__fila">
               <span class="cd-desglose__nombre">Visita ya pagada</span>
               <span class="cd-desglose__valor">− {{ formatoTotal(tarifaVisita()!) }}</span>
             </div>
             <div class="cd-desglose__total" data-testid="saldo-por-pagar">
               <span>{{ etiquetaSaldo(orden) }}</span>
-              <strong>{{ formatoTotal(saldo) }}</strong>
+              <strong>{{ formatoTotal(saldoSinVisita(orden, tarifaVisita())!) }}</strong>
             </div>
           }
         </div>
@@ -240,7 +249,7 @@
   @if (confirmandoAprobacion()) {
     <cd-confirmar
       titulo="¿Aprobar el presupuesto?"
-      [valor]="formatoTotal(totalServicio())"
+      [valor]="formatoTotal(totalPorAutorizar())"
       [texto]="textoAprobacion()"
       accion="Aprobar"
       (confirmar)="aprobarPresupuesto()"

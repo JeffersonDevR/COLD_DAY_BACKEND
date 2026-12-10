@@ -172,7 +172,7 @@ Todo dentro de una única transacción — cualquier fallo revierte la OT a `BUS
 - Más allá de `radio-max-km` (30 km) la estimación queda **fuera de rango**: `POST /api/ot/tarifa/estimar` responde **HTTP 200** con `banda` y `tarifa` en `null` (nunca un centinela); `400` se reserva a entrada malformada.
 - `banda` es el índice 0..4 del tramo más alto alcanzado (`0` = solo base).
 - Fuente de la distancia: `ROAD` (Mapbox Directions) o `LINEAL` (Haversine al centro configurado) cuando Maps no está disponible; **una falla de Maps nunca bloquea la OT**.
-- La tarifa autoritativa se calcula y persiste en `ot.tarifa_visita` / `ot.distancia_km` / `ot.tarifa_fuente` al **finalizar** o al **cancelar fuera de la ventana gratuita**; aceptar una oferta no persiste nada.
+- La tarifa autoritativa se calcula y persiste en `ot.tarifa_visita` / `ot.distancia_km` / `ot.tarifa_fuente` cuando el cliente **paga la visita**; desde ahí queda fija (no se recalcula ni se borra). Si no se ha pagado, se calcula al **finalizar** o al **cancelar fuera de la ventana gratuita**. Aceptar una oferta no persiste nada. La liquidación es por el total (presupuesto más visita); las pantallas muestran al cliente y al técnico el saldo que falta después de la visita pagada.
 
 Claves `app.tarifa.*`: `base`, `radio-metropolitano-km`, `radio-max-km`, `precio-max`, `redondeo-cop`, `centro-lat`, `centro-lng`; los tramos usan los defaults de `TarifaProperties`.
 

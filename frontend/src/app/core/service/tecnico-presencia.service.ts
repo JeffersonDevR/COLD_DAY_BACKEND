@@ -79,6 +79,15 @@ export class TecnicoPresenciaService {
    */
   private aplicado: boolean | null = null;
 
+  constructor() {
+    // Con el switch guardado encendido, el reporte arranca apenas se crea el
+    // servicio: el Radar es la primera pestaña y no sincroniza OTs, así que
+    // esperar a otra pantalla dejaba al técnico fuera de las ofertas sin aviso.
+    if (this.compartirUbicacion()) {
+      this.aplicar();
+    }
+  }
+
   /** Contexto del panel: las OTs asignadas al técnico autenticado. */
   sincronizarOts(ots: readonly OtResponse[]): void {
     this.otEnMovimiento.set(ots.some((ot) => ESTADOS_OT_EN_MOVIMIENTO.has(ot.estado)));

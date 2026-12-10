@@ -186,6 +186,21 @@ describe('PagoActaPage móvil (A8)', () => {
     expect(texto(fixture)).toContain('Tarifa por distancia registrada en la orden');
   });
 
+  it('con la visita ya pagada la descuenta y muestra el saldo por pagar', () => {
+    const { fixture } = setup({ orden: ot({ tarifaVisita: 20000, visitaPagada: true }) });
+    const nodo = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+
+    expect(nodo('costo-total')?.textContent).toContain('370.000');
+    expect(nodo('visita-abonada')?.textContent).toContain('20.000');
+    expect(nodo('saldo-pendiente')?.textContent).toContain('350.000');
+  });
+
+  it('sin visita pagada no muestra abono ni saldo', () => {
+    const { fixture } = setup({ orden: ot({ tarifaVisita: 20000 }) });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="saldo-pendiente"]')).toBeNull();
+  });
+
   it('si la estimación existe, el total la incluye y no se expone el split interno', () => {
     const { fixture } = setup({});
     const page = fixture.componentInstance;

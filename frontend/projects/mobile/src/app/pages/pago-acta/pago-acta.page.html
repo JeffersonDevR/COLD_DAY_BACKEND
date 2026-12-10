@@ -124,14 +124,17 @@
             <span>Total del servicio</span>
             <strong data-testid="costo-total">{{ formatoTotal(totalMonto()) }}</strong>
           </div>
-          @if (saldoSinVisita(orden, tarifaVisita()); as saldo) {
-            <div class="cd-desglose__fila">
-              <span class="cd-desglose__nombre">Visita ya pagada</span>
-              <span class="cd-desglose__valor">− {{ formatoTotal(tarifaVisita()!) }}</span>
+
+          @if (visitaAbonada() && saldoSinVisita(orden, tarifaVisita()) !== null) {
+            <div class="cd-desglose__fila" data-testid="visita-abonada">
+              <div class="cd-desglose__detalle">
+                <span class="cd-desglose__nombre">Visita ya pagada</span>
+              </div>
+              <span class="cd-desglose__valor">− {{ formatoMoneda(visitaAbonada()) }}</span>
             </div>
             <div class="cd-desglose__total" data-testid="saldo-por-pagar">
               <span>{{ etiquetaSaldo(orden) }}</span>
-              <strong>{{ formatoTotal(saldo) }}</strong>
+              <strong data-testid="saldo-pendiente">{{ formatoTotal(saldoPendiente()) }}</strong>
             </div>
           }
         </div>

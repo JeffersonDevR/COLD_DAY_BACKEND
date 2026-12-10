@@ -233,6 +233,18 @@ describe('DiagnosticoPage móvil (A7)', () => {
     );
   });
 
+  it('con la visita ya pagada no la vuelve a sumar a lo que se autoriza', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ tarifaVisita: 20000, visitaPagada: true }))) },
+    });
+    const nodo = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+
+    expect(nodo('costo-visita')?.textContent).toContain('20.000');
+    expect(nodo('costo-total')?.textContent).toContain('350.000');
+    expect(nodo('dato-dominante')?.textContent).toContain('350.000');
+    expect(texto(fixture)).toContain('Ya la pagaste');
+  });
+
   it('el total suma la tarifa de visita cuando la estimación existe', () => {
     const { fixture } = setup({});
     const page = fixture.componentInstance;
@@ -568,12 +580,12 @@ describe('diagnóstico según el estado real', () => {
 describe('diagnóstico con la visita ya pagada', () => {
   afterEach(() => TestBed.resetTestingModule());
 
-  it('muestra el saldo y la hoja de aprobar dice cuánto falta', () => {
+  it('autoriza el saldo y la hoja de aprobar dice cuánto falta', () => {
     const pagada = ot({ tarifaVisita: 30000, visitaPagada: true });
     const { fixture } = setup({ otApi: { getOtById: vi.fn(() => of(pagada)) } });
     const html = fixture.nativeElement as HTMLElement;
 
-    expect(html.querySelector('[data-testid="saldo-por-pagar"]')?.textContent).toContain('350.000');
+    expect(html.querySelector('[data-testid="costo-total"]')?.textContent).toContain('350.000');
     click(fixture, 'aprobar-presupuesto');
     expect(html.querySelector('[role="dialog"]')?.textContent).toContain(
       'Ya pagaste la visita: al finalizar pagarás $ 350.000 COP.',

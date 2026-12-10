@@ -619,6 +619,16 @@ describe('cierre con cobro', () => {
     expect(nodo(fixture, 'finalizar-servicio')!.textContent).toContain('Finalizar y cobrar');
   });
 
+  it('con la visita ya pagada pide cobrar solo el saldo', () => {
+    const { fixture } = setup({ orden: { ...orden(), tarifaVisita: 30000, visitaPagada: true } });
+
+    expect(nodo(fixture, 'valor-a-cobrar')!.textContent).toContain('200.000');
+    expect(nodo(fixture, 'valor-a-cobrar')!.textContent).not.toContain('230.000');
+    expect(nodo(fixture, 'visita-ya-pagada')!.textContent).toContain('30.000');
+    // La comisión sigue saliendo del total del servicio, como la liquida el servidor.
+    expect(nodo(fixture, 'comision-a-consignar')!.textContent).toContain('34.500');
+  });
+
   it('sin estimación no inventa el total', () => {
     const { fixture } = setup({
       orden: orden(),

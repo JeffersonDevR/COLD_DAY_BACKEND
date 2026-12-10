@@ -357,6 +357,9 @@ public class Ot {
         if (ahora == null) {
             throw new IllegalArgumentException("El momento del registro de la tarifa es requerido");
         }
+        if (tarifaYaPagada()) {
+            return;
+        }
         this.tarifaVisita = tarifaVisita;
         this.distanciaKm = distanciaKm;
         this.tarifaFuente = tarifaFuente;
@@ -427,8 +430,15 @@ public class Ot {
         this.estado = EstadoOt.CANCELADA;
         this.canceladaPor = canceladaPor;
         this.motivoCancelacion = motivo;
-        this.tarifaVisita = tarifaVisita;
+        if (!tarifaYaPagada()) {
+            this.tarifaVisita = tarifaVisita;
+        }
         registrarCambio(origen, EstadoOt.CANCELADA, canceladaPor, ahora, razon);
+    }
+
+    /** Lo que el cliente ya pago no se recalcula ni se borra. */
+    private boolean tarifaYaPagada() {
+        return visitaPagadaEn != null && tarifaVisita != null;
     }
 
     /**
