@@ -12,6 +12,7 @@ import { ModoApp, ORDEN_MODOS } from '../../modo/modo';
 import { ModoService } from '../../modo/modo.service';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { PageComponent } from '../../shared/ui/page/page';
+import { enlaceSoporte } from '../../shared/soporte';
 
 const ETIQUETA_MODO: Record<ModoApp, string> = {
   CLIENTE: 'Cliente',
@@ -122,6 +123,18 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
       <ion-button
         expand="block"
         fill="outline"
+        [href]="ayuda"
+        target="_blank"
+        rel="noopener"
+        data-testid="ayuda"
+      >
+        <ion-icon slot="start" name="logo-whatsapp" aria-hidden="true"></ion-icon>
+        Ayuda y contacto
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        fill="outline"
         color="danger"
         data-testid="salir"
         (click)="salir()"
@@ -133,6 +146,7 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
   `,
 })
 export class CuentaPage {
+  protected readonly ayuda = enlaceSoporte();
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly push = inject(PushNotificacionesService);
