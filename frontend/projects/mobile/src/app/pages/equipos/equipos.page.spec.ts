@@ -269,3 +269,49 @@ describe('Historial: detalles', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="equipos-sin-perfil"]')).not.toBeNull();
   });
 });
+
+describe('Historial del cliente · filtros', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const q = (fixture: ComponentFixture<MobileEquiposPage>, id: string) =>
+    fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+  const codigos = (fixture: ComponentFixture<MobileEquiposPage>) =>
+    (Array.from(fixture.nativeElement.querySelectorAll('[data-testid="historial-ot"] .cd-ot__codigo')) as HTMLElement[]).map(
+      (n) => n.textContent?.trim(),
+    );
+
+  const mezcla = () => [
+    ot({ id: 'a', codigo: 'OT-A', estado: 'EN_CAMINO' }),
+    ot({ id: 'b', codigo: 'OT-B', estado: 'FINALIZADA' }),
+    ot({ id: 'c', codigo: 'OT-C', estado: 'CANCELADA' }),
+  ];
+
+  it('filtra por estado y marca el filtro elegido sin depender solo del color', () => {
+    const { fixture } = setup({ ots: mezcla() });
+
+    expect(codigos(fixture)).toEqual(['OT-A', 'OT-B', 'OT-C']);
+    expect(q(fixture, 'historial-filtro-todas')!.getAttribute('aria-pressed')).toBe('true');
+
+    q(fixture, 'historial-filtro-finalizadas')!.click();
+    fixture.detectChanges();
+
+    expect(codigos(fixture)).toEqual(['OT-B']);
+    expect(q(fixture, 'historial-filtro-finalizadas')!.getAttribute('aria-pressed')).toBe('true');
+    expect(q(fixture, 'historial-filtro-todas')!.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('cada filtro dice cuántas órdenes tiene y no ofrece los que no tienen', () => {
+    const { fixture } = setup({
+      ots: [ot({ id: 'a', estado: 'EN_CAMINO' }), ot({ id: 'b', estado: 'FINALIZADA' })],
+    });
+
+    expect(q(fixture, 'historial-filtro-curso')!.textContent).toContain('1');
+    expect(q(fixture, 'historial-filtro-canceladas')).toBeNull();
+  });
+
+  it('con un solo tipo de orden no hay nada que filtrar', () => {
+    const { fixture } = setup({ ots: [ot()] });
+
+    expect(q(fixture, 'historial-filtros')).toBeNull();
+  });
+});

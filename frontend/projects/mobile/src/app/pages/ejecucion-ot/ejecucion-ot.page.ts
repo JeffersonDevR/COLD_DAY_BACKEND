@@ -41,6 +41,8 @@ import { ApiConfig } from '@core/service/api.config';
 import { MockDbService } from '@core/service/mock-db.service';
 import { SseService } from '@core/service/sse.service';
 import { TecnicoPresenciaService } from '@core/service/tecnico-presencia.service';
+import { TecnicoTrackingService } from '@core/service/tecnico-tracking.service';
+import { RutaSeguimientoService } from '@core/service/ruta-seguimiento.service';
 import { TecnicosApi } from '@core/service/tecnicos-api';
 import { CargaOtEstado, cargarOtDesdeRuta, otDesdeFuente } from '@core/service/ot-carga';
 import { OtApi } from '@core/service/ot-api';
@@ -70,11 +72,15 @@ const ESTADOS_PEDIDO_EN_CURSO: readonly string[] = ['SOLICITADO', 'ASIGNADO', 'D
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+import { MapaSeguimientoComponent } from '../seguimiento-ot/mapa-seguimiento.component';
 
 @Component({
   selector: 'app-ejecucion-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Una ruta por pantalla: su petición muere con la página.
+  providers: [RutaSeguimientoService],
   imports: [
+    MapaSeguimientoComponent,
     ConfirmarComponent,
     SkeletonComponent,
     ErrorAlertComponent,
@@ -104,6 +110,8 @@ export class EjecucionOtPage implements OnInit {
   private readonly otApi = inject(OtApi);
   private readonly tecnicosApi = inject(TecnicosApi);
   private readonly presencia = inject(TecnicoPresenciaService);
+  private readonly tracking = inject(TecnicoTrackingService);
+  private readonly rutaSeguimiento = inject(RutaSeguimientoService);
   private readonly sse = inject(SseService);
   private readonly apiConfig = inject(ApiConfig);
   private readonly mockDb = inject(MockDbService);
@@ -162,6 +170,16 @@ export class EjecucionOtPage implements OnInit {
       ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`
       : null;
   });
+
+  /**
+   * Tu posición, la misma que ve el cliente: la publica el reporte de ubicación
+   * mientras la orden está en movimiento. Sin GPS no se inventa nada.
+   */
+  readonly miPosicion = this.tracking.ultimaPosicion.asReadonly();
+  readonly rutaCodificada = this.rutaSeguimiento.rutaCodificada.asReadonly();
+
+  /** El mapa con la ruta solo mientras vas hacia el domicilio y hay punto del cliente. */
+  readonly mostrarRuta = computed(() => this.comoLlegar() !== null && !!this.ot()?.punto);
 
   readonly paso = computed(() => {
     const orden = this.ot();
@@ -281,6 +299,20 @@ export class EjecucionOtPage implements OnInit {
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.valorDiagnostico.set(this.diagnosticoForm.getRawValue()));
     effect(() => this.presencia.sincronizarOt(this.ot()));
+    // La ruta por calles se pide con la misma guarda de costo que el seguimiento
+    // del cliente (60 s o 200 m); sin posición o sin punto queda la recta o nada.
+    effect(() => {
+      const origen = this.miPosicion();
+      const orden = this.ot();
+      if (!this.mostrarRuta()) return;
+      untracked(() =>
+        this.rutaSeguimiento.actualizar(origen, orden?.punto ?? null, {
+          visible: typeof document === 'undefined' || document.visibilityState === 'visible',
+          estado: orden?.estado,
+        }),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => this.rutaSeguimiento.detener());
     // Solo cuando cambia la orden o su estado: no en cada recarga del mismo punto.
     const claveCierre = computed(() => {
       const orden = this.ot();

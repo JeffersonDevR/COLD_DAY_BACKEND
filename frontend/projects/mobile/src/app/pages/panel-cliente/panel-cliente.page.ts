@@ -19,6 +19,8 @@ import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { ClientesApi } from '@core/service/clientes-api';
 import { esOtActiva } from '@core/service/ots-cliente';
 import { pollVisibleTab } from '@core/service/visible-tab-polling';
+import { categoriaLabel } from '@core/ui/labels';
+import { iconoCategoria } from '../../core/icono-categoria';
 import { MobileToastService } from '../../core/toast.service';
 import { accionOtCliente, tituloEstadoOt } from '../../shared/orden-reglas';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state';
@@ -138,22 +140,32 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
           @for (orden of otras(); track orden.id) {
             <button
               type="button"
-              class="cd-ot cd-ot--compacta"
+              class="cd-historial-card cd-historial-card--compacta"
               data-testid="panel-ot"
               (click)="verSeguimiento(orden.id)"
             >
-              <span class="cd-ot__cabecera">
-                <span>
-                  <span class="cd-ot__codigo">{{ orden.codigo || 'Sin código' }}</span>
-                  <span class="cd-ot__categoria">{{ categoria(orden) }}</span>
+              <span class="cd-historial-card__cabecera">
+                <span class="cd-equipo__icono cd-historial-card__icono" aria-hidden="true">
+                  <ion-icon aria-hidden="true" [name]="icono(orden)"></ion-icon>
                 </span>
-                <app-priority-chip [prioridad]="orden.prioridad ?? 'MEDIA'" [conPalabra]="true" />
+                <span class="cd-historial-card__titulos">
+                  <span class="cd-historial-card__titulo">{{ categoria(orden) }}</span>
+                  <span class="cd-ot__codigo">{{ orden.codigo || 'Sin código' }}</span>
+                </span>
+                <ion-icon class="cd-historial-card__chevron" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+              </span>
+              <span class="cd-historial-card__chips">
                 <span [class]="'cd-chip cd-chip--' + tono(orden.estado)">{{ etiqueta(orden.estado) }}</span>
+                <app-priority-chip [prioridad]="orden.prioridad ?? 'MEDIA'" [conPalabra]="true" />
               </span>
-              <span class="cd-ot__direccion">
-                <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
-                {{ orden.direccion || orden.barrio || 'Sin dirección' }}
-              </span>
+              @if (orden.direccion || orden.barrio) {
+                <span class="cd-historial-card__pie">
+                  <span class="cd-historial-card__dato cd-historial-card__lugar">
+                    <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                    <span>{{ orden.direccion || orden.barrio }}</span>
+                  </span>
+                </span>
+              }
             </button>
           }
         }
@@ -208,7 +220,13 @@ export class PanelClientePage {
     return pide('pagar-visita') ?? pide('presupuesto') ?? activas[0] ?? null;
   });
 
-  protected readonly otras = computed(() => this.activas().filter((ot) => ot !== this.activa()));
+  /** Las demás activas: primero las que esperan algo del cliente, luego la más reciente. */
+  protected readonly otras = computed(() => {
+    const pide = (ot: OtResponse) => (this.accionDelPanel(ot) ? 0 : 1);
+    return this.activas()
+      .filter((ot) => ot !== this.activa())
+      .sort((a, b) => pide(a) - pide(b));
+  });
   protected readonly hayCerradas = computed(() => this.ots().some((ot) => !esOtActiva(ot)));
 
   /** El JWT real no emite `nombre`: una sesión sin nombre se saluda por su rol. */
@@ -231,9 +249,14 @@ export class PanelClientePage {
     return tonoEstadoOt(estado);
   }
 
-  /** La categoría viene como enum del backend: se muestra legible, sin guiones bajos. */
+  /** Etiqueta canónica de la categoría (mismo vocabulario que Historial). */
   protected categoria(ot: OtResponse): string {
-    return ot.categoriaServicio.replaceAll('_', ' ');
+    return categoriaLabel(ot.categoriaServicio);
+  }
+
+  /** Icono decorativo de la categoría; el contenedor va con aria-hidden. */
+  protected icono(ot: OtResponse): string {
+    return iconoCategoria(ot.categoriaServicio);
   }
 
   protected titulo(ot: OtResponse): string {

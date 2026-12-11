@@ -672,6 +672,28 @@ describe('EjecucionOtPage · cómo llegar', () => {
   });
 });
 
+describe('EjecucionOtPage · ruta hasta el cliente', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const punto = { latitud: 7.89, longitud: -72.5 };
+  const mapa = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot(overrides) }).fixture.nativeElement as HTMLElement;
+    return html.querySelector('[data-testid="mapa-ruta-tecnico"]');
+  };
+
+  it('muestra el mapa mientras vas hacia el domicilio', () => {
+    expect(mapa({ punto })).not.toBeNull();
+    expect(mapa({ estado: 'EN_CAMINO', punto })).not.toBeNull();
+  });
+
+  it('no lo muestra sin punto del cliente, al llegar ni después', () => {
+    expect(mapa({ estado: 'EN_CAMINO' })).toBeNull();
+    expect(mapa({ estado: 'EN_CAMINO', punto, llegadaEn: '2026-12-10T10:00:00Z' })).toBeNull();
+    expect(mapa({ estado: 'EN_REPARACION', punto })).toBeNull();
+  });
+});
+
 describe('EjecucionOtPage · llamar al cliente', () => {
   const boton = (overrides: Partial<OtResponse>) => {
     TestBed.resetTestingModule();

@@ -1693,6 +1693,16 @@ app-seguimiento-ot .cd-map__chip {
   background: var(--cd-surface-2);
 }
 
+/* Panel del cliente, «Otras órdenes»: la misma tarjeta, más apretada (sin falla ni fecha). */
+.cd-historial-card--compacta {
+  gap: 0.6rem;
+  padding: 0.875rem 1rem;
+}
+
+.cd-historial-card--compacta .cd-historial-card__pie {
+  padding-top: 0.6rem;
+}
+
 .cd-historial-card__cabecera {
   display: flex;
   align-items: center;
@@ -1996,6 +2006,29 @@ app-seguimiento-ot .cd-map__chip {
   font-size: var(--cd-fs-body);
   color: var(--ion-color-primary);
   background: rgba(34, 211, 238, 0.1);
+}
+
+/* B3 — Cierre: una sola cifra dominante (lo que el técnico cobra) y, debajo,
+   como máximo dos líneas de ayuda. */
+.cd-cobro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+  margin: 0.5rem 0 0.75rem;
+}
+
+.cd-cobro__etiqueta {
+  font-size: var(--cd-fs-body);
+  color: var(--cd-text-3);
+}
+
+.cd-cobro__valor {
+  font-family: var(--cd-font-headline);
+  font-size: var(--cd-fs-heading);
+  font-weight: 700;
+  color: var(--cd-text-1);
+  font-variant-numeric: tabular-nums;
 }
 
 /* El monto total es la cifra más importante de la tarjeta (Stitch lo pinta

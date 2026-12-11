@@ -26,6 +26,16 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { Observable, tap, catchError, of, throwError } from 'rxjs';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 
+type FiltroHistorial = 'todas' | 'curso' | 'finalizadas' | 'canceladas';
+
+/** Filtros del historial: los estados que el cliente reconoce, no los internos. */
+const FILTROS: { id: FiltroHistorial; etiqueta: string; incluye: (ot: OtResponse) => boolean }[] = [
+  { id: 'todas', etiqueta: 'Todas', incluye: () => true },
+  { id: 'curso', etiqueta: 'En curso', incluye: (ot) => esOtActiva(ot) },
+  { id: 'finalizadas', etiqueta: 'Finalizadas', incluye: (ot) => ot.estado === 'FINALIZADA' },
+  { id: 'canceladas', etiqueta: 'Canceladas', incluye: (ot) => ot.estado === 'CANCELADA' || ot.estado === 'SIN_TECNICOS_DISPONIBLES' },
+];
+
 /**
  * Historial del cliente (antes «Mis equipos»): una tarjeta por orden, de la más
  * reciente a la más antigua. La ruta sigue siendo `/cliente/equipos`.
@@ -91,6 +101,21 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
           testId="equipos-vacio"
         />
       } @else {
+        @if (filtros().length > 2) {
+          <div class="cd-filtros-chips" role="group" aria-label="Filtrar órdenes" data-testid="historial-filtros">
+            @for (opcion of filtros(); track opcion.id) {
+              <button
+                type="button"
+                class="cd-filtro-chip"
+                [attr.aria-pressed]="filtro() === opcion.id"
+                [attr.data-testid]="'historial-filtro-' + opcion.id"
+                (click)="filtrar(opcion.id)"
+              >
+                {{ opcion.etiqueta }} <span class="tnum">{{ opcion.total }}</span>
+              </button>
+            }
+          </div>
+        }
         @for (seccion of secciones(); track seccion.id) {
           <section class="cd-seccion" [attr.data-testid]="'historial-seccion-' + seccion.id">
             <header class="cd-seccion__cabecera">
@@ -178,11 +203,28 @@ export class MobileEquiposPage implements OnInit {
     [...this.ots()].sort((a, b) => (b.fechaCreacion ?? '').localeCompare(a.fechaCreacion ?? '')),
   );
 
+  /** Filtro elegido; «todas» por defecto. */
+  readonly filtro = signal<FiltroHistorial>('todas');
+
+  /** Chips con su conteo; un filtro sin órdenes no se ofrece (no lleva a un vacío). */
+  readonly filtros = computed(() => {
+    const ordenes = this.ordenes();
+    return FILTROS.map((f) => ({ ...f, total: ordenes.filter(f.incluye).length })).filter(
+      (f) => f.id === 'todas' || f.total > 0,
+    );
+  });
+
+  /** Lo que se ve con el filtro aplicado. */
+  private readonly visibles = computed(() => {
+    const elegido = FILTROS.find((f) => f.id === this.filtro()) ?? FILTROS[0];
+    return this.ordenes().filter(elegido.incluye);
+  });
+
   /** Órdenes que siguen en curso, arriba: son las que el cliente vigila. */
-  readonly activas = computed<OtResponse[]>(() => this.ordenes().filter((ot) => esOtActiva(ot)));
+  readonly activas = computed<OtResponse[]>(() => this.visibles().filter((ot) => esOtActiva(ot)));
 
   /** Finalizadas, canceladas y el resto: consulta, no seguimiento. */
-  readonly anteriores = computed<OtResponse[]>(() => this.ordenes().filter((ot) => !esOtActiva(ot)));
+  readonly anteriores = computed<OtResponse[]>(() => this.visibles().filter((ot) => !esOtActiva(ot)));
 
   /** Secciones con órdenes; una vacía no se pinta. */
   readonly secciones = computed(() =>
@@ -231,6 +273,10 @@ export class MobileEquiposPage implements OnInit {
         this.errorCarga.set(true);
       },
     });
+  }
+
+  filtrar(id: FiltroHistorial): void {
+    this.filtro.set(id);
   }
 
   categoria(ot: OtResponse): string {

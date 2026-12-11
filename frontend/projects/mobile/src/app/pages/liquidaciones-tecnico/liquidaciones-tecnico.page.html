@@ -30,8 +30,18 @@
     <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="aviso-consignacion">
       <h2 class="cd-alerta__titulo">Tienes comisión por consignar</h2>
       <p class="cd-alerta__texto">
-        <strong>$ {{ cop(porConsignar()) }} COP</strong>. Envía el número de referencia y la foto del comprobante en Liquidaciones: hasta que se apruebe no puedes tomar servicios.
+        <strong class="tnum">$ {{ cop(porConsignar()) }} COP</strong>. Envía el número de referencia y el comprobante aquí abajo: hasta que se apruebe no puedes tomar servicios.
       </p>
+    </section>
+  }
+
+  <!-- La consignación activa, a la vista: no hay que abrir el historial ni bajar hasta el final. -->
+  @if (!cargando() && porAtender().length > 0) {
+    <section data-testid="seccion-por-consignar">
+      <h2 class="cd-section__titulo cd-section__titulo--bloque">Por consignar</h2>
+      @for (liq of porAtender(); track liq.id) {
+        <ng-container *ngTemplateOutlet="tarjetaLiquidacion; context: { $implicit: liq }" />
+      }
     </section>
   }
 
@@ -110,9 +120,9 @@
       data-testid="liquidaciones-toggle"
     >
       <span class="cd-desplegable__titulos">
-        <span class="cd-card__titulo">Comisión por consignar</span>
+        <span class="cd-card__titulo">Historial</span>
         <span class="cd-desplegable__resumen" data-testid="liquidaciones-resumen">
-          $ {{ cop(porConsignar()) }} COP · {{ enVerificacion() }} en verificación · {{ aprobadas() }} aprobadas
+          {{ enVerificacion() }} en verificación · {{ aprobadas() }} aprobadas
         </span>
       </span>
       <ion-icon
@@ -127,18 +137,6 @@
       [hidden]="!liquidacionesAbiertas()"
       data-testid="liquidaciones-contenido"
     >
-      @if (!cargando()) {
-        <section class="cd-alerta cd-alerta--ok" role="status" data-testid="resumen-liquidaciones">
-          <h2 class="cd-alerta__titulo">Comisión por consignar</h2>
-          <p class="cd-alerta__texto">
-            <strong data-testid="comision-pendiente">$ {{ cop(porConsignar()) }} COP</strong>
-          </p>
-          <p class="cd-muted" data-testid="conteos-liquidaciones">
-            {{ enVerificacion() }} en verificación · {{ aprobadas() }} aprobadas
-          </p>
-        </section>
-      }
-
       @if (!cargando() && !fallo() && liquidaciones().length === 0) {
         <cd-empty-state
           titulo="Todavía no tienes liquidaciones"
@@ -148,83 +146,91 @@
         />
       }
 
-      @for (liq of liquidaciones(); track liq.id) {
-        <article class="cd-card cd-liq" [attr.data-testid]="'liquidacion-' + liq.id">
-          <div class="cd-liq__cabecera">
-            <p class="cd-ot__codigo">{{ liq.otCodigo ?? 'Servicio' }}</p>
-            <span class="cd-chip cd-chip--{{ tonoEstado(liq.estado) }}" [attr.data-testid]="'estado-' + liq.id">
-              {{ etiquetaEstado(liq.estado) }}
-            </span>
-          </div>
+      @if (!cargando() && liquidaciones().length > 0 && historial().length === 0) {
+        <p class="cd-muted" data-testid="historial-vacio">Aún no tienes liquidaciones anteriores.</p>
+      }
 
-          <p class="cd-liq__etiqueta">Comisión a transferir</p>
-          <p class="cd-liq__monto" [attr.data-testid]="'comision-' + liq.id">
-            $ {{ cop(liq.comision) }} COP
-          </p>
-          <p class="cd-liq__meta" [attr.data-testid]="'meta-' + liq.id">
-            {{ fecha(liq.fechaRegistro) }} · {{ etiquetaMedio(liq.medioPago) }}
-          </p>
-          <p class="cd-liq__meta">Servicio total: $ {{ cop(liq.montoServicio) }} COP</p>
-
-          @if (notaRevision(liq); as nota) {
-            <p class="cd-liq__meta" role="status" [attr.data-testid]="'revision-' + liq.id">{{ nota }}</p>
-          }
-
-          @if (liq.motivoRechazo) {
-            <p class="cd-alerta__texto" [attr.data-testid]="'motivo-' + liq.id">
-              Motivo del rechazo: {{ liq.motivoRechazo }}
-            </p>
-          }
-
-          @if (liq.tieneArchivo) {
-            <ion-button
-              fill="outline"
-              size="small"
-              [disabled]="comprobantesAbiertos.abriendo().has(liq.id)"
-              [attr.aria-label]="'Ver comprobante de ' + (liq.otCodigo ?? 'la consignación')"
-              (click)="verComprobante(liq)"
-              [attr.data-testid]="'ver-comprobante-' + liq.id"
-            >
-              Ver comprobante
-            </ion-button>
-          }
-
-          @if (pideReferencia(liq)) {
-            <div class="cd-form">
-              @if (liq.tieneArchivo) {
-                <p class="cd-liq__meta" [attr.data-testid]="'comprobante-cargado-' + liq.id">
-                  <span class="cd-chip cd-chip--ok">Comprobante cargado</span>
-                </p>
-              }
-              <cd-selector-archivo
-                [attr.data-testid]="'comprobante-' + liq.id"
-                [etiqueta]="liq.tieneArchivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'"
-                [deshabilitado]="enviando() === liq.id"
-                (elegido)="elegirComprobante(liq.id, $event)"
-                (quitado)="quitarComprobante(liq.id)"
-              />
-              <ion-input
-                label="Número de referencia"
-                labelPlacement="stacked"
-                [value]="referenciaDe(liq.id)"
-                maxlength="100"
-                (ionInput)="escribirReferencia(liq.id, $any($event).detail.value ?? '')"
-                [attr.data-testid]="'referencia-' + liq.id"
-              ></ion-input>
-              <ion-button
-                expand="block"
-                fill="outline"
-                [disabled]="!puedeEnviar(liq) || enviando() === liq.id"
-                [attr.aria-busy]="enviando() === liq.id"
-                (click)="enviarReferencia(liq)"
-                [attr.data-testid]="'enviar-referencia-' + liq.id"
-              >
-                {{ enviando() === liq.id ? 'Enviando…' : 'Enviar consignación' }}
-              </ion-button>
-            </div>
-          }
-        </article>
+      @for (liq of historial(); track liq.id) {
+        <ng-container *ngTemplateOutlet="tarjetaLiquidacion; context: { $implicit: liq }" />
       }
     </div>
   </section>
+
+  <ng-template #tarjetaLiquidacion let-liq>
+    <article class="cd-card cd-liq" [attr.data-testid]="'liquidacion-' + liq.id">
+      <div class="cd-liq__cabecera">
+        <p class="cd-ot__codigo">{{ liq.otCodigo ?? 'Servicio' }}</p>
+        <span class="cd-chip cd-chip--{{ tonoEstado(liq.estado) }}" [attr.data-testid]="'estado-' + liq.id">
+          {{ etiquetaEstado(liq.estado) }}
+        </span>
+      </div>
+
+      <p class="cd-liq__etiqueta">Comisión a transferir</p>
+      <p class="cd-liq__monto" [attr.data-testid]="'comision-' + liq.id">
+        $ {{ cop(liq.comision) }} COP
+      </p>
+      <p class="cd-liq__meta" [attr.data-testid]="'meta-' + liq.id">
+        {{ fecha(liq.fechaRegistro) }} · {{ etiquetaMedio(liq.medioPago) }}
+      </p>
+      <p class="cd-liq__meta">Servicio total: $ {{ cop(liq.montoServicio) }} COP</p>
+
+      @if (notaRevision(liq); as nota) {
+        <p class="cd-liq__meta" role="status" [attr.data-testid]="'revision-' + liq.id">{{ nota }}</p>
+      }
+
+      @if (liq.motivoRechazo) {
+        <p class="cd-alerta__texto" [attr.data-testid]="'motivo-' + liq.id">
+          Motivo del rechazo: {{ liq.motivoRechazo }}
+        </p>
+      }
+
+      @if (liq.tieneArchivo) {
+        <ion-button
+          fill="outline"
+          size="small"
+          [disabled]="comprobantesAbiertos.abriendo().has(liq.id)"
+          [attr.aria-label]="'Ver comprobante de ' + (liq.otCodigo ?? 'la consignación')"
+          (click)="verComprobante(liq)"
+          [attr.data-testid]="'ver-comprobante-' + liq.id"
+        >
+          Ver comprobante
+        </ion-button>
+      }
+
+      @if (pideReferencia(liq)) {
+        <div class="cd-form">
+          @if (liq.tieneArchivo) {
+            <p class="cd-liq__meta" [attr.data-testid]="'comprobante-cargado-' + liq.id">
+              <span class="cd-chip cd-chip--ok">Comprobante cargado</span>
+            </p>
+          }
+          <cd-selector-archivo
+            [attr.data-testid]="'comprobante-' + liq.id"
+            [etiqueta]="liq.tieneArchivo ? 'Cambiar comprobante' : 'Adjuntar comprobante'"
+            [deshabilitado]="enviando() === liq.id"
+            (elegido)="elegirComprobante(liq.id, $event)"
+            (quitado)="quitarComprobante(liq.id)"
+          />
+          <ion-input
+            label="Número de referencia"
+            labelPlacement="stacked"
+            [value]="referenciaDe(liq.id)"
+            maxlength="100"
+            (ionInput)="escribirReferencia(liq.id, $any($event).detail.value ?? '')"
+            [attr.data-testid]="'referencia-' + liq.id"
+          ></ion-input>
+          <ion-button
+            expand="block"
+            fill="outline"
+            [disabled]="!puedeEnviar(liq) || enviando() === liq.id"
+            [attr.aria-busy]="enviando() === liq.id"
+            (click)="enviarReferencia(liq)"
+            [attr.data-testid]="'enviar-referencia-' + liq.id"
+          >
+            {{ enviando() === liq.id ? 'Enviando…' : 'Enviar consignación' }}
+          </ion-button>
+        </div>
+      }
+    </article>
+  </ng-template>
 </cd-page>
