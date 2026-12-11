@@ -13,7 +13,7 @@ import { AuthService } from '@core/service/auth.service';
   template: `
     <ion-header>
       <ion-toolbar>
-        <ion-title>Usá la web</ion-title>
+        <ion-title>Usa la web</ion-title>
       </ion-toolbar>
     </ion-header>
     <ion-content class="ion-padding">

@@ -230,21 +230,25 @@ describe('SolicitarServicioPage móvil', () => {
     expect(page.coordenadas()).toEqual(PUNTO_GPS);
     expect(mapsApi.inversa).toHaveBeenCalledWith(PUNTO_GPS.latitud, PUNTO_GPS.longitud);
     expect(page.solicitudForm.controls['direccion'].value).toBe('Mi ubicación GPS');
-    expect(clientesApi.actualizarUbicacion).toHaveBeenCalledWith(PUNTO_GPS);
+    expect(clientesApi.actualizarUbicacion).toHaveBeenCalledWith({
+      latitude: PUNTO_GPS.latitud,
+      longitude: PUNTO_GPS.longitud,
+    });
   });
 
-  it('si el permiso de ubicación se niega, avisa con el copy del GPS y no fija el punto', () => {
-    const { page, toast } = setup({
+  it('si el permiso de ubicación se niega, lo explica junto a la dirección y no fija el punto', () => {
+    const { fixture, page } = setup({
       posicion: throwError(() => ({ code: 1 })),
     });
 
     page.usarMiUbicacion();
 
     expect(page.coordenadas()).toBeNull();
-    expect(toast.error).toHaveBeenCalledWith(
-      'Sin ubicación',
-      expect.stringContaining('Permiso de ubicación denegado'),
-    );
+    fixture.detectChanges();
+    const error = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="error-ubicacion"]');
+    expect(error?.getAttribute('role')).toBe('alert');
+    expect(error?.textContent).toContain('Permiso de ubicación denegado');
+    expect(error?.textContent).toContain('Escribe la dirección y toca «Ubicar dirección».');
   });
 
   it('guarda el borrador y lo restaura al volver a la pantalla', () => {
@@ -292,7 +296,7 @@ describe('SolicitarServicioPage móvil', () => {
     );
     expect(toast.success).toHaveBeenCalledWith(
       'Solicitud creada',
-      'OT OT-2026-0099 transmitida por broadcast (10 km)',
+      'OT OT-2026-0099 enviada a técnicos a menos de 10 km',
     );
     expect(toast.success).not.toHaveBeenCalledWith(
       'Solicitud creada',
@@ -387,11 +391,11 @@ describe('SolicitarServicioPage móvil', () => {
       fixture.detectChanges();
 
       expect(clientesApi.crearMiPerfil).toHaveBeenCalledWith({
-        tipoCliente: 'B2C',
-        calle: 'Calle 15 # 3E-28, Los Caobos, Cúcuta',
-        ciudad: 'Cúcuta',
-        barrio: undefined,
-        ubicacion: PUNTO_GEOCODIFICADO,
+        clientType: 'B2C',
+        street: 'Calle 15 # 3E-28, Los Caobos, Cúcuta',
+        city: 'Cúcuta',
+        neighborhood: undefined,
+        location: PUNTO_GEOCODIFICADO,
       });
       expect(auth.adoptarToken).toHaveBeenCalledWith('nuevo.jwt');
       expect(clientesApi.crearOt).toHaveBeenCalledTimes(2);
@@ -409,7 +413,7 @@ describe('SolicitarServicioPage móvil', () => {
       ).click();
 
       expect(clientesApi.crearMiPerfil).toHaveBeenCalledWith(
-        expect.objectContaining({ calle: 'Calle 10 # 4-20, Centro' }),
+        expect.objectContaining({ street: 'Calle 10 # 4-20, Centro' }),
       );
       const reintento = (clientesApi.crearOt.mock.calls[1] as unknown[])[0] as Record<
         string,
@@ -582,7 +586,7 @@ describe('SolicitarServicioPage móvil', () => {
         fixture.nativeElement.querySelector(`[data-testid="${testid}"]`)?.textContent ?? '';
 
       expect(texto('resumen-especialidad')).toContain('Refrigeración');
-      expect(texto('resumen-especialidad')).toContain('Heladeras y freezers');
+      expect(texto('resumen-especialidad')).toContain('Neveras y congeladores');
       expect(texto('resumen-descripcion')).toContain('El aire mini-split no enfría');
       expect(texto('resumen-direccion')).toContain('Calle 15 # 3E-28');
       expect(fixture.nativeElement.querySelector('[data-testid="resumen-solicitud"]')).not.toBeNull();
@@ -602,5 +606,23 @@ describe('SolicitarServicioPage móvil', () => {
       expect(cta()).toContain('Continuar a revisión');
       expect(fixture.nativeElement.querySelector('[data-testid="enviar"]')).toBeNull();
     });
+  });
+});
+
+describe('SolicitarServicioPage · la dirección no se encuentra', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('lo explica junto al campo, propone la otra vía y se retira al fijar el punto', () => {
+    const { fixture, page } = setup({ geocodificar: throwError(() => new ApiHttpError('boom', 404)) });
+    const error = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="error-ubicacion"]');
+    page.solicitudForm.setValue({ descripcionFalla: 'No enfría nada.', direccion: 'Calle inexistente 99' });
+
+    page.geocodificar();
+    fixture.detectChanges();
+    expect(error()?.textContent).toContain('No pudimos ubicar esa dirección. Revísala o toca «Usar mi ubicación».');
+
+    page.usarMiUbicacion();
+    fixture.detectChanges();
+    expect(error()).toBeNull();
   });
 });

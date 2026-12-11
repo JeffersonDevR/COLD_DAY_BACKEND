@@ -4,6 +4,8 @@ Todo lo que falta para completar el trabajo, con lo ya verificado en código (`p
 
 Estado: 2026-12-02 (auditoría de Mapbox, Resend y pendientes; plan `docs/superpowers/plans/2026-12-02-pulido-ux-auditoria.md`). Revisión anterior: 2026-11-26 en `d26ac4d`.
 
+> **2026-12-10:** el trabajo en curso (correcciones P0/P1 y lo que falta) está en [`docs/design/PLAN-P0-P1-2026-12-10.md`](design/PLAN-P0-P1-2026-12-10.md#cómo-seguir-estado-al-10-dic-2026).
+
 ## 0. Lo que de verdad queda (resumen al 2026-12-02)
 
 Todo lo demás de este archivo está cerrado; la evidencia está en cada casilla.

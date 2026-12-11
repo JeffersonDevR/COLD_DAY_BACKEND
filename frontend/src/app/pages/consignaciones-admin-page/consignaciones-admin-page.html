@@ -207,8 +207,8 @@
       <!-- Modal de Rechazo -->
       @if (liqARechazar(); as l) {
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
-          <div class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
-            <h3 class="text-base font-bold text-rose-600">{{ l.estado === 'APROBADA' ? 'Revocar aprobación de' : 'Rechazar Comprobante de' }} {{ l.tecnicoNombre }}</h3>
+          <div appDialogo aria-labelledby="titulo-rechazo-consignacion" (cerrar)="liqARechazar.set(null)" class="w-full max-w-md bg-white dark:bg-slate-900 rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800 space-y-4">
+            <h3 id="titulo-rechazo-consignacion" class="text-base font-bold text-rose-600">{{ l.estado === 'APROBADA' ? 'Revocar aprobación de' : 'Rechazar Comprobante de' }} {{ l.tecnicoNombre }}</h3>
             <p class="text-xs text-slate-500">Indica el motivo de la inconsistencia en el extracto bancario:</p>
             <textarea
               rows="3"

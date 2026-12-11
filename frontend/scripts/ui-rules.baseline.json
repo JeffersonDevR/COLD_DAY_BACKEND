@@ -1,15 +1,15 @@
 {
   "UI-T1": {
     "mobile": 0,
-    "web": 44
+    "web": 38
   },
   "UI-T2": {
     "mobile": 0,
-    "web": 27
+    "web": 26
   },
   "UI-C1": {
     "mobile": 0,
-    "web": 51
+    "web": 50
   },
   "UI-A1": {
     "mobile": 0,
@@ -25,7 +25,7 @@
   },
   "UI-D1": {
     "mobile": 1,
-    "web": 11
+    "web": 10
   },
   "UI-D2": {
     "mobile": 4,
@@ -36,14 +36,14 @@
     "web": 4
   },
   "UI-D4": {
-    "web": 136
+    "web": 132
   },
   "UI-S1": {
     "mobile": 0
   },
   "UI-L1": {
-    "mobile": 5,
-    "web": 3
+    "mobile": 0,
+    "web": 0
   },
   "UI-L2": {
     "mobile": 0,

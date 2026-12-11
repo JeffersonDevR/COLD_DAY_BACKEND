@@ -197,6 +197,8 @@ Al aceptar una oferta, el técnico puede declarar cuántos auxiliares requiere. 
 
 `/api`: `POST /ofertas/{id}/aceptar` (TECNICO, cuerpo opcional `{auxiliaresRequeridos?}`), `GET /tecnicos/me/ofertas` (TECNICO, solo ofertas vigentes).
 
+El teléfono del cliente (`clienteTelefono`) solo viaja en `GET /api/ot/{id}` hacia el técnico asignado, mientras la orden está `ASIGNADA`, `EN_CAMINO`, `EN_DIAGNOSTICO` o `EN_REPARACION`.
+
 ### Notificaciones
 
 `LoggingNotificacionPushAdapter` — solo logging; el estado de la oferta en base de datos es la fuente de verdad, nunca depende de que la notificación push se entregue (diseño explícito para que el despacho no se bloquee por fallas de transporte). FCM/push real está pendiente de implementar.

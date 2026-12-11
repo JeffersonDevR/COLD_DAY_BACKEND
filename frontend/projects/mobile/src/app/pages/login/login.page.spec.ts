@@ -191,6 +191,6 @@ describe('LoginPage móvil', () => {
     const enlace = fixture.nativeElement.querySelector('[data-testid="ir-registro"]');
 
     expect(enlace.getAttribute('href')).toBe('/registro');
-    expect(fixture.nativeElement.textContent).toContain('¿No tenés cuenta?');
+    expect(fixture.nativeElement.textContent).toContain('¿No tienes cuenta?');
   });
 });

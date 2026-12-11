@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Objects;
 import java.util.Set;
 
 import com.sena.cold_day.core.modules.tecnicos.domain.entities.Certificacion;
@@ -222,7 +223,40 @@ public class Tecnico {
         if (categorias == null || categorias.isEmpty()) {
             throw new EspecialidadesRequeridasException(id);
         }
-        reemplazarCategorias(categorias);
+        actualizarDatosValidados(numeroIdentificacion, categorias, certificaciones);
+    }
+
+    /**
+     * Cambia los datos sobre los que el administrador aprobo al tecnico: si alguno
+     * es distinto, la aprobacion deja de valer y vuelve a {@code PENDIENTE} (RF-F1-03).
+     * Guardar los mismos valores no cambia nada.
+     * <p>
+     * Con una orden en curso se rechaza: un tecnico sin aprobacion cerraria el
+     * servicio sin quedar bloqueado por la comision. El bloqueo por liquidacion se
+     * conserva para que editar el perfil no borre la deuda.
+     */
+    public void actualizarDatosValidados(String numeroIdentificacion,
+            Set<CategoriaServicio> categorias, Set<Certificacion> certificaciones) {
+        // Copias: los argumentos pueden ser vistas de las colecciones que se reemplazan.
+        Set<CategoriaServicio> nuevasCategorias = categorias == null ? Set.of() : new HashSet<>(categorias);
+        Set<Certificacion> nuevasCertificaciones =
+                certificaciones == null ? Set.of() : new HashSet<>(certificaciones);
+        if (Objects.equals(this.numeroIdentificacion, numeroIdentificacion)
+                && categoriasServicio.equals(nuevasCategorias)
+                && this.certificaciones.equals(nuevasCertificaciones)) {
+            return;
+        }
+        if (estadoOperativo == EstadoOperativo.OCUPADO) {
+            throw new TecnicoAsignadoException(this.numeroIdentificacion);
+        }
+        actualizarPerfil(numeroIdentificacion);
+        reemplazarCategorias(nuevasCategorias);
+        reemplazarCertificaciones(nuevasCertificaciones);
+        estadoValidacion = EstadoValidacion.PENDIENTE;
+        motivoRechazoValidacion = null;
+        if (!estaBloqueadoPorLiquidacion()) {
+            estadoOperativo = EstadoOperativo.FUERA_DE_SERVICIO;
+        }
     }
 
     public void reemplazarCertificaciones(Set<Certificacion> certificaciones) {

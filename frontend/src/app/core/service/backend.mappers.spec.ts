@@ -361,3 +361,10 @@ describe('backend.mappers — contratos existentes', () => {
     expect(aLiquidacionResponse(liq).tieneArchivo).toBe(false);
   });
 });
+
+describe('aOtResponse · teléfono del cliente', () => {
+  it('lo conserva cuando el servidor lo envía y no lo inventa cuando llega vacío', () => {
+    expect(aOtResponse(otDto({ clienteTelefono: '3001234567' })).clienteTelefono).toBe('3001234567');
+    expect(aOtResponse(otDto({ clienteTelefono: null })).clienteTelefono).toBeUndefined();
+  });
+});

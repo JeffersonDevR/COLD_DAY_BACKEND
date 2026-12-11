@@ -10,6 +10,7 @@ import { ToastService } from '../../core/alertas/toast.service';
 import { avisarErrorAccion } from '../../core/alertas/mensaje-error';
 import { DisputaResponse } from '../../core/models/common.models';
 import { CargaError } from '../../shared/carga-error/carga-error';
+import { Dialogo } from '../../shared/dialogo/dialogo';
 
 /** Actividad administrativa que cambia esta bandeja. */
 const TIPOS_DISPUTA: readonly TipoActividadAdmin[] = ['DISPUTA_ABIERTA', 'DISPUTA_RESUELTA'];
@@ -17,7 +18,7 @@ const TIPOS_DISPUTA: readonly TipoActividadAdmin[] = ['DISPUTA_ABIERTA', 'DISPUT
 @Component({
   selector: 'app-disputas-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, CargaError],
+  imports: [RouterLink, ReactiveFormsModule, CargaError, Dialogo],
   templateUrl: './disputas-admin-page.html'
 })
 export class DisputasAdminPage {

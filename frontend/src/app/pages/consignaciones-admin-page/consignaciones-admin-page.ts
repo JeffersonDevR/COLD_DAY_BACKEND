@@ -12,6 +12,7 @@ import { avisarErrorAccion } from '../../core/alertas/mensaje-error';
 import { LiquidacionResponse, TecnicoResponse } from '../../core/models/common.models';
 import { environment } from '../../core/environment/environment';
 import { CargaError } from '../../shared/carga-error/carga-error';
+import { Dialogo } from '../../shared/dialogo/dialogo';
 
 /** Actividad administrativa que cambia esta pantalla. */
 const TIPOS_CONSIGNACION: readonly TipoActividadAdmin[] = [
@@ -24,7 +25,7 @@ const TIPOS_CONSIGNACION: readonly TipoActividadAdmin[] = [
 @Component({
   selector: 'app-consignaciones-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, CargaError],
+  imports: [RouterLink, ReactiveFormsModule, CargaError, Dialogo],
   templateUrl: './consignaciones-admin-page.html'
 })
 export class ConsignacionesAdminPage {

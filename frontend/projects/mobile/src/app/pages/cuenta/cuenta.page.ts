@@ -12,6 +12,7 @@ import { ModoApp, ORDEN_MODOS } from '../../modo/modo';
 import { ModoService } from '../../modo/modo.service';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { PageComponent } from '../../shared/ui/page/page';
+import { enlaceSoporte } from '../../shared/soporte';
 
 const ETIQUETA_MODO: Record<ModoApp, string> = {
   CLIENTE: 'Cliente',
@@ -29,7 +30,7 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
  * activa el administrador por fuera. Un cliente puro no ve modos ni solicitudes.
  *
  * Organización: el mismo `<cd-page>` de las otras pantallas principales. El
- * título vive en la cabecera y las secciones siguen el orden
+ * título va en el contenido y las secciones siguen el orden
  * identidad → modo → solicitud → cerrar sesión. No hay CTA de pie propio: las
  * acciones siguen junto a su sección, sin inventar un footer nuevo.
  */
@@ -45,10 +46,10 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
     MarcaBarraComponent,
   ],
   template: `
-    <cd-page>
+    <cd-page titulo="Mi cuenta">
       <ion-header class="cd-header" cdHeader>
         <ion-toolbar>
-          <cd-marca pantalla="Mi cuenta" [chip]="etiqueta(modoActivo())" chipTestId="cuenta-verificado" />
+          <cd-marca [chip]="etiqueta(modoActivo())" chipTestId="cuenta-verificado" />
         </ion-toolbar>
       </ion-header>
 
@@ -122,6 +123,18 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
       <ion-button
         expand="block"
         fill="outline"
+        [href]="ayuda"
+        target="_blank"
+        rel="noopener"
+        data-testid="ayuda"
+      >
+        <ion-icon slot="start" name="logo-whatsapp" aria-hidden="true"></ion-icon>
+        Ayuda y contacto
+      </ion-button>
+
+      <ion-button
+        expand="block"
+        fill="outline"
         color="danger"
         data-testid="salir"
         (click)="salir()"
@@ -133,6 +146,7 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
   `,
 })
 export class CuentaPage {
+  protected readonly ayuda = enlaceSoporte();
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   private readonly push = inject(PushNotificacionesService);

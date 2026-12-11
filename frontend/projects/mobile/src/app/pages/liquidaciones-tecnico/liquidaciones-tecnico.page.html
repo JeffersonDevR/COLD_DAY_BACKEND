@@ -1,10 +1,9 @@
 <cd-page
   titulo="Gestión"
-  subtitulo="Tus papeles y tu plata: documentos primero, liquidaciones debajo."
 >
   <ion-header class="cd-header" cdHeader>
     <ion-toolbar>
-      <cd-marca pantalla="Gestión" chip="Técnico" />
+      <cd-marca chip="Técnico" />
     </ion-toolbar>
   </ion-header>
 
@@ -55,7 +54,7 @@
     @if (documentos().length === 0) {
       <cd-empty-state
         titulo="Sin documentos declarados"
-        texto="Declara tu cédula y tus certificaciones para que un administrador valide tu cuenta."
+        texto="Declara tu cédula y certificaciones para validar tu cuenta."
         icono="document-text-outline"
         testId="documentos-vacio"
       />
@@ -143,7 +142,7 @@
       @if (!cargando() && !fallo() && liquidaciones().length === 0) {
         <cd-empty-state
           titulo="Todavía no tienes liquidaciones"
-          texto="Cada servicio finalizado que cobres en efectivo genera una liquidación con la comisión de la plataforma."
+          texto="Aparecen al cobrar un servicio en efectivo."
           icono="cash-outline"
           testId="liquidaciones-vacio"
         />

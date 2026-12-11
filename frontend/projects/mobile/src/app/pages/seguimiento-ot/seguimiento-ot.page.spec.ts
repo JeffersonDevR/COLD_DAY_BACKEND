@@ -6,6 +6,7 @@ import { WritableSignal } from '@angular/core';
 import { of, throwError, Subject } from 'rxjs';
 import { ApiHttpError } from '@core/alertas/api-http.error';
 import { OtApi } from '@core/service/ot-api';
+import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { ClientesApi } from '@core/service/clientes-api';
 import { SseService, OtEstadoCambiado } from '@core/service/sse.service';
 import { RutaSeguimientoService } from '@core/service/ruta-seguimiento.service';
@@ -340,8 +341,11 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="panel-pago-visita"]')).not.toBeNull();
 
-    click(fixture, 'medio-transferencia');
     click(fixture, 'pagar-visita');
+    // Un toque no cobra: primero se confirma valor y medio.
+    expect(pagarVisita).not.toHaveBeenCalled();
+    click(fixture, 'medio-transferencia');
+    click(fixture, 'confirmar-aceptar');
 
     expect(pagarVisita).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
     expect(toast.success).toHaveBeenCalledWith('Visita pagada', expect.any(String));
@@ -357,6 +361,8 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(texto(fixture)).toContain('reabrir el despacho');
 
     click(fixture, 'pagar-visita');
+    click(fixture, 'medio-efectivo');
+    click(fixture, 'confirmar-aceptar');
 
     expect(pagarVisita).toHaveBeenCalledWith('ot1', 'EFECTIVO');
     expect(toast.success).toHaveBeenCalledWith(
@@ -389,6 +395,8 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     });
 
     click(fixture, 'pagar-visita');
+    click(fixture, 'medio-efectivo');
+    click(fixture, 'confirmar-aceptar');
 
     expect(toast.error).toHaveBeenCalledWith('No se pudo pagar la visita', expect.any(String));
     const boton = fixture.nativeElement.querySelector('[data-testid="pagar-visita"]') as HTMLButtonElement;
@@ -547,6 +555,29 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     click(fixture, 'cta-presupuesto');
     expect(navigate).toHaveBeenCalledWith('/cliente/ot/ot1/diagnostico');
+  });
+
+  it('el total de la ficha y del CTA incluyen la visita, como en diagnóstico y pago', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'EN_DIAGNOSTICO',
+              diagnostico: {},
+              tarifaVisita: 30000,
+              presupuesto: { aprobado: false, total: 180000, manoObra: 100000, repuestos: 80000 },
+            }),
+          ),
+        ),
+      },
+    });
+    const html = fixture.nativeElement as HTMLElement;
+    const ficha = html.querySelector('[data-testid="ficha-total-cotizado"]')?.textContent;
+
+    expect(ficha).toContain('Total con visita');
+    expect(ficha).toContain('210');
+    expect(html.querySelector('[data-testid="cta-presupuesto"]')?.textContent).toContain('210');
   });
 
   it('Abrir Disputa aparece en EN_REPARACION', () => {
@@ -1068,5 +1099,87 @@ describe('deslizar tras fallar la carga inicial', () => {
 
     expect(fixture.nativeElement.querySelector('[data-testid="ot-error"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('OT-RECUPERADA');
+  });
+});
+
+describe('seguimiento con la visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('la ficha muestra lo que falta por pagar', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'EN_REPARACION',
+              visitaPagada: true,
+              tarifaVisita: 30000,
+              presupuesto: { aprobado: true, total: 180000, manoObra: 180000, repuestos: 0 },
+            }),
+          ),
+        ),
+      },
+    });
+
+    const saldo = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="saldo-por-pagar"]',
+    );
+    expect(saldo?.textContent).toContain('Por pagar');
+    expect(saldo?.textContent).toContain('180.000');
+  });
+});
+
+describe('sin técnicos disponibles', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('ofrece volver a solicitar con los mismos datos', () => {
+    const { fixture, navigate } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(
+            ot({
+              estado: 'SIN_TECNICOS_DISPONIBLES',
+              categoriaServicio: 'ELECTRICIDAD',
+              descripcionFalla: 'Salta el taco.',
+              direccion: 'Calle 15 # 3E-28',
+              punto: { latitud: 7.89, longitud: -72.5 },
+            }),
+          ),
+        ),
+      },
+    });
+    const guardarBorrador = vi.spyOn(TestBed.inject(SolicitudDraftService), 'guardar');
+
+    click(fixture, 'cta-solicitar-de-nuevo');
+
+    expect(guardarBorrador).toHaveBeenCalledWith(
+      expect.objectContaining({
+        categoria: 'ELECTRICIDAD',
+        descripcion: 'Salta el taco.',
+        direccion: 'Calle 15 # 3E-28',
+        coordenadas: { latitud: 7.89, longitud: -72.5 },
+      }),
+    );
+    expect(navigate).toHaveBeenCalledWith('/cliente/solicitar');
+  });
+});
+
+describe('reclamo tras finalizar', () => {
+  afterEach(() => TestBed.resetTestingModule());
+  const boton = (estado: OtResponse['estado']) => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup({ otApi: { getOtById: vi.fn(() => of(ot({ estado }))) } });
+    return (fixture.nativeElement as HTMLElement).querySelector('[data-testid="cta-soporte"]');
+  };
+
+  it('abre el WhatsApp de la empresa con el código de la orden', () => {
+    const destino = (boton('FINALIZADA') as unknown as { href: string }).href;
+
+    expect(destino).toContain('https://wa.me/573108492014?text=');
+    expect(decodeURIComponent(destino)).toContain('OT-2026-0001');
+  });
+
+  it('solo aparece en órdenes finalizadas', () => {
+    expect(boton('EN_REPARACION')).toBeNull();
   });
 });

@@ -29,9 +29,6 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
-  IonLabel,
-  IonSegment,
-  IonSegmentButton,
   IonSpinner,
   IonTextarea,
   IonToolbar,
@@ -59,6 +56,7 @@ import { MobileToastService } from '../../core/toast.service';
 import { CatalogoInsumosService, ProductoCatalogo } from '../../core/catalogo-insumos';
 import { ActivatedRoute } from '@angular/router';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
+import { etiquetaTotal, saldoSinVisita, totalConVisita } from '../../shared/orden-reglas';
 
 /** Only a 409 proves the client has not paid yet or the order moved elsewhere. */
 const MENSAJES_DESPLAZAMIENTO: Record<number, string> = {
@@ -69,10 +67,17 @@ const INTERVALO_PEDIDOS_MS = 30_000;
 const ESTADOS_PEDIDO_EN_CURSO: readonly string[] = ['SOLICITADO', 'ASIGNADO', 'DESPACHADO'];
 
 /** B3 — Technician execution: travel, arrival, diagnosis and closure. */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+
 @Component({
   selector: 'app-ejecucion-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -87,9 +92,6 @@ const ESTADOS_PEDIDO_EN_CURSO: readonly string[] = ['SOLICITADO', 'ASIGNADO', 'D
     IonHeader,
     IonIcon,
     IonInput,
-    IonLabel,
-    IonSegment,
-    IonSegmentButton,
     IonSpinner,
     IonTextarea,
     IonToolbar,
@@ -128,8 +130,11 @@ export class EjecucionOtPage implements OnInit {
   readonly avisosPlegados = signal<ReadonlySet<string>>(new Set());
   readonly confirmandoCambio = signal<string | null>(null);
   readonly cambiandoProveedor = signal<string | null>(null);
-  readonly medioPagoCierre = signal<MedioPago>('EFECTIVO');
+  readonly confirmandoCierre = signal(false);
 
+  readonly etiquetaTotal = etiquetaTotal;
+  readonly totalConVisita = totalConVisita;
+  readonly saldoSinVisita = saldoSinVisita;
   readonly visitaPagada = computed(() => this.ot()?.visitaPagada === true);
   readonly desplazamientoBloqueadoPorPago = computed(
     () => this.ot()?.estado === 'ASIGNADA' && this.ot()?.visitaPagada === false,
@@ -144,6 +149,20 @@ export class EjecucionOtPage implements OnInit {
     return orden?.estado === 'EN_DIAGNOSTICO' && !!orden.presupuesto;
   });
   /** El paso en el que va la orden: lo primero que se lee. */
+  /** Mapa hacia el domicilio, solo mientras el técnico va en camino. */
+  readonly comoLlegar = computed<string | null>(() => {
+    const orden = this.ot();
+    if (!orden || orden.llegadaEn || (orden.estado !== 'ASIGNADA' && orden.estado !== 'EN_CAMINO')) {
+      return null;
+    }
+    const destino = orden.punto
+      ? `${orden.punto.latitud},${orden.punto.longitud}`
+      : orden.direccion;
+    return destino
+      ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(destino)}`
+      : null;
+  });
+
   readonly paso = computed(() => {
     const orden = this.ot();
     switch (orden?.estado) {
@@ -540,10 +559,11 @@ export class EjecucionOtPage implements OnInit {
       });
   }
 
-  finalizarServicio(): void {
+  finalizarServicio(medio: MedioPago): void {
+    this.confirmandoCierre.set(false);
     if (this.finalizando()) return;
     this.finalizando.set(true);
-    this.tecnicosApi.finalizarServicio(this.otId(), this.medioPagoCierre()).subscribe({
+    this.tecnicosApi.finalizarServicio(this.otId(), medio).subscribe({
       next: () => {
         this.finalizando.set(false);
         this.presencia.liberarContexto();

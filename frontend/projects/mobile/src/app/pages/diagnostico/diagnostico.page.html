@@ -8,7 +8,6 @@
       ></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Diagnóstico y presupuesto</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
@@ -36,29 +35,35 @@
 </ion-refresher>
   <!-- The load is never invisible: either content, or an error with Retry. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando el diagnóstico…</p>
-    </div>
+    <cd-skeleton label="Cargando el diagnóstico…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
+    @if (orden.estado === 'CANCELADA') {
+      <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="orden-cancelada">
+        <h2 class="cd-alerta__titulo">Orden cancelada</h2>
+        <p class="cd-alerta__texto">Esta orden se canceló. No hay presupuesto por aprobar.</p>
+      </section>
+    } @else {
     <!-- El dinero que se autoriza, primero. -->
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       @if (orden.presupuesto) {
-        <p class="cd-dato__grande tnum">{{ formatoTotal(totalPorAutorizar()) }}</p>
-        <p class="cd-dato__detalle">Total a autorizar</p>
+        <p class="cd-dato__grande tnum">
+          {{ formatoTotal(orden.estado === 'EN_DIAGNOSTICO' ? totalPorAutorizar() : totalServicio()) }}
+        </p>
+        <p class="cd-dato__detalle">
+          {{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}
+        </p>
       } @else {
         <p class="cd-dato__grande">Presupuesto pendiente</p>
         <p class="cd-dato__detalle">El técnico todavía no lo envía.</p>
@@ -131,9 +136,21 @@
           </div>
 
           <div class="cd-desglose__total">
-            <span>Total a autorizar</span>
-            <strong data-testid="costo-total">{{ formatoTotal(totalPorAutorizar()) }}</strong>
+            <span>{{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}</span>
+            <strong data-testid="costo-total">{{
+              formatoTotal(orden.estado === 'EN_DIAGNOSTICO' ? totalPorAutorizar() : totalServicio())
+            }}</strong>
           </div>
+          @if (orden.estado !== 'EN_DIAGNOSTICO' && saldoSinVisita(orden, tarifaVisita()) !== null) {
+            <div class="cd-desglose__fila">
+              <span class="cd-desglose__nombre">Visita ya pagada</span>
+              <span class="cd-desglose__valor">− {{ formatoTotal(tarifaVisita()!) }}</span>
+            </div>
+            <div class="cd-desglose__total" data-testid="saldo-por-pagar">
+              <span>{{ etiquetaSaldo(orden) }}</span>
+              <strong>{{ formatoTotal(saldoSinVisita(orden, tarifaVisita())!) }}</strong>
+            </div>
+          }
         </div>
         <p class="cd-desglose__legal">
           <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
@@ -214,12 +231,13 @@
       <div class="cd-gestionado" role="status" data-testid="presupuesto-gestionado">
         <ion-icon name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
         <p>
-          Presupuesto gestionado con éxito. Estado actual:
+          Estado actual de la orden:
           <strong>{{ etiquetaEstado(orden.estado) }}</strong>
         </p>
       </div>
     }
 
+    }
     <!-- Chat with the technician is out of scope in this release: no placeholder block. -->
   }
 
@@ -227,10 +245,21 @@
     <ion-icon slot="start" name="arrow-back-outline" aria-hidden="true"></ion-icon>
     Volver al seguimiento de la OT
   </ion-button>
+
+  @if (confirmandoAprobacion()) {
+    <cd-confirmar
+      titulo="¿Aprobar el presupuesto?"
+      [valor]="formatoTotal(totalPorAutorizar())"
+      [texto]="textoAprobacion()"
+      accion="Aprobar"
+      (confirmar)="aprobarPresupuesto()"
+      (cerrar)="confirmandoAprobacion.set(false)"
+    />
+  }
 </ion-content>
 
 @if (ot(); as orden) {
-  @if (orden.estado === 'EN_DIAGNOSTICO') {
+  @if (orden.estado === 'EN_DIAGNOSTICO' && !confirmandoAprobacion()) {
     <ion-footer class="cd-footer">
       <div class="cd-decision" data-testid="decision-presupuesto">
         <ion-button
@@ -242,7 +271,7 @@
           <ion-icon slot="start" name="thumbs-down-outline" aria-hidden="true"></ion-icon>
           Rechazar
         </ion-button>
-        <ion-button class="cd-cta" data-testid="aprobar-presupuesto" (click)="aprobarPresupuesto()">
+        <ion-button class="cd-cta" data-testid="aprobar-presupuesto" [disabled]="aprobando()" (click)="confirmandoAprobacion.set(true)">
           <ion-icon slot="start" name="thumbs-up-outline" aria-hidden="true"></ion-icon>
           Aprobar y reparar
         </ion-button>

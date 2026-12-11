@@ -456,3 +456,23 @@ describe('revocar una aprobación', () => {
     expect(liquidacionApi.rechazarLiquidacion).not.toHaveBeenCalled();
   });
 });
+
+describe('modal accesible', () => {
+  it('es un diálogo con título y se cierra con Escape', () => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup();
+    const pagina = fixture.componentInstance;
+    pagina.liqARechazar.set({ id: 'L1', estado: 'EN_VERIFICACION', tecnicoNombre: 'Juan' } as never);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[aria-modal="true"]');
+    expect(panel?.getAttribute('role')).toMatch(/^(alert)?dialog$/);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('titulo-rechazo-consignacion');
+    expect(panel?.querySelector('#titulo-rechazo-consignacion')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(pagina.liqARechazar()).toBeNull();
+  });
+});

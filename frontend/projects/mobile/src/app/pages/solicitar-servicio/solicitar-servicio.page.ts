@@ -55,13 +55,13 @@ const CATEGORIAS: readonly {
   {
     valor: 'REFRIGERACION',
     etiqueta: 'Refrigeración',
-    subtipo: 'Heladeras y freezers',
+    subtipo: 'Neveras y congeladores',
     icono: 'thermometer-outline',
   },
   {
     valor: 'ELECTRICIDAD',
     etiqueta: 'Electricidad',
-    subtipo: 'Tableros y tomas',
+    subtipo: 'Tableros y tomacorrientes',
     icono: 'flash-outline',
   },
   {
@@ -73,8 +73,8 @@ const CATEGORIAS: readonly {
 ];
 
 const TIPOS_CLIENTE: readonly { valor: TipoCliente; etiqueta: string }[] = [
-  { valor: 'B2C', etiqueta: 'Persona (B2C)' },
-  { valor: 'B2B', etiqueta: 'Empresa (B2B)' },
+  { valor: 'B2C', etiqueta: 'Persona' },
+  { valor: 'B2B', etiqueta: 'Empresa' },
 ];
 
 const MSG_FALTA_UBICACION =
@@ -120,7 +120,7 @@ const MSG_FALTA_UBICACION =
             <ion-icon slot="icon-only" name="arrow-back-outline" aria-hidden="true"></ion-icon>
           </ion-button>
         </ion-buttons>
-        <ion-title>Nueva solicitud</ion-title>
+        <ion-title>Solicitud</ion-title>
         <ion-buttons slot="end">
           <span class="cd-paso__contador" data-testid="paso-contador">
             Paso {{ paso() }} de {{ totalPasos }}
@@ -139,8 +139,7 @@ const MSG_FALTA_UBICACION =
         <header class="cd-solicitud__intro">
           <h1 class="cd-headline">¿Dónde es el servicio?</h1>
           <p class="cd-muted">
-            El técnico necesita el punto exacto. La orden sale a los técnicos cercanos de Cúcuta
-            ({{ radioInicialKm() }} km) y el primero que acepta la toma.
+            La orden sale a técnicos a menos de {{ radioInicialKm() }} km; el primero que acepta la toma.
           </p>
         </header>
       }
@@ -249,7 +248,7 @@ const MSG_FALTA_UBICACION =
       <form class="cd-solicitud" [formGroup]="solicitudForm" (ngSubmit)="enviar()" novalidate>
         @if (paso() === 2) {
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">1. Selecciona la especialidad</legend>
+          <legend class="cd-bloque__titulo">Especialidad</legend>
           <div class="cd-categorias" role="radiogroup" aria-label="Línea de especialidad">
             @for (cat of categorias; track cat.valor) {
               <button
@@ -275,7 +274,7 @@ const MSG_FALTA_UBICACION =
         </fieldset>
 
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">2. Describe la falla o ruido extraño</legend>
+          <legend class="cd-bloque__titulo">Falla o ruido extraño</legend>
 
           <ion-list lines="none" class="cd-form">
             <ion-item>
@@ -301,7 +300,7 @@ const MSG_FALTA_UBICACION =
 
         @if (paso() === 1) {
         <fieldset class="cd-bloque">
-          <legend class="cd-bloque__titulo">3. Dónde es el servicio</legend>
+          <legend class="cd-bloque__titulo">Dirección</legend>
           <ion-list lines="none" class="cd-form">
             <ion-item>
               <ion-input
@@ -335,7 +334,6 @@ const MSG_FALTA_UBICACION =
             <ion-button
               size="small"
               fill="outline"
-              color="tertiary"
               data-testid="usar-ubicacion"
               [disabled]="geocodificando() || ubicando()"
               (click)="usarMiUbicacion()"
@@ -349,9 +347,12 @@ const MSG_FALTA_UBICACION =
             </ion-button>
           </div>
 
+          @if (errorUbicacion(); as error) {
+            <p class="cd-field-error" role="alert" data-testid="error-ubicacion">{{ error }}</p>
+          }
+
           <p class="cd-ayuda">
-            El técnico necesita el punto exacto: ubicá la dirección o compartí tu ubicación
-            actual.
+            El técnico necesita el punto exacto.
           </p>
 
           @if (coordenadas()) {
@@ -478,6 +479,8 @@ export class SolicitarServicioPage {
   protected readonly loading = signal(false);
   protected readonly geocodificando = signal(false);
   protected readonly ubicando = signal(false);
+  /** Por qué no se fijó el punto y qué otra vía queda: se ve junto al campo. */
+  protected readonly errorUbicacion = signal<string | null>(null);
 
   /** Pasos del flujo: 1 ubicación, 2 especialidad y falla, 3 revisión. */
   protected readonly paso = signal<1 | 2 | 3>(1);
@@ -619,6 +622,7 @@ export class SolicitarServicioPage {
       return;
     }
 
+    this.errorUbicacion.set(null);
     this.geocodificando.set(true);
     this.mapsApi.geocodificar(direccion).subscribe({
       next: (resultado) => {
@@ -632,9 +636,8 @@ export class SolicitarServicioPage {
       },
       error: () => {
         this.geocodificando.set(false);
-        void this.toast.error(
-          'Sin resultados',
-          'No pudimos ubicar esa dirección. Prueba con otra o usa tu ubicación.',
+        this.errorUbicacion.set(
+          'No pudimos ubicar esa dirección. Revísala o toca «Usar mi ubicación».',
         );
       },
     });
@@ -644,6 +647,7 @@ export class SolicitarServicioPage {
   protected usarMiUbicacion(): void {
     if (this.ubicando()) return;
 
+    this.errorUbicacion.set(null);
     this.ubicando.set(true);
     this.geolocation.obtenerPosicion().subscribe({
       next: (punto) => {
@@ -653,7 +657,9 @@ export class SolicitarServicioPage {
       },
       error: (err: unknown) => {
         this.ubicando.set(false);
-        void this.toast.error('Sin ubicación', mensajeErrorGeolocation(err));
+        this.errorUbicacion.set(
+          `${mensajeErrorGeolocation(err)} Escribe la dirección y toca «Ubicar dirección».`,
+        );
       },
     });
   }
@@ -773,7 +779,7 @@ export class SolicitarServicioPage {
           this.draftService.limpiar();
           void this.toast.success(
             'Solicitud creada',
-            `OT ${nuevaOt.codigo || 'Sin código'} transmitida por broadcast (${this.radioInicialKm()} km)`,
+            `OT ${nuevaOt.codigo || 'Sin código'} enviada a técnicos a menos de ${this.radioInicialKm()} km`,
           );
           // A6: el cliente aterriza en el seguimiento de la OT que acaba de crear.
           void this.router.navigateByUrl(`/cliente/ot/${nuevaOt.id}`);
@@ -811,6 +817,7 @@ export class SolicitarServicioPage {
    */
   private fijarCoordenadas(punto: Point): void {
     this.coordenadas.set(punto);
+    this.errorUbicacion.set(null);
     this.clientesApi.actualizarUbicacion({ latitude: punto.latitud, longitude: punto.longitud }).subscribe({
       error: () => {
         // La captura de ubicación no debe bloquear la creación de la OT.

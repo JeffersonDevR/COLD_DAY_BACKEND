@@ -50,6 +50,13 @@
   --cd-radius-sm: 12px;
   --cd-radius-control: 8px;
 
+  /* Escala tipográfica (DESIGN §3): 5 tamaños, ni uno más. */
+  --cd-fs-label: 0.75rem;
+  --cd-fs-body: 0.875rem;
+  --cd-fs-lead: 1rem;
+  --cd-fs-heading: 1.25rem;
+  --cd-fs-title: 1.375rem;
+
   /* Escala de espacio (DESIGN §2.4: 4·8·12·16·24·32·48). */
   --cd-space-1: 0.25rem;
   --cd-space-2: 0.5rem;

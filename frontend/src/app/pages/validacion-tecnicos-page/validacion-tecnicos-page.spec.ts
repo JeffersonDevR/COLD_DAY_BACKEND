@@ -402,3 +402,23 @@ describe('ValidacionTecnicosPage', () => {
     });
   });
 });
+
+describe('modal accesible', () => {
+  it('es un diálogo con título y se cierra con Escape', () => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup();
+    const pagina = fixture.componentInstance;
+    pagina.tecnicoARechazar.set({ id: 'T1', nombreCompleto: 'Juan Pérez' } as never);
+    fixture.detectChanges();
+
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('[aria-modal="true"]');
+    expect(panel?.getAttribute('role')).toMatch(/^(alert)?dialog$/);
+    expect(panel?.getAttribute('aria-labelledby')).toBe('titulo-rechazo-tecnico');
+    expect(panel?.querySelector('#titulo-rechazo-tecnico')).not.toBeNull();
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    fixture.detectChanges();
+
+    expect(pagina.tecnicoARechazar()).toBeNull();
+  });
+});

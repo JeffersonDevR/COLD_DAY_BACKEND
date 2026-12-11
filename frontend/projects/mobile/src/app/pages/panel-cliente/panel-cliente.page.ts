@@ -70,7 +70,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
     >
       <ion-header class="cd-header" cdHeader>
         <ion-toolbar>
-          <cd-marca pantalla="Panel de operaciones" chip="Cliente" />
+          <cd-marca chip="Cliente" />
         </ion-toolbar>
       </ion-header>
 

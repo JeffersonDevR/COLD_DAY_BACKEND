@@ -1,16 +1,6 @@
 <ion-header class="cd-header">
   <ion-toolbar>
-    <cd-marca pantalla="Portal de proveedor" chip="Proveedor" />
-    <div class="cd-hero cd-hero--compacto">
-      <h1 class="cd-headline">Solicitudes de insumos</h1>
-      <p class="cd-hero__nota">Acepta con tu tiempo de llegada, despacha y confirma entregas de repuestos.</p>
-      @if (solicitudesPorGestionar() > 0 && !bloqueadoPorUbicacion()) {
-        <p class="cd-hero__nota cd-bandeja__conteo" data-testid="solicitudes-conteo">
-          {{ solicitudesPorGestionar() }}
-          {{ solicitudesPorGestionar() === 1 ? 'solicitud por gestionar' : 'solicitudes por gestionar' }}
-        </p>
-      }
-    </div>
+    <cd-marca chip="Proveedor" />
   </ion-toolbar>
 </ion-header>
 
@@ -19,6 +9,15 @@
 <ion-refresher slot="fixed" [cdRecargar]="recargar">
   <cd-recarga-contenido />
 </ion-refresher>
+  <div class="cd-hero">
+    <h1 class="cd-headline">Solicitudes de insumos</h1>
+    @if (solicitudesPorGestionar() > 0 && !bloqueadoPorUbicacion()) {
+      <p class="cd-hero__nota cd-bandeja__conteo" data-testid="solicitudes-conteo">
+        {{ solicitudesPorGestionar() }}
+        {{ solicitudesPorGestionar() === 1 ? 'solicitud por gestionar' : 'solicitudes por gestionar' }}
+      </p>
+    }
+  </div>
   @if (cargando()) {
     <cd-skeleton label="Cargando solicitudes" testId="solicitudes-cargando" />
   }
@@ -26,7 +25,7 @@
   @if (sinUbicacion()) {
     <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="sin-ubicacion">
       <h2 class="cd-alerta__titulo">Fija tu ubicación para recibir pedidos</h2>
-      <p class="cd-alerta__texto">Los pedidos de repuestos se reparten por cercanía: sin tu ubicación no te llegan.</p>
+      <p class="cd-alerta__texto">Sin tu ubicación no te llegan pedidos.</p>
       <ion-button
         class="cd-cta"
         data-testid="fijar-ubicacion"
@@ -66,7 +65,7 @@
   @if (!cargando() && !errorCarga() && !bloqueadoPorUbicacion() && ofertas().length === 0) {
     <cd-empty-state
       titulo="No tienes solicitudes"
-      texto="Cuando un técnico pida repuestos cerca de tu zona, la solicitud aparece acá."
+      texto="Las solicitudes de técnicos cercanos aparecen aquí."
       testId="solicitudes-vacio"
     />
   }

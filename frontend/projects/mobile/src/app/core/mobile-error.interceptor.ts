@@ -64,7 +64,14 @@ const ACCION_SILENCIOSA_ENDPOINTS: readonly RegExp[] = [
   /\/api\/v\d+\/insumos\/[^/]+\/(cambiar-proveedor|despachar)$/,
 ];
 
-function esAccionSilenciosa(url: string): boolean {
+/**
+ * El 403 de la bandeja del proveedor es la compuerta documental, no un fallo:
+ * la pantalla la explica. El resto de errores de esa ruta sí avisan.
+ */
+const BANDEJA_PROVEEDOR = /\/api\/v\d+\/proveedores\/me\/solicitudes$/;
+
+function esAccionSilenciosa(url: string, status: number): boolean {
+  if (status === 403 && BANDEJA_PROVEEDOR.test(url)) return true;
   return ACCION_SILENCIOSA_ENDPOINTS.some((patron) => patron.test(url));
 }
 
@@ -132,7 +139,7 @@ export const mobileErrorInterceptor: HttpInterceptorFn = (req, next) => {
         normalizado.sesionNotificada = true;
         void toast.warning('Tu sesión expiró', 'Ingresa de nuevo para continuar.');
         auth.logout();
-      } else if (esAccionSilenciosa(req.url)) {
+      } else if (esAccionSilenciosa(req.url, normalizado.status)) {
         // La pantalla es la única voz: no se agrega un toast genérico encima.
       } else if (normalizado.status === 0) {
         void toast.error('Sin conexión', mensajeErrorAccion(normalizado));

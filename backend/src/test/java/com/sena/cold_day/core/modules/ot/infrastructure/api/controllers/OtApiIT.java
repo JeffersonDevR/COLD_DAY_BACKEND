@@ -154,6 +154,52 @@ class OtApiIT {
                 .andExpect(jsonPath("$.tecnicoNombre").value("Tecnico Luis"));
     }
 
+    /**
+     * El telefono del cliente es un dato personal: solo lo recibe el tecnico
+     * asignado, y solo mientras la orden esta en su poder.
+     */
+    @Test
+    void onlyTheAssignedTechnicianReadsTheClientPhoneWhileTheOrderIsActive() throws Exception {
+        Long clienteUsuario = crearUsuario("tel-cliente@example.com", Rol.CLIENTE, "Cliente Ana");
+        Cliente cliente = crearCliente(clienteUsuario);
+        Long tecnicoUsuario = crearUsuario("tel-tecnico@example.com", Rol.TECNICO, "Tecnico Luis");
+        TecnicoId tecnicoId = tecnicoRepository.save(Tecnico.crear(tecnicoUsuario,
+                "ID-" + UUID.randomUUID(), Set.of(CategoriaServicio.REFRIGERACION), Set.of())).getId();
+        Long adminUsuario = crearUsuario("tel-admin@example.com", Rol.ADMINISTRADOR);
+        Instant ahora = Instant.parse("2026-09-14T10:00:00Z");
+
+        for (EstadoOt estado : List.of(EstadoOt.ASIGNADA, EstadoOt.EN_CAMINO, EstadoOt.EN_DIAGNOSTICO,
+                EstadoOt.EN_REPARACION)) {
+            Ot activa = otRepository.save(ordenEn(estado, cliente, tecnicoId, ahora));
+            mockMvc.perform(get("/api/v1/ot/" + activa.getId().valor())
+                            .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.clienteTelefono").value("3001234567"));
+        }
+
+        Ot enCamino = otRepository.save(ordenEn(EstadoOt.EN_CAMINO, cliente, tecnicoId, ahora));
+        for (String token : List.of(jwt(clienteUsuario, Rol.CLIENTE), jwt(adminUsuario, Rol.ADMINISTRADOR))) {
+            mockMvc.perform(get("/api/v1/ot/" + enCamino.getId().valor())
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.clienteTelefono").value(nullValue()));
+        }
+
+        for (EstadoOt estado : List.of(EstadoOt.FINALIZADA, EstadoOt.CANCELADA, EstadoOt.DISPUTADA)) {
+            Ot cerrada = otRepository.save(ordenEn(estado, cliente, tecnicoId, ahora));
+            mockMvc.perform(get("/api/v1/ot/" + cerrada.getId().valor())
+                            .header("Authorization", "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.clienteTelefono").value(nullValue()));
+        }
+    }
+
+    private Ot ordenEn(EstadoOt estado, Cliente cliente, TecnicoId tecnicoId, Instant ahora) {
+        return Ot.reconstituir(OtId.nueva(), cliente.getId(), tecnicoId, CategoriaServicio.REFRIGERACION,
+                "No enciende", List.of(), "Calle 1", new Point(4.6, -74.0), estado, 10.0,
+                ahora.plusSeconds(60), ahora, ahora, null, null, null, null, null, null);
+    }
+
     @Test
     void theResponseOfAnUnassignedOrderCarriesOnlyTheClientName() throws Exception {
         Long usuarioId = crearUsuario("sin-tecnico@example.com", Rol.CLIENTE, "Cliente Ana");

@@ -7,12 +7,13 @@ import { rolesGestionables } from '../../core/permisos';
 import { CuentaInterna, CuentasApi } from '../../core/service/cuentas-api';
 import { rolLabel } from '../../core/ui/labels';
 import { CargaError } from '../../shared/carga-error/carga-error';
+import { Dialogo } from '../../shared/dialogo/dialogo';
 
 /** Gestión de las cuentas del panel (contable, Recursos Humanos). */
 @Component({
   selector: 'app-admin-cuentas-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, CargaError],
+  imports: [ReactiveFormsModule, CargaError, Dialogo],
   templateUrl: './admin-cuentas-page.html',
 })
 export class AdminCuentasPage {

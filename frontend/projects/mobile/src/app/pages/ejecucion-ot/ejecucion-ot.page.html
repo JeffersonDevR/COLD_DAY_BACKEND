@@ -4,7 +4,6 @@
       <ion-back-button defaultHref="/tecnico/ots" text="" aria-label="Volver a Mis OTs"></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Ejecución de la OT</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
@@ -27,27 +26,49 @@
   <cd-recarga-contenido />
 </ion-refresher>
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando la orden…</p>
-    </div>
+    <cd-skeleton label="Cargando la orden…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" (click)="reintentarCargaOt()" data-testid="ot-reintentar">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande">{{ paso() }}</p>
       <p class="cd-dato__detalle">{{ orden.direccion }}</p>
+      @if (comoLlegar(); as destino) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          class="cd-cta cd-cta--secundaria"
+          [href]="destino"
+          target="_blank"
+          rel="noopener"
+          data-testid="como-llegar"
+        >
+          <ion-icon slot="start" name="navigate-outline" aria-hidden="true"></ion-icon>
+          Cómo llegar
+        </ion-button>
+      }
+      @if (orden.clienteTelefono) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          class="cd-cta cd-cta--secundaria"
+          [href]="'tel:' + orden.clienteTelefono"
+          data-testid="llamar-cliente"
+        >
+          <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+          Llamar
+        </ion-button>
+      }
     </section>
 
     <!-- Desplazamiento: la visita debe estar paga. -->
@@ -187,10 +208,33 @@
             <dl class="cd-perfil-datos">
               <div><dt>Mano de obra</dt><dd>$ {{ (presupuesto.manoDeObra ?? presupuesto.manoObra).toLocaleString('es-CO') }} COP</dd></div>
               <div><dt>Repuestos</dt><dd>$ {{ presupuesto.repuestos.toLocaleString('es-CO') }} COP</dd></div>
-              <div><dt>Total</dt><dd data-testid="total-presupuesto-enviado">$ {{ presupuesto.total.toLocaleString('es-CO') }} COP</dd></div>
+              <div><dt>{{ etiquetaTotal(orden) }}</dt><dd data-testid="total-presupuesto-enviado">$ {{ totalConVisita(orden)?.toLocaleString('es-CO') }} COP</dd></div>
+              @if (saldoSinVisita(orden); as saldo) {
+                <div data-testid="saldo-por-pagar"><dt>Cobrarás al finalizar</dt><dd>$ {{ saldo.toLocaleString('es-CO') }} COP</dd></div>
+              }
             </dl>
           </ion-card-content>
         </ion-card>
+    }
+
+    @if (confirmandoCierre()) {
+      <cd-confirmar
+        titulo="¿Finalizar y cobrar?"
+        [valor]="
+          valorACobrar()
+            ? '$ ' + saldoPorCobrar().toLocaleString('es-CO') + ' COP' + (incluyeVisita() || visitaPagada() ? '' : ' + visita')
+            : null
+        "
+        [texto]="
+          valorACobrar()
+            ? 'El cliente podrá firmar el acta. No podrás tomar órdenes hasta consignar la comisión y que se apruebe.'
+            : 'El cliente podrá firmar el acta.'
+        "
+        accion="Finalizar"
+        [pedirMedio]="true"
+        (confirmar)="finalizarServicio($event!)"
+        (cerrar)="confirmandoCierre.set(false)"
+      />
     }
 
     <!-- Cierre del servicio -->
@@ -213,29 +257,26 @@
             }
             <p class="cd-ayuda tnum" data-testid="comision-a-consignar">
               @if (incluyeVisita()) {
-                Comisión de la plataforma (15 %): $ {{ comision().toLocaleString('es-CO') }} COP.
+                Comisión de la plataforma (15 % del total del servicio): $ {{ comision().toLocaleString('es-CO') }} COP.
               } @else {
                 La plataforma cobra el 15 % del total.
               }
               Al finalizar no podrás tomar órdenes hasta consignar y que se apruebe.
             </p>
           }
-          <ion-segment
-            [value]="medioPagoCierre()"
-            (ionChange)="medioPagoCierre.set($any($event).detail.value)"
-            data-testid="medio-pago"
-          >
-            <ion-segment-button value="EFECTIVO"><ion-label>Efectivo</ion-label></ion-segment-button>
-            <ion-segment-button value="TRANSFERENCIA"><ion-label>Transferencia</ion-label></ion-segment-button>
-          </ion-segment>
         </ion-card-content>
       </ion-card>
     }
 
     @if (orden.estado === 'FINALIZADA') {
       <section class="cd-alerta cd-alerta--ok" role="status" data-testid="ot-finalizada">
-        <h2 class="cd-alerta__titulo">Servicio finalizado</h2>
-        <p class="cd-alerta__texto">Acta enviada al cliente.</p>
+        <p class="cd-alerta__texto">
+          @if (orden.actaFirmada) {
+            El cliente firmó el acta. Código: {{ orden.actaCodigoVerificacion }}
+          } @else {
+            El cliente aún no ha firmado el acta.
+          }
+        </p>
       </section>
     }
 
@@ -245,7 +286,7 @@
       @for (solicitud of insumosOt(); track solicitud.id) {
         <article class="cd-ot" [attr.data-testid]="'insumo-' + solicitud.id">
           <div class="cd-ot__cabecera">
-            <p class="cd-ot__codigo">{{ solicitud.items.length }} insumo(s)</p>
+            <p class="cd-ot__codigo">{{ solicitud.items.length }} {{ solicitud.items.length === 1 ? 'insumo' : 'insumos' }}</p>
             <span class="cd-chip cd-chip--curso">{{ etiquetaInsumo(solicitud.estado) }}</span>
           </div>
           @for (item of solicitud.items; track $index) {
@@ -321,7 +362,7 @@
 </ion-content>
 
 @if (ot(); as orden) {
-  @if (accionPie(); as accion) {
+  @if (!confirmandoCierre() && accionPie(); as accion) {
     <ion-footer class="cd-footer">
       @switch (accion) {
         @case ('salir') {
@@ -369,7 +410,7 @@
             class="cd-cta"
             [attr.aria-busy]="finalizando()"
             [disabled]="finalizando()"
-            (click)="finalizarServicio()"
+            (click)="confirmandoCierre.set(true)"
             data-testid="finalizar-servicio"
           >
             @if (finalizando()) {

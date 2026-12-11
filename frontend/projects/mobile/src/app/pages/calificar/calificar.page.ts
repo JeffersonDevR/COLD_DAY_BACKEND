@@ -42,10 +42,14 @@ const MENSAJES_CALIFICACION: Record<number, string> = {
 };
 
 /** A9 — Calificar servicio (client). Mirrors the web contract 1:1. */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 @Component({
   selector: 'app-calificar',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     ReactiveFormsModule,
     IonBackButton,
     IonButton,

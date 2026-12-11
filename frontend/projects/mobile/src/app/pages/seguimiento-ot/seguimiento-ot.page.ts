@@ -26,11 +26,11 @@ import {
   IonFooter,
   IonHeader,
   IonIcon,
-  IonSpinner,
   IonToolbar,
   IonRefresher,
 } from '@ionic/angular';
 import { avisarErrorAccion } from '@core/alertas/mensaje-error';
+import { categoriaLabel } from '@core/ui/labels';
 import { ApiConfig } from '@core/service/api.config';
 import { MockDbService } from '@core/service/mock-db.service';
 import { ClientesApi } from '@core/service/clientes-api';
@@ -44,9 +44,19 @@ import {
 } from '@core/service/ruta-seguimiento.service';
 import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { SseService } from '@core/service/sse.service';
+import { enlaceSoporte } from '../../shared/soporte';
+import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { EstadoOt, MedioPago, OtResponse, Point } from '@core/models/common.models';
 import { MobileToastService } from '../../core/toast.service';
-import { AccionOt, accionOtCliente, puedePagarVisita } from '../../shared/orden-reglas';
+import {
+  AccionOt,
+  accionOtCliente,
+  etiquetaTotal,
+  puedePagarVisita,
+  totalConVisita,
+  saldoSinVisita,
+  etiquetaSaldo,
+} from '../../shared/orden-reglas';
 import { MapaSeguimientoComponent } from './mapa-seguimiento.component';
 import { OtTimelineComponent } from './ot-timeline.component';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
@@ -77,10 +87,17 @@ type DatoDominante =
  * ETA locales (haversine, 25 km/h), pago de visita, cancelación y disputa con
  * modal, y CTAs de Acta/Calificar solo en FINALIZADA.
  */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+
 @Component({
   selector: 'app-seguimiento-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -97,7 +114,6 @@ type DatoDominante =
     IonFooter,
     IonHeader,
     IonIcon,
-    IonSpinner,
     IonToolbar,
     MapaSeguimientoComponent,
     OtTimelineComponent,
@@ -109,6 +125,7 @@ type DatoDominante =
 export class SeguimientoOtPage implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly draftService = inject(SolicitudDraftService);
   private readonly clientesApi = inject(ClientesApi);
   private readonly otApi = inject(OtApi);
   private readonly sse = inject(SseService);
@@ -159,7 +176,7 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   });
 
   /** RF-F1-26: medio de pago de la visita y estado de la petición. */
-  readonly medioPagoVisita = signal<MedioPago>('EFECTIVO');
+  readonly confirmandoVisita = signal(false);
   readonly pagandoVisita = signal(false);
 
   /**
@@ -216,6 +233,13 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     const punto = this.puedePagarVisita() ? this.ot()?.punto : null;
     return punto ? `${punto.latitud},${punto.longitud}` : null;
   });
+
+  readonly categoriaLabel = categoriaLabel;
+  readonly etiquetaTotal = etiquetaTotal;
+  readonly totalConVisita = totalConVisita;
+  readonly saldoSinVisita = saldoSinVisita;
+  readonly enlaceSoporte = enlaceSoporte;
+  readonly etiquetaSaldo = etiquetaSaldo;
 
   /** `$ 50.000 COP` en es-CO (misma convención que A7). */
   formatoCop(valor: number): string {
@@ -462,6 +486,19 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     return tonoEstadoOt(estado);
   }
 
+  /** Sin técnicos es definitivo: se parte de una solicitud nueva ya diligenciada. */
+  solicitarDeNuevo(orden: OtResponse): void {
+    this.draftService.guardar({
+      categoria: orden.categoriaServicio,
+      descripcion: orden.descripcionFalla,
+      direccion: orden.direccion ?? '',
+      coordenadas: orden.punto ?? null,
+      evidenciaUrl: '',
+      actualizadoEn: new Date().toISOString(),
+    });
+    this.irA(['/cliente/solicitar']);
+  }
+
   irA(ruta: string[]): void {
     void this.router.navigateByUrl(ruta.join('/'));
   }
@@ -500,11 +537,12 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   }
 
   /** RF-F1-26: paga la tarifa de visita y reabre el despacho. */
-  pagarVisita(): void {
+  pagarVisita(medio: MedioPago): void {
+    this.confirmandoVisita.set(false);
     if (this.pagandoVisita()) return;
 
     this.pagandoVisita.set(true);
-    this.clientesApi.pagarVisita(this.otId(), this.medioPagoVisita()).subscribe({
+    this.clientesApi.pagarVisita(this.otId(), medio).subscribe({
       next: () => {
         this.pagandoVisita.set(false);
         const mensaje = this.pagoVisitaReabreDespacho()

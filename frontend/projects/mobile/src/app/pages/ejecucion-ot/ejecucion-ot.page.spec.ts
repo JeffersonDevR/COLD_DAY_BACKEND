@@ -210,6 +210,24 @@ describe('EjecucionOtPage (B3)', () => {
     expect(enviado?.textContent).toContain('Compresor con fuga.');
   });
 
+  it('el total del presupuesto enviado incluye la visita que verá el cliente', () => {
+    const { fixture } = setup({
+      orden: ot({
+        estado: 'EN_DIAGNOSTICO',
+        diagnostico: { diagnostico: 'Compresor con fuga.' } as OtResponse['diagnostico'],
+        tarifaVisita: 30000,
+        presupuesto: { aprobado: false, total: 350000, manoObra: 200000, manoDeObra: 200000, repuestos: 150000 },
+      }),
+    });
+    fixture.detectChanges();
+    const total = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-testid="total-presupuesto-enviado"]',
+    )?.parentElement?.textContent;
+
+    expect(total).toContain('Total con visita');
+    expect(total).toContain('380.000');
+  });
+
   it('sin presupuesto en diagnóstico el formulario sigue disponible', () => {
     const { fixture } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
     fixture.detectChanges();
@@ -219,10 +237,19 @@ describe('EjecucionOtPage (B3)', () => {
     expect(html.querySelector('[data-testid="presupuesto-enviado"]')).toBeNull();
   });
 
-  it('finaliza el servicio con el medio elegido', () => {
+  it('finaliza el servicio solo tras confirmar y con el medio elegido', () => {
     const { fixture, api, presencia } = setup({ orden: ot({ estado: 'EN_REPARACION' }) });
-    fixture.componentInstance.finalizarServicio();
-    expect(api.finalizarServicio).toHaveBeenCalledWith('ot1', 'EFECTIVO');
+    const tocar = (id: string) => {
+      (fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement).click();
+      fixture.detectChanges();
+    };
+
+    tocar('finalizar-servicio');
+    expect(api.finalizarServicio).not.toHaveBeenCalled();
+    tocar('medio-transferencia');
+    tocar('confirmar-aceptar');
+
+    expect(api.finalizarServicio).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
     expect(presencia.liberarContexto).toHaveBeenCalled();
   });
 
@@ -610,5 +637,113 @@ describe('cierre con cobro', () => {
 
     expect(nodo(fixture, 'valor-a-cobrar')!.textContent).toContain('más la visita');
     expect(nodo(fixture, 'comision-a-consignar')!.textContent).not.toContain('30.000');
+  });
+});
+
+describe('EjecucionOtPage · cómo llegar', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const enlace = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot(overrides) }).fixture.nativeElement as HTMLElement;
+    // Ionic guarda href y target como propiedades del elemento, no como atributos.
+    return html.querySelector('[data-testid="como-llegar"]') as HTMLAnchorElement | null;
+  };
+
+  it('abre el mapa en las coordenadas de la orden', () => {
+    const boton = enlace({ punto: { latitud: 7.89, longitud: -72.5 } });
+
+    expect(boton?.href).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=7.89%2C-72.5',
+    );
+    expect(boton?.target).toBe('_blank');
+  });
+
+  it('sin coordenadas usa la dirección', () => {
+    expect(enlace({ estado: 'EN_CAMINO' })?.href).toBe(
+      'https://www.google.com/maps/dir/?api=1&destination=Calle%2015%20%23%203E-28',
+    );
+  });
+
+  it('no aparece sin destino ni cuando ya está en el domicilio o terminó', () => {
+    expect(enlace({ direccion: undefined })).toBeNull();
+    expect(enlace({ estado: 'EN_CAMINO', llegadaEn: '2026-12-10T10:00:00Z' })).toBeNull();
+    expect(enlace({ estado: 'FINALIZADA' })).toBeNull();
+  });
+});
+
+describe('EjecucionOtPage · llamar al cliente', () => {
+  const boton = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot(overrides) }).fixture.nativeElement as HTMLElement;
+    return html.querySelector('[data-testid="llamar-cliente"]') as HTMLAnchorElement | null;
+  };
+
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('abre el marcador con el teléfono que envía el servidor', () => {
+    expect(boton({ clienteTelefono: '3001234567' })?.href).toBe('tel:3001234567');
+    expect(boton({ estado: 'EN_REPARACION', clienteTelefono: '3001234567' })).not.toBeNull();
+  });
+
+  it('sin teléfono no aparece el botón', () => {
+    expect(boton({ clienteTelefono: undefined })).toBeNull();
+  });
+});
+
+describe('EjecucionOtPage · acta', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const aviso = (overrides: Partial<OtResponse>) => {
+    TestBed.resetTestingModule();
+    const html = setup({ orden: ot({ estado: 'FINALIZADA', ...overrides }) }).fixture
+      .nativeElement as HTMLElement;
+    return html.querySelector('[data-testid="ot-finalizada"]')?.textContent ?? '';
+  };
+
+  it('dice si el cliente ya firmó, sin afirmar que el acta se envió', () => {
+    expect(aviso({ actaFirmada: false })).toContain('El cliente aún no ha firmado el acta.');
+    expect(aviso({ actaFirmada: true, actaCodigoVerificacion: 'CD-ACT-123' })).toContain(
+      'El cliente firmó el acta. Código: CD-ACT-123',
+    );
+    expect(aviso({ actaFirmada: true })).not.toContain('enviada');
+  });
+
+  it('la confirmación de cierre no promete enviar nada', () => {
+    const { fixture } = setup({ orden: ot({ estado: 'EN_REPARACION' }) });
+    (fixture.nativeElement.querySelector('[data-testid="finalizar-servicio"]') as HTMLElement).click();
+    fixture.detectChanges();
+
+    const hoja = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+    expect(hoja.textContent).toContain('El cliente podrá firmar el acta.');
+    expect(hoja.textContent).not.toContain('Se envía');
+  });
+});
+
+describe('EjecucionOtPage · visita ya pagada', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const orden = () =>
+    ot({
+      estado: 'EN_REPARACION',
+      visitaPagada: true,
+      tarifaVisita: 30000,
+      presupuesto: { aprobado: true, total: 200000, manoObra: 200000, repuestos: 0 },
+    });
+
+  it('no la vuelve a cobrar, pero la comisión sigue sobre el total del servicio', () => {
+    const { fixture } = setup({ orden: orden() });
+    const html = fixture.nativeElement as HTMLElement;
+    const leer = (id: string) => html.querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+
+    expect(leer('valor-a-cobrar')).toContain('200.000');
+    expect(leer('valor-a-cobrar')).not.toContain('más la visita');
+    expect(leer('visita-ya-pagada')).toContain('no la cobres');
+    expect(leer('comision-a-consignar')).toContain('34.500');
+
+    (html.querySelector('[data-testid="finalizar-servicio"]') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(html.querySelector('[role="dialog"]')?.textContent).toContain('200.000');
+    expect(html.querySelector('[role="dialog"]')?.textContent).not.toContain('230.000');
   });
 });

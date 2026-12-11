@@ -187,6 +187,7 @@ export function aOtResponse(dto: OtApiResponse): OtResponse {
     tecnicoNombre: dto.tecnicoNombre ?? undefined,
     // Teléfono del técnico asignado: lo usa el botón "Llamar" del seguimiento.
     tecnicoTelefono: dto.tecnicoTelefono ?? undefined,
+    clienteTelefono: dto.clienteTelefono ?? undefined,
     // Calificación real de la OT (antes se descartaba y "Ya calificaste" nunca
     // aparecía ni se podía saber si la orden ya tenía reseña).
     calificacion: dto.calificacionEstrellas != null

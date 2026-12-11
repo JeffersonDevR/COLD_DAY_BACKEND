@@ -139,6 +139,11 @@ public class OtController {
     public OtApiResponse consultar(@AuthenticationPrincipal AuthenticatedUser principal, @PathVariable OtId id) {
         OtResponse ot = consultar.consultar(id);
         autorizacion.exigirLectorDeOt(principal, ot);
+        if (ot.tecnicoId() != null && autorizacion.esTecnicoDe(principal, ot.tecnicoId())) {
+            return OtApiResponse.from(ot, nombres.nombreCliente(ot.clienteId()),
+                    nombres.nombreTecnico(ot.tecnicoId()), nombres.telefonoTecnico(ot.tecnicoId()),
+                    nombres.telefonoClienteEnAtencion(ot));
+        }
         return conNombres(ot);
     }
 

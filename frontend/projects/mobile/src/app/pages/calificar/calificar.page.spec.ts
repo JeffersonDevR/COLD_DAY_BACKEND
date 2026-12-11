@@ -185,9 +185,9 @@ describe('CalificarPage (A9)', () => {
     const { fixture } = setup({ otApi: { getOtById: vi.fn(() => of(ot({ estado: 'EN_REPARACION' }))) } });
 
     expect(fixture.nativeElement.querySelector('[data-testid="calificar-no-finalizada"]')).toBeTruthy();
-    estrella(fixture, 5).click();
-    fixture.detectChanges();
-    expect(botonEnviar(fixture).disabled).toBe(true);
+    // Se dice una vez: sin formulario ni botón apagados debajo del aviso.
+    expect(fixture.nativeElement.querySelector('[data-testid="estrella-5"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="enviar-calificacion"]')).toBeNull();
   });
 
   it('avisa cuando la OT ya tiene una reseña registrada', () => {

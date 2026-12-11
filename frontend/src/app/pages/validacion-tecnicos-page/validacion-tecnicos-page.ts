@@ -14,6 +14,7 @@ import { CargaError } from '../../shared/carga-error/carga-error';
 import { tienePermiso } from '../../core/permisos';
 import { AuthService } from '../../core/service/auth.service';
 import { crearAbridorArchivos } from '../../core/ui/abrir-archivo';
+import { Dialogo } from '../../shared/dialogo/dialogo';
 
 /** Actividad administrativa que cambia esta bandeja. */
 const TIPOS_VALIDACION: readonly TipoActividadAdmin[] = ['TECNICO_VALIDADO', 'TECNICO_VALIDACION_RECHAZADA'];
@@ -31,7 +32,7 @@ const MENSAJES_VALIDACION: Record<number, string> = {
 @Component({
   selector: 'app-validacion-tecnicos-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, ReactiveFormsModule, CargaError],
+  imports: [RouterLink, ReactiveFormsModule, CargaError, Dialogo],
   templateUrl: './validacion-tecnicos-page.html'
 })
 export class ValidacionTecnicosPage {

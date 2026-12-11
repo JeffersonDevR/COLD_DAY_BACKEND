@@ -42,7 +42,8 @@ public class ActualizarMiPerfilTecnicoUseCase {
                 .orElseThrow(() -> new PerfilTecnicoNoEncontradoException(usuarioId.valor()));
         tecnico.actualizarEspecialidades(request.categoriasServicio());
         if (request.numeroIdentificacion() != null && !request.numeroIdentificacion().isBlank()) {
-            tecnico.actualizarPerfil(request.numeroIdentificacion());
+            tecnico.actualizarDatosValidados(request.numeroIdentificacion(),
+                    tecnico.getCategoriasServicio(), tecnico.getCertificaciones());
         }
         tecnicoRepository.save(tecnico);
         return mapper.toResponse(usuario, tecnico);

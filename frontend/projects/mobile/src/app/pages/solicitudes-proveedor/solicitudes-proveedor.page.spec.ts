@@ -88,7 +88,6 @@ describe('SolicitudesProveedorPage (C1)', () => {
     const { fixture } = setup();
     expect(texto(fixture)).toContain('Gas R410A 900g');
     expect(texto(fixture)).toContain('Pendiente');
-    expect(texto(fixture)).toContain('Acepta con tu tiempo de llegada, despacha y confirma entregas');
   });
 
   it('acepta la oferta comprometiendo el ETA', () => {

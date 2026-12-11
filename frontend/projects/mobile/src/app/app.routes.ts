@@ -32,7 +32,7 @@ const PANTALLAS: Record<string, Pantalla> = {
   },
   insumos: {
     title: 'Insumos',
-    description: 'Los requerimientos de insumos de los técnicos que podés cotizar.',
+    description: 'Los requerimientos de insumos de los técnicos que puedes cotizar.',
   },
   documentos: {
     title: 'Documentos',
@@ -225,7 +225,7 @@ export const routes: Routes = [
   },
   {
     path: 'solo-web',
-    title: 'Usá la web · Cold Day',
+    title: 'Usa la web · Cold Day',
     canActivate: [authGuardMobile],
     loadComponent: () => import('./pages/solo-web/solo-web.page').then((m) => m.SoloWebPage),
   },

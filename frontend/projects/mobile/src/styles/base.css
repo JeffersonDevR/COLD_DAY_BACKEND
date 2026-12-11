@@ -19,6 +19,8 @@ ion-segment-button:focus-visible,
 
 ion-button {
   --border-radius: var(--cd-radius-control);
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 ion-card {
@@ -26,6 +28,12 @@ ion-card {
 border: 1px solid var(--cd-surface-border);
   border-radius: var(--cd-radius-card);
   box-shadow: none;
+}
+
+/* Título de barra: mismo tamaño en todas las pantallas apiladas; a 22 px se
+   cortaba («Nueva s…») a 320. */
+ion-title {
+  font-size: var(--cd-fs-lead);
 }
 
 ion-tab-bar {
@@ -52,7 +60,7 @@ ion-tab-bar {
   --background-hover: var(--ion-color-primary-tint);
   --background-activated: var(--ion-color-primary-shade);
   --color: #042f2e;
-  --border-radius: 8px;
+  --border-radius: var(--cd-radius-control);
   --padding-top: 0;
   --padding-bottom: 0;
   --box-shadow: 0 0 20px rgba(34, 211, 238, 0.25);
@@ -60,7 +68,7 @@ ion-tab-bar {
   min-height: 48px;
   margin: 0;
   font-family: var(--cd-font-headline);
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   letter-spacing: 0;
   text-transform: none;
@@ -78,7 +86,7 @@ ion-tab-bar {
 /* Loading state: spinner + explicit verb, never an empty button. */
 .cd-cta__loading {
   margin-left: 0.5rem;
-  font-size: 0.9375rem;
+  font-size: var(--cd-fs-body);
   font-weight: 700;
   letter-spacing: 0;
 }
@@ -93,8 +101,8 @@ ion-tab-bar {
 }
 
 .cd-cta--xl {
-  --border-radius: 12px;
-  border-radius: 12px;
+  --border-radius: var(--cd-radius-sm);
+  border-radius: var(--cd-radius-sm);
 }
 
 /* CTA secundaria: misma altura y radio, pero outline. En una cola de trabajo la
@@ -138,7 +146,7 @@ ion-tab-bar {
   --min-height: 44px;
   text-transform: none;
   font-family: var(--cd-font-body);
-  font-size: 0.875rem;
+  font-size: var(--cd-fs-body);
   font-weight: 600;
   letter-spacing: 0;
 }

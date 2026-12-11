@@ -4,16 +4,17 @@
       <ion-back-button defaultHref="/cliente/panel" text="" aria-label="Volver al panel"></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Seguimiento de la orden</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
             {{ orden.codigo || 'Orden de trabajo' }}
           </h1>
-          <span
-            class="cd-chip cd-chip--{{ tonoEstado(orden.estado) }}"
-            data-testid="ot-estado"
-          >{{ etiquetaEstado(orden.estado) }}</span>
+          @if (datoDominante()?.tipo !== 'estado') {
+            <span
+              class="cd-chip cd-chip--{{ tonoEstado(orden.estado) }}"
+              data-testid="ot-estado"
+            >{{ etiquetaEstado(orden.estado) }}</span>
+          }
         </div>
       } @else {
         <h1 class="cd-headline cd-ot-head__codigo">Orden de trabajo</h1>
@@ -29,21 +30,17 @@
 </ion-refresher>
   <!-- La carga nunca queda invisible: o hay contenido, o hay error con Reintentar. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando la orden…</p>
-    </div>
+    <cd-skeleton label="Cargando la orden…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
@@ -137,31 +134,6 @@
               <strong class="tnum">{{ formatoCop(tarifa) }}</strong>
             </p>
           }
-
-          <div class="cd-pago__medios" role="group" aria-label="Medio de pago">
-            <button
-              type="button"
-              class="cd-chip-pago"
-              [class.cd-chip-pago--activo]="medioPagoVisita() === 'EFECTIVO'"
-              [attr.aria-pressed]="medioPagoVisita() === 'EFECTIVO'"
-              data-testid="medio-efectivo"
-              (click)="medioPagoVisita.set('EFECTIVO')"
-            >
-              <ion-icon name="cash-outline" aria-hidden="true"></ion-icon>
-              Efectivo
-            </button>
-            <button
-              type="button"
-              class="cd-chip-pago"
-              [class.cd-chip-pago--activo]="medioPagoVisita() === 'TRANSFERENCIA'"
-              [attr.aria-pressed]="medioPagoVisita() === 'TRANSFERENCIA'"
-              data-testid="medio-transferencia"
-              (click)="medioPagoVisita.set('TRANSFERENCIA')"
-            >
-              <ion-icon name="card-outline" aria-hidden="true"></ion-icon>
-              Transferencia
-            </button>
-          </div>
         </ion-card-content>
       </ion-card>
     }
@@ -219,7 +191,7 @@
         <h2 class="cd-card__titulo">Servicio</h2>
         <div class="cd-ficha__fila">
           <span>Línea</span>
-          <strong>{{ orden.categoriaServicio.replaceAll('_', ' ') }}</strong>
+          <strong>{{ categoriaLabel(orden.categoriaServicio) }}</strong>
         </div>
         <div class="cd-ficha__fila">
           <span>Dirección</span>
@@ -237,23 +209,31 @@
         </div>
         @if (orden.presupuesto) {
           <div class="cd-ficha__total" data-testid="ficha-total-cotizado">
-            <span>Total cotizado</span>
-            <strong>$ {{ orden.presupuesto.total | number: '1.0-0' }} COP</strong>
+            <span>{{ etiquetaTotal(orden) }}</span>
+            <strong>$ {{ totalConVisita(orden)?.toLocaleString('es-CO') }} COP</strong>
           </div>
+          @if (saldoSinVisita(orden); as saldo) {
+            <div class="cd-ficha__fila" data-testid="saldo-por-pagar">
+              <span>{{ etiquetaSaldo(orden) }}</span>
+              <strong>$ {{ saldo.toLocaleString('es-CO') }} COP</strong>
+            </div>
+          }
         }
         <p class="cd-detalle__subtitulo">Falla reportada</p>
         <p class="cd-detalle__texto">{{ orden.descripcionFalla }}</p>
       </ion-card-content>
     </ion-card>
 
-    <!-- Regla de cancelación gratuita -->
-    <div class="cd-nota cd-nota--cancelacion" role="note">
-      <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-      <p>
-        <strong>Política de cancelación.</strong> Puedes cancelar mientras la orden no entre en
-        la fase de reparación física; a partir de ahí ya no es posible.
-      </p>
-    </div>
+    @if (puedeCancelar()) {
+      <!-- Regla de cancelación gratuita -->
+      <div class="cd-nota cd-nota--cancelacion" role="note">
+        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
+        <p>
+          <strong>Política de cancelación.</strong> Puedes cancelar mientras la orden no entre en
+          la fase de reparación física; a partir de ahí ya no es posible.
+        </p>
+      </div>
+    }
 
     <!-- Acciones secundarias: la principal vive en el pie. -->
     <div class="cd-acciones" data-testid="ot-acciones">
@@ -265,6 +245,19 @@
         >
           <ion-icon slot="start" name="star-outline" aria-hidden="true"></ion-icon>
           Calificar Servicio
+        </ion-button>
+      }
+
+      @if (orden.estado === 'FINALIZADA') {
+        <ion-button
+          fill="outline"
+          [href]="enlaceSoporte(orden.codigo ?? orden.id)"
+          target="_blank"
+          rel="noopener"
+          data-testid="cta-soporte"
+        >
+          <ion-icon slot="start" name="logo-whatsapp" aria-hidden="true"></ion-icon>
+          Reportar un problema
         </ion-button>
       }
 
@@ -282,6 +275,22 @@
         </ion-button>
       }
     </div>
+  }
+
+  @if (confirmandoVisita()) {
+    <cd-confirmar
+      titulo="¿Pagar la visita?"
+      [valor]="tarifaVisita() ? formatoCop(tarifaVisita()!) : null"
+      [texto]="
+        pagoVisitaReabreDespacho()
+          ? 'La orden vuelve a buscar un técnico disponible.'
+          : 'El técnico podrá iniciar el desplazamiento.'
+      "
+      accion="Pagar visita"
+      [pedirMedio]="true"
+      (confirmar)="pagarVisita($event!)"
+      (cerrar)="confirmandoVisita.set(false)"
+    />
   }
 
   <!-- Modal de cancelación -->
@@ -394,7 +403,7 @@
 <!-- Una sola acción rellena, en la zona del pulgar (DESIGN §4). Se retira con un
      modal abierto: el pie queda fuera de ion-content y se vería por encima. -->
 @if (ot(); as orden) {
-  @if (accionPrincipal() && !mostrarModalCancelar() && !mostrarModalDisputa()) {
+  @if (accionPrincipal() && !confirmandoVisita() && !mostrarModalCancelar() && !mostrarModalDisputa()) {
     <ion-footer class="cd-footer" data-testid="ot-pie">
       @switch (accionPrincipal()) {
         @case ('pagar-visita') {
@@ -404,7 +413,7 @@
             data-testid="pagar-visita"
             [attr.aria-busy]="pagandoVisita()"
             [disabled]="pagandoVisita()"
-            (click)="pagarVisita()"
+            (click)="confirmandoVisita.set(true)"
           >
             <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
             {{
@@ -427,10 +436,21 @@
             <ion-icon slot="start" name="cash-outline" aria-hidden="true"></ion-icon>
             Revisar Presupuesto
             @if (orden.presupuesto) {
-              ($ {{ orden.presupuesto.total | number: '1.0-0' }})
+              ($ {{ totalConVisita(orden)?.toLocaleString('es-CO') }})
             } @else {
               (sin presupuesto)
             }
+          </ion-button>
+        }
+        @case ('repetir') {
+          <ion-button
+            expand="block"
+            class="cd-cta"
+            data-testid="cta-solicitar-de-nuevo"
+            (click)="solicitarDeNuevo(orden)"
+          >
+            <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+            Solicitar de nuevo
           </ion-button>
         }
         @case ('acta') {

@@ -50,8 +50,8 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
  * that says what to do, never the raw backend message.
  */
 const MENSAJES_ACTA: Record<number, string> = {
-  409: 'El acta ya quedó registrada o la orden no está finalizada todavía. Actualizá la pantalla para ver el estado actual.',
-  400: 'La firma no es válida: volvé a dibujarla y registrá el acta de nuevo.',
+  409: 'El acta ya quedó registrada o la orden no está finalizada todavía. Actualiza la pantalla para ver el estado actual.',
+  400: 'La firma no es válida: vuelve a dibujarla y registra el acta de nuevo.',
   403: 'Esta orden no te pertenece, así que no puedes firmar su acta.',
 };
 
@@ -79,10 +79,16 @@ const MENSAJES_ACTA: Record<number, string> = {
  * split, the legal clause verbatim from the web, and a success that only
  * shows the server's verification code.
  */
+import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
+
 @Component({
   selector: 'app-pago-acta',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    SkeletonComponent,
+    ErrorAlertComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -156,6 +162,8 @@ export class PagoActaPage implements OnInit {
 
   readonly visitaPagada = computed<boolean>(() => this.ot()?.visitaPagada === true);
 
+  readonly saldoSinVisita = saldoSinVisita;
+  readonly etiquetaSaldo = etiquetaSaldo;
   /** Lo ya pagado por la visita y lo que falta por pagar del servicio. */
   readonly visitaAbonada = computed<number>(() =>
     this.visitaPagada() ? (this.tarifaVisita() ?? 0) : 0,
@@ -201,6 +209,15 @@ export class PagoActaPage implements OnInit {
    * `null` there is NO acta: the screen never invents a verification code.
    */
   readonly acta = signal<ActaGarantia | null>(null);
+
+  /** Firmada ahora o en una visita anterior: la orden también lo registra. */
+  readonly actaRegistrada = computed<boolean>(
+    () => this.acta() !== null || this.ot()?.actaFirmada === true,
+  );
+
+  readonly codigoActa = computed<string | null>(
+    () => this.acta()?.codigoVerificacion ?? this.ot()?.actaCodigoVerificacion ?? null,
+  );
 
   /** Request in flight: disables the CTA and blocks double submission. */
   readonly guardando = signal<boolean>(false);
@@ -369,7 +386,7 @@ export class PagoActaPage implements OnInit {
    * document failed when the real cause was a double tap.
    */
   registrarActa(): void {
-    if (this.guardando() || this.acta() || !this.hasFirma() || !this.esFinalizada()) {
+    if (this.guardando() || this.actaRegistrada() || !this.hasFirma() || !this.esFinalizada()) {
       return;
     }
 

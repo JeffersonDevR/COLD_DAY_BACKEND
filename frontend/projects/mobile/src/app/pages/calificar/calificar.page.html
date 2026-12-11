@@ -8,7 +8,6 @@
       ></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Calificar servicio</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
@@ -19,7 +18,6 @@
             data-testid="ot-estado"
           >{{ etiquetaEstado(orden.estado) }}</span>
         </div>
-        <p class="cd-hero__nota">Tu opinión actualiza la reputación del técnico</p>
       } @else {
         <h1 class="cd-headline cd-ot-head__codigo">Calificar servicio</h1>
       }
@@ -30,27 +28,23 @@
 <ion-content class="ion-padding">
   <!-- The load is never invisible: either content, or an error with Retry. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando la orden…</p>
-    </div>
+    <cd-skeleton label="Cargando la orden…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
     @if (!estaFinalizada()) {
       <section class="cd-alerta cd-alerta--info" role="status" data-testid="calificar-no-finalizada">
-        <h2 class="cd-alerta__titulo">Todavía no podés calificar</h2>
+        <h2 class="cd-alerta__titulo">Todavía no puedes calificar</h2>
         <p class="cd-alerta__texto">
           Podrás calificar cuando el servicio termine. Estado: {{ etiquetaEstado(orden.estado) }}.
         </p>
@@ -64,57 +58,59 @@
       </section>
     }
 
-    <ion-card class="cd-card">
-      <ion-card-content>
-        <h2 class="cd-headline">¿Cómo fue el servicio?</h2>
-        <div class="cd-estrellas" role="group" aria-label="Puntaje del servicio">
-          @for (n of [1, 2, 3, 4, 5]; track n) {
-            <button
-              type="button"
-              class="cd-estrella"
-              [class.cd-estrella--activa]="n <= estrellas()"
-              [attr.aria-label]="n + ' estrella' + (n === 1 ? '' : 's')"
-              [attr.aria-pressed]="n <= estrellas()"
-              (click)="elegirEstrellas(n)"
-              [attr.data-testid]="'estrella-' + n"
-            >
-              <ion-icon aria-hidden="true" [name]="n <= estrellas() ? 'star' : 'star-outline'"></ion-icon>
-            </button>
-          }
-        </div>
-        <p class="cd-estrellas__valor" data-testid="estrellas-valor">
-          {{ estrellas() === 0 ? 'Sin puntaje' : estrellas() + ' de 5' }}
-        </p>
+    @if (estaFinalizada()) {
+      <ion-card class="cd-card">
+        <ion-card-content>
+          <h2 class="cd-headline">¿Cómo fue el servicio?</h2>
+          <div class="cd-estrellas" role="group" aria-label="Puntaje del servicio">
+            @for (n of [1, 2, 3, 4, 5]; track n) {
+              <button
+                type="button"
+                class="cd-estrella"
+                [class.cd-estrella--activa]="n <= estrellas()"
+                [attr.aria-label]="n + ' estrella' + (n === 1 ? '' : 's')"
+                [attr.aria-pressed]="n <= estrellas()"
+                (click)="elegirEstrellas(n)"
+                [attr.data-testid]="'estrella-' + n"
+              >
+                <ion-icon aria-hidden="true" [name]="n <= estrellas() ? 'star' : 'star-outline'"></ion-icon>
+              </button>
+            }
+          </div>
+          <p class="cd-estrellas__valor" data-testid="estrellas-valor">
+            {{ estrellas() === 0 ? 'Sin puntaje' : estrellas() + ' de 5' }}
+          </p>
 
-        <h3 class="cd-calificar__subtitulo">¿Qué destacás?</h3>
-        <div class="cd-chips">
-          @for (tag of tagsDisponibles; track tag) {
-            <button
-              type="button"
-              class="cd-chip cd-chip--opcion"
-              [class.cd-chip--activo]="tieneTag(tag)"
-              [attr.aria-pressed]="tieneTag(tag)"
-              (click)="toggleTag(tag)"
-              [attr.data-testid]="'tag-' + $index"
-            >{{ tag }}</button>
-          }
-        </div>
+          <h3 class="cd-calificar__subtitulo">¿Qué destacas?</h3>
+          <div class="cd-chips">
+            @for (tag of tagsDisponibles; track tag) {
+              <button
+                type="button"
+                class="cd-chip cd-chip--opcion"
+                [class.cd-chip--activo]="tieneTag(tag)"
+                [attr.aria-pressed]="tieneTag(tag)"
+                (click)="toggleTag(tag)"
+                [attr.data-testid]="'tag-' + $index"
+              >{{ tag }}</button>
+            }
+          </div>
 
-        <h3 class="cd-calificar__subtitulo">Comentario (opcional)</h3>
-        <ion-textarea
-          [formControl]="comentarioCtrl"
-          [autoGrow]="true"
-          [maxlength]="1000"
-          placeholder="Contanos cómo fue el servicio"
-          aria-label="Comentario"
-          data-testid="comentario"
-        ></ion-textarea>
-      </ion-card-content>
-    </ion-card>
+          <h3 class="cd-calificar__subtitulo">Comentario (opcional)</h3>
+          <ion-textarea
+            [formControl]="comentarioCtrl"
+            [autoGrow]="true"
+            [maxlength]="1000"
+            placeholder="Cuéntanos cómo fue el servicio"
+            aria-label="Comentario"
+            data-testid="comentario"
+          ></ion-textarea>
+        </ion-card-content>
+      </ion-card>
+    }
   }
 </ion-content>
 
-@if (ot(); as orden) {
+@if (ot() && estaFinalizada()) {
   <ion-footer class="cd-footer">
     <ion-button
       expand="block"

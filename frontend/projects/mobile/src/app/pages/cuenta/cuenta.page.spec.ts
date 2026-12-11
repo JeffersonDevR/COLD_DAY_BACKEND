@@ -199,3 +199,17 @@ describe('CuentaPage', () => {
     expect(texto(fixture, 'cuenta-perfiles-habilitados')).toContain('3 de 3 perfiles habilitados');
   });
 });
+
+describe('CuentaPage · ayuda', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('ofrece «Ayuda y contacto» por el WhatsApp de la empresa, en cualquier modo', () => {
+    const { fixture } = setup({ disponibles: ['PROVEEDOR'], actual: 'PROVEEDOR' });
+    const boton = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="ayuda"]');
+
+    expect(boton?.textContent).toContain('Ayuda y contacto');
+    expect((boton as unknown as { href: string }).href).toBe(
+      'https://wa.me/573108492014?text=Hola%2C%20necesito%20ayuda%20con%20la%20app.',
+    );
+  });
+});

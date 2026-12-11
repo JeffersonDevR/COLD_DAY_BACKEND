@@ -31,6 +31,7 @@ import { SseService } from '@core/service/sse.service';
 import { mensajeErrorGeolocation } from '@core/service/geolocation.service';
 import { TecnicoPresenciaService } from '@core/service/tecnico-presencia.service';
 import { TecnicosApi } from '@core/service/tecnicos-api';
+import { OtApi } from '@core/service/ot-api';
 import { cargarTecnicoAutenticado } from '@core/service/tecnico-sesion';
 import { pollVisibleTab } from '@core/service/visible-tab-polling';
 import { categoriaLabel } from '@core/ui/labels';
@@ -41,13 +42,14 @@ import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
+import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 import { PageComponent } from '../../shared/ui/page/page';
 import { Observable, tap, switchMap, of } from 'rxjs';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 
 /** Only a 409 proves another technician took the order first. */
 const MENSAJES_ACEPTAR_OFERTA: Record<number, string> = {
-  409: 'Esta orden ya fue tomada por otro técnico en el perímetro.',
+  409: 'Esta orden ya la tomó otro técnico.',
 };
 
 /** B1 — Offer radar for the technician (broadcast, first to accept wins). */
@@ -55,6 +57,7 @@ const MENSAJES_ACEPTAR_OFERTA: Record<number, string> = {
   selector: 'app-ofertas-tecnico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    ConfirmarComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -75,6 +78,7 @@ const MENSAJES_ACEPTAR_OFERTA: Record<number, string> = {
 })
 export class OfertasTecnicoPage implements OnInit {
   private readonly tecnicosApi = inject(TecnicosApi);
+  private readonly otApi = inject(OtApi);
   private readonly toast = inject(MobileToastService);
   private readonly router = inject(Router);
   private readonly sse = inject(SseService);
@@ -95,6 +99,13 @@ export class OfertasTecnicoPage implements OnInit {
 
   /** Auxiliares por OT; 0 = aceptar sin ayudantes. */
   private readonly auxiliaresPorOt = signal<Record<string, number>>({});
+
+  /** Oferta que espera confirmación antes de aceptarse. */
+  readonly porConfirmar = signal<OfertaTecnicoResponse | null>(null);
+
+  /** Tarifa de visita estimada por OT; sin estimación no se muestra valor. */
+  private readonly visitas = signal<Record<string, number>>({});
+  private readonly visitasPedidas = new Set<string>();
 
   readonly auxiliaresMax = AUXILIARES_MAX;
   readonly auxiliaresOpciones = Array.from({ length: AUXILIARES_MAX + 1 }, (_, i) => i);
@@ -140,7 +151,7 @@ export class OfertasTecnicoPage implements OnInit {
       this.tecnicosApi.getOfertasParaTecnico(id).pipe(
         tap((ofertas) => {
           this.errorCarga.set(false);
-          this.ofertas.set(ofertas);
+          this.mostrar(ofertas);
         }),
       );
     const tecnico = this.tecnico();
@@ -152,6 +163,18 @@ export class OfertasTecnicoPage implements OnInit {
   };
 
   ngOnInit(): void {
+    this.cargarPerfil();
+
+    this.escucharOfertas();
+
+    pollVisibleTab()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.cargarOfertas(false));
+  }
+
+  /** Sin perfil no hay radar: el fallo se dice, no se confunde con «sin ofertas». */
+  private cargarPerfil(): void {
+    this.cargando.set(true);
     cargarTecnicoAutenticado(
       this.tecnicosApi,
       (tecnico) => {
@@ -162,17 +185,11 @@ export class OfertasTecnicoPage implements OnInit {
           this.cargando.set(false);
         }
       },
-      (err) => {
+      () => {
         this.cargando.set(false);
-        void avisarErrorAccion(this.toast, 'No pudimos cargar tu perfil de técnico', err);
+        this.errorCarga.set(true);
       },
     );
-
-    this.escucharOfertas();
-
-    pollVisibleTab()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.cargarOfertas(false));
   }
 
   private cargarOfertas(inicial: boolean): void {
@@ -186,7 +203,7 @@ export class OfertasTecnicoPage implements OnInit {
       next: (ofertas) => {
         this.errorCarga.set(false);
         this.cargando.set(false);
-        this.ofertas.set(ofertas);
+        this.mostrar(ofertas);
       },
       error: () => {
         this.cargando.set(false);
@@ -196,9 +213,47 @@ export class OfertasTecnicoPage implements OnInit {
     });
   }
 
+  private mostrar(ofertas: OfertaTecnicoResponse[]): void {
+    this.ofertas.set(ofertas);
+    for (const oferta of ofertas) this.estimarVisita(oferta);
+  }
+
+  /** Una consulta por oferta; si falla se vuelve a intentar en la siguiente carga. */
+  private estimarVisita(oferta: OfertaTecnicoResponse): void {
+    const { id, punto } = oferta.ot;
+    if (punto?.latitud == null || punto.longitud == null || this.visitasPedidas.has(id)) return;
+    this.visitasPedidas.add(id);
+    this.otApi.estimarTarifa(punto).subscribe({
+      next: ({ tarifa, fueraDeRango }) => {
+        if (!fueraDeRango && tarifa != null) {
+          this.visitas.update((mapa) => ({ ...mapa, [id]: tarifa }));
+        }
+      },
+      error: () => this.visitasPedidas.delete(id),
+    });
+  }
+
+  visitaDe(otId: string): string | null {
+    const tarifa = this.visitas()[otId];
+    return tarifa == null ? null : `Visita estimada: $ ${tarifa.toLocaleString('es-CO')} COP`;
+  }
+
+  resumenOferta(oferta: OfertaTecnicoResponse): string {
+    const visita = this.visitaDe(oferta.ot.id);
+    return [
+      `${categoriaLabel(oferta.ot.categoriaServicio)} en ${oferta.ot.direccion}`,
+      `Auxiliares: ${this.auxiliaresDe(oferta.ot.id)}`,
+      ...(visita ? [visita] : []),
+    ].join('. ') + '.';
+  }
+
   reintentar(): void {
     this.errorCarga.set(false);
-    this.cargarOfertas(true);
+    if (this.tecnico()) {
+      this.cargarOfertas(true);
+    } else {
+      this.cargarPerfil();
+    }
   }
 
   private escucharOfertas(): void {
@@ -230,6 +285,7 @@ export class OfertasTecnicoPage implements OnInit {
   }
 
   aceptar(oferta: OfertaTecnicoResponse): void {
+    this.porConfirmar.set(null);
     const tecnico = this.tecnico();
     if (!tecnico) {
       void this.toast.error('Error', 'No encontramos tu perfil de técnico.');

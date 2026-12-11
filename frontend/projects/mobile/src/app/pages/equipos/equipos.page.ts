@@ -52,10 +52,10 @@ import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recar
     MarcaBarraComponent,
   ],
   template: `
-    <cd-page>
+    <cd-page titulo="Historial">
       <ion-header class="cd-header" cdHeader>
         <ion-toolbar>
-          <cd-marca pantalla="Historial" chip="Cliente" />
+          <cd-marca chip="Cliente" />
         </ion-toolbar>
       </ion-header>
 

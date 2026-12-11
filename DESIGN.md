@@ -95,8 +95,8 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 
 | Medida | Móvil (Ionic) | Web consola |
 |---|---|---|
-| Radio tarjeta | 16 px (`--cd-radius`) | 12 px |
-| Radio intermedio / control | 12 / 8 px | — / 8 px |
+| Radio tarjeta | 12 px (`--cd-radius-card`) | 12 px |
+| Radio de control y bloques internos | 8 px (`--cd-radius-control`) | 8 px |
 | Overlay / modal | 16 px | 16 px |
 | Pastilla | 999 px | 999 px |
 | Badge | — | 4 px |
@@ -113,13 +113,17 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 
 ## 3. Tipografía
 
-| Rol | Familia | Tamaño | Peso | Notas |
-|---|---|---|---|---|
-| Título de pantalla | Space Grotesk | 20–22 (web 32) | 700 | uno por pantalla |
-| Título de tarjeta | Space Grotesk, **frase** | 15–16 | 700 | **no** mono, **no** mayúsculas |
-| Cuerpo | Inter | 14–15 | 400 | largo máx. 70ch |
-| Etiqueta / overline | Inter | 12 | 600 | tracking .06em; mayúsculas solo ≤24 car. |
-| Dato máquina | Space Mono | 12 | 500 | ID, monto, hora, coordenadas, matrícula |
+Escala móvil cerrada de **5 tamaños** (aprobada por el dueño el 2026-12-10). Todo texto usa un token; ningún `font-size` literal. *(Cambiado: había 31 valores distintos.)*
+
+| Token móvil | px | Rol | Familia | Peso | Notas |
+|---|---|---|---|---|---|
+| `--cd-fs-title` | 22 (web 32) | Título de pantalla | Space Grotesk | 700 | uno por pantalla |
+| `--cd-fs-heading` | 20 | Montos y cifras destacadas, título de héroe | Space Grotesk | 700 | cifras tabulares |
+| `--cd-fs-lead` | 16 | Título de tarjeta y de vacío, botón, campo | Space Grotesk (título), Inter | 600–700 | frase; **no** mono, **no** mayúsculas |
+| `--cd-fs-body` | 14 | Cuerpo y ayuda | Inter | 400 | largo máx. 70ch |
+| `--cd-fs-label` | 12 | Etiqueta de sección, chip, dato máquina | Inter o Space Mono | 500–600 | mayúsculas solo ≤24 car. |
+
+Los iconos no son texto y no usan estos tokens. La marca (`cd-wordmark`) es la única excepción tipográfica.
 
 - **UI-T1 — Piso de 12 px.** Nada por debajo, incluidas micro-etiquetas y ejes de gráficos. Si no cabe, el texto es demasiado largo. *(Automática.)*
 - **UI-T2 — Techo de 700.** Prohibidos `font-black`, `font-extrabold`, 800, 900. *(Automática.)*
@@ -156,7 +160,7 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 | Componente | Clase / archivo | Regla |
 |---|---|---|
 | Contenedor de página | `cd-page`, `shared/ui/page` | shell único de las pantallas principales: `[cdHeader]`, héroe por `titulo`/`subtitulo` + `[cdHeroAcciones]`, `[cdFooter]`; `display:contents` para no romper el flex de `.ion-page` |
-| Barra de marca | `.cd-marca`, `shared/ui/marca-barra` | identidad Cold Day · Ops + etiqueta de pantalla + chip de contexto (Stitch); **estándar de las pantallas de tabs**, va en `[cdHeader]` sobre el héroe. Es chrome de AppBar, no eyebrow de título (UI-T5 aplica al título de pantalla) |
+| Barra de marca | `.cd-marca`, `shared/ui/marca-barra` | solo marca «Cold Day» + chip de modo; **sin rótulo de pantalla** (repetía el título: «Gestión / Gestión»). Estándar de las pantallas de tabs, va en `[cdHeader]`. *(Cambiado 2026-12-10.)* |
 | AppBar / header | `.cd-header` | sticky, ≥56 px, safe-area arriba |
 | Footer con CTA | `.cd-footer` | fijo, zona del pulgar, safe-area abajo, helper 12 px encima |
 | Tab bar | `ion-tab-bar.cd-tab-bar` | ≥44 px por tab, etiqueta en frase 12 px, `aria-current` |
@@ -169,8 +173,11 @@ Principios (resumen de `PRODUCT.md`): el registro es la verdad · estados honest
 | Vacío / carga / error | `shared/ui`: `empty-state`, `skeleton`, `loading`, `error-alert` | **obligatorios** en toda lista (UI-X6) |
 | Timeline | `shared/ui/service-timeline` | nodos con etiqueta |
 | Modal | `.cd-modal*` | foco atrapado, Escape cierra |
+| Confirmación | `cd-confirmar`, `shared/ui/confirmar` | obligatoria antes de finalizar, aprobar un presupuesto o pagar: valor, consecuencia y botón con el verbo. Si pide medio de pago, **ninguno viene preseleccionado**. Mientras está abierta se oculta el pie. *(2026-12-10.)* |
 
-**Regla de organización única:** todas las pantallas de **tab** (panel, mis órdenes, cuenta, radar, mis OTs, gestión, insumos, documentos) usan `cd-page` con esta jerarquía: **barra de marca → título → resumen → filtros → cards → CTA**, adaptada al contenido. La barra de marca (`cd-marca`) es chrome de AppBar y va primero; el título de pantalla no lleva eyebrow encima (UI-T5); los eyebrows son solo de sección. Las pantallas sin CTA de pie (cuenta, colas) mantienen sus acciones junto a su sección, sin inventar un footer.
+**Regla de organización única:** todas las pantallas de **tab** (panel, mis órdenes, cuenta, radar, mis OTs, gestión, insumos, documentos) usan `cd-page` con esta jerarquía: **barra de marca (cabecera) → título y, si aporta, un subtítulo (contenido, nunca dentro de la cabecera) → resumen → filtros → cards → CTA**. Sin rótulos sobre el título; los rótulos son solo de sección. Las pantallas sin CTA de pie (cuenta, colas) mantienen sus acciones junto a su sección.
+
+**Botones (aprobado 2026-12-10):** frase, sin mayúsculas ni `letter-spacing`. Relleno cian = la única acción primaria; secundaria = contorno; terciaria = texto. Dentro de un vacío o un aviso, la acción es de contorno si la pantalla ya tiene otra rellena.
 
 ### 5.1 Plantillas de pantalla (homogeneidad)
 
@@ -179,7 +186,7 @@ Cada pantalla nueva o migrada elige **una**; no mezcla ni inventa estructura.
 | Plantilla | Cuándo | Estructura | Estados obligatorios |
 |---|---|---|---|
 | **Cola** (lista de trabajo) | panel, radar, mis OTs, insumos, documentos, liquidaciones | `cd-page` + `cd-marca` + resumen/filtros + tarjetas (`<a>`/`<button>`) + `ion-refresher` | skeleton con la forma de la lista · vacío (1 línea + 1 acción) · error + reintentar |
-| **Detalle** (una OT, un acta) | seguimiento, ejecución, diagnóstico, pago | `ion-header.cd-header` con `ion-back-button` (UI-N2) + héroe compacto (código + chip de estado) + secciones en tarjetas + **CTA en `cd-footer`** si hay acción | deslizar para recargar (`cdRecargar`) · skeleton de la OT · error de carga + reintentar · estado vacío de cada sección |
+| **Detalle** (una OT, un acta) | seguimiento, ejecución, diagnóstico, pago | `ion-header.cd-header` con `ion-back-button` (UI-N2) + héroe compacto (código + chip de estado, **sin rótulo ni subtítulo fijo**; el chip se omite si el dato dominante ya dice el estado) + secciones en tarjetas + **CTA en `cd-footer`** si hay acción | deslizar para recargar (`cdRecargar`) · skeleton de la OT · error de carga + reintentar · estado vacío de cada sección |
 | **Formulario** | cuenta, perfil técnico, calificar | `cd-header` + `.cd-form` (etiqueta visible, error con `aria-describedby`/`aria-invalid`) + **guardar en `cd-footer`** | cargando · error de guardado junto al campo · éxito explícito |
 | **Asistente** | solicitar servicio | pasos con `Continuar` fijo en footer, hint «Desliza para volver», progreso real (nunca falso) | por paso: validación inline |
 | **Auth / salida** | login, registro, solo-web | sin tabs; layout centrado; `--cd-shell-max` | error inline `role="alert"`, bloqueo de doble envío |
@@ -214,13 +221,14 @@ Toda pantalla con datos remotos implementa los 8 estados: default, hover, `focus
 
 ## 7. Copy y localización
 
-- **UI-L1 — Tuteo, no voseo.** El producto habla de "tú" (`tienes`, `puedes`, `elige`, `crea`). `PRODUCT.md` lo fija. El código móvil actual está en voseo ("tenés", "pedí"): es **deuda** (techo en baseline, hoy 40 mobile/19 web). Todo texto **nuevo** va en tuteo. Migrar una pantalla = cambiar copy **y** su spec en el mismo commit. *(Automática.)*
+- **UI-L1 — Tuteo, no voseo.** El producto habla de "tú" (`tienes`, `puedes`, `elige`, `crea`). `PRODUCT.md` lo fija. El voseo quedó en cero en web y móvil (techo en baseline): no puede volver. Cambiar un texto = cambiar copy **y** su spec en el mismo commit. *(Automática.)*
 - **UI-L2 — Mercado Colombia.** Cero términos argentinos: heladera→nevera, lavarropas→lavadora, service→mantenimiento, CUIT→NIT, AFIP→DIAN, CBU/CVU→cuenta bancaria, `.com.ar`/`+54`→`.co`/`+57`, Mercado Pago→Nequi/Daviplata. *(Automática; hoy 0.)*
 - Formatos `es-CO`: `$1.240.000 COP`, `1,4 km`, hora `10:30`, fechas `es-CO`.
 - Los `tel:` y los dominios de correo son lo más caro: marcan a otro país y no se ven en una revisión visual.
 - **No inventes** precios, SLA de llegada, política de reembolso, testimonios, calificaciones no calculadas ni métricas (ver "Absences" en `PRODUCT.md`).
 - Vocabulario fijo: OT, consignación, liquidación, acta, dictamen, comisión de plataforma, proveedor auxiliar, garantía (90 días).
 - Errores: nombran qué falló y qué hacer; nunca el mensaje crudo del backend (`mensajeErrorAccion`).
+- **UI-L3 — Conciso (aprobado 2026-12-10).** Un estado se dice **una vez** por pantalla. Subtítulo solo si añade algo que el título no dice (máx. 1 frase). Vacío y aviso: título + 1 frase corta + máx. 1 acción. Sin jerga («Ops», «B2C», «broadcast») ni explicaciones de cómo funciona el sistema.
 
 ---
 

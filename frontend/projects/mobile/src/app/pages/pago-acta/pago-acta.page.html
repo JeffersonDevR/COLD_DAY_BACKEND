@@ -8,7 +8,6 @@
       ></ion-back-button>
     </ion-buttons>
     <div class="cd-hero cd-hero--compacto">
-      <p class="cd-eyebrow">Pago y acta de garantía</p>
       @if (ot(); as orden) {
         <div class="cd-ot-head">
           <h1 class="cd-headline cd-ot-head__codigo" data-testid="ot-codigo">
@@ -19,9 +18,6 @@
             data-testid="ot-estado"
           >{{ etiquetaEstado(orden.estado) }}</span>
         </div>
-        <p class="cd-hero__nota">
-          Certificación de entrega a satisfacción con 90 días de amparo
-        </p>
       } @else {
         <h1 class="cd-headline cd-ot-head__codigo">Pago y acta de garantía</h1>
       }
@@ -36,24 +32,31 @@
 </ion-refresher>
   <!-- The load is never invisible: either content, or an error with Retry. -->
   @if (cargandoInicial()) {
-    <div class="cd-cargando" data-testid="ot-cargando">
-      <ion-spinner name="dots"></ion-spinner>
-      <p class="cd-muted">Cargando la orden…</p>
-    </div>
+    <cd-skeleton label="Cargando la orden…" testId="ot-cargando" />
   }
 
   @if (otErrorCarga(); as errorCarga) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ot-error">
-      <h2 class="cd-alerta__titulo">No pudimos cargar la orden</h2>
-      <p class="cd-alerta__texto">{{ errorCarga }}</p>
-      <ion-button class="cd-cta" data-testid="ot-reintentar" (click)="reintentarCargaOt()">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
+    <cd-error-alert
+      titulo="No pudimos cargar la orden"
+      [texto]="errorCarga"
+      testId="ot-error"
+      accionTestId="ot-reintentar"
+      (reintentar)="reintentarCargaOt()"
+    />
   }
 
   @if (ot(); as orden) {
+    @if (orden.estado === 'CANCELADA') {
+      <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="orden-cancelada">
+        <h2 class="cd-alerta__titulo">Orden cancelada</h2>
+        <p class="cd-alerta__texto">
+          Esta orden se canceló. No hay acta ni total del servicio.
+          @if (orden.tarifaVisita != null) {
+            Cargo de visita: {{ formatoTotal(orden.tarifaVisita) }}{{ visitaPagada() ? ' (pagado)' : '' }}.
+          }
+        </p>
+      </section>
+    } @else {
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande tnum">
         {{ orden.presupuesto ? formatoTotal(totalMonto()) : 'Por confirmar' }}
@@ -86,7 +89,11 @@
                 </p>
               } @else if (visitaPagada()) {
                 <p class="cd-desglose__nota cd-desglose__nota--ok">
-                  Pagada: el técnico ya puede iniciar el desplazamiento.
+                  {{
+                    orden.estado === 'ASIGNADA'
+                      ? 'Pagada: el técnico ya puede iniciar el desplazamiento.'
+                      : 'Pagada.'
+                  }}
                 </p>
               }
             </div>
@@ -118,19 +125,25 @@
             <strong data-testid="costo-total">{{ formatoTotal(totalMonto()) }}</strong>
           </div>
 
-          @if (visitaAbonada()) {
+          @if (visitaAbonada() && saldoSinVisita(orden, tarifaVisita()) !== null) {
             <div class="cd-desglose__fila" data-testid="visita-abonada">
               <div class="cd-desglose__detalle">
                 <span class="cd-desglose__nombre">Visita ya pagada</span>
               </div>
               <span class="cd-desglose__valor">− {{ formatoMoneda(visitaAbonada()) }}</span>
             </div>
-            <div class="cd-desglose__total">
-              <span>Saldo por pagar</span>
+            <div class="cd-desglose__total" data-testid="saldo-por-pagar">
+              <span>{{ etiquetaSaldo(orden) }}</span>
               <strong data-testid="saldo-pendiente">{{ formatoTotal(saldoPendiente()) }}</strong>
             </div>
           }
         </div>
+
+        @if (esFinalizada() && orden.presupuesto) {
+          <p class="cd-desglose__nota cd-desglose__nota--ok" data-testid="cobro-registrado">
+            Cobro registrado al finalizar el servicio.
+          </p>
+        }
 
         @if (!orden.presupuesto) {
           <p class="cd-desglose__nota cd-presupuesto-nota">
@@ -150,7 +163,8 @@
       </section>
     }
 
-    <!-- Acta de garantía: document and digital signature -->
+    <!-- Acta de garantía: solo existe cuando el servicio terminó. -->
+    @if (esFinalizada()) {
     <ion-card class="cd-acta">
       <ion-card-content>
         <div class="cd-acta__encabezado">
@@ -184,6 +198,7 @@
         </div>
 
         <!-- Digital signature (Pointer Events) -->
+        @if (!actaRegistrada()) {
         <div class="cd-firma">
           <div class="cd-firma__cabecera">
             <span class="cd-firma__label" id="firma-label">
@@ -225,12 +240,14 @@
           </div>
         </div>
 
+        }
+
         <!-- Estado del acta (el CTA vive en el footer fijo) -->
         <div class="cd-acta__acciones">
-          @if (acta(); as actaFirmada) {
+          @if (actaRegistrada()) {
             <p class="cd-acta__codigo" data-testid="acta-codigo" role="status">
               Acta registrada. Código de verificación:
-              <strong>{{ actaFirmada.codigoVerificacion }}</strong>
+              <strong>{{ codigoActa() }}</strong>
             </p>
           } @else {
             <p class="cd-muted cd-acta__sin-firma">
@@ -240,6 +257,8 @@
         </div>
       </ion-card-content>
     </ion-card>
+    }
+    }
   }
 
   <ion-button expand="block" fill="outline" class="cd-volver" data-testid="volver-ot" (click)="volver()">
@@ -248,20 +267,20 @@
   </ion-button>
 </ion-content>
 
-@if (ot(); as orden) {
+@if (esFinalizada()) {
   <ion-footer class="cd-footer">
     <ion-button
       expand="block"
       class="cd-cta"
       data-testid="registrar-acta"
       [attr.aria-busy]="guardando()"
-      [disabled]="!hasFirma() || guardando() || !!acta() || !esFinalizada()"
+      [disabled]="!hasFirma() || guardando() || actaRegistrada()"
       (click)="registrarActa()"
     >
       @if (guardando()) {
         <ion-spinner name="dots" aria-hidden="true"></ion-spinner>
         <span class="cd-cta__loading">Registrando el acta…</span>
-      } @else if (acta()) {
+      } @else if (actaRegistrada()) {
         <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
         Acta registrada
       } @else {

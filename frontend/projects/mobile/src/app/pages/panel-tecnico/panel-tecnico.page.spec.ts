@@ -472,3 +472,48 @@ describe('PanelTecnicoPageMobile (B2)', () => {
     });
   });
 });
+
+describe('disponibilidad que el técnico puede creer', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const montar = (stub: Record<string, unknown>, perfil: Partial<TecnicoResponse> = {}) => {
+    TestBed.resetTestingModule();
+    const { fixture } = setup({
+      presencia: presenciaStub(stub),
+      tecnicoApi: { getMiPerfil: vi.fn(() => of(tecnico(perfil))) },
+    });
+    const html = fixture.nativeElement as HTMLElement;
+    return {
+      chip: html.querySelector('cd-marca')?.textContent ?? '',
+      estado: html.querySelector('.cd-estado')?.textContent ?? '',
+    };
+  };
+  const compartiendo = { modo: signal('compartiendo'), compartirUbicacion: signal(true) };
+
+  it('con ubicación y aprobado dice Disponible', () => {
+    expect(montar(compartiendo).chip).toContain('Disponible');
+  });
+
+  it('con la ubicación apagada no dice Disponible y explica qué falta', () => {
+    const vista = montar({});
+
+    expect(vista.chip).toContain('Sin ubicación');
+    expect(vista.chip).not.toContain('Disponible');
+    expect(vista.estado).toContain('No recibirás ofertas hasta activar tu ubicación.');
+  });
+
+  it('con el permiso negado no afirma que los clientes lo ven', () => {
+    const vista = montar({ ...compartiendo, motivo: signal('Permiso de ubicación denegado.') });
+
+    expect(vista.chip).toContain('Sin ubicación');
+    expect(vista.estado).not.toContain('Visible para clientes cercanos');
+    expect(vista.estado).toContain('No podemos leer tu ubicación');
+  });
+
+  it('sin documentos aprobados tampoco dice Disponible', () => {
+    const vista = montar(compartiendo, { estadoValidacion: 'PENDIENTE' });
+
+    expect(vista.chip).toContain('Sin aprobar');
+    expect(vista.estado).toContain('No recibirás ofertas hasta que aprueben tus documentos.');
+  });
+});

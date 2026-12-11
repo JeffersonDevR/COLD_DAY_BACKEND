@@ -379,6 +379,8 @@ export interface OtApiResponse {
   tecnicoNombre: string | null;
   /** Teléfono del técnico asignado; solo en el detalle de la OT. */
   tecnicoTelefono?: string | null;
+  /** Solo en el detalle que lee el técnico asignado con la orden en curso. */
+  clienteTelefono?: string | null;
   /** Calificación que el cliente dejó sobre esta OT (null si todavía no calificó). */
   calificacionEstrellas?: number | null;
   calificacionComentario?: string | null;
