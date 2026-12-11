@@ -610,3 +610,56 @@ transition-duration: 0.01ms;
   margin-top: var(--cd-space-5);
 }
 
+/* Filtros de una lista: píldoras tocables (≥44 px) que se deslizan en horizontal
+   si no caben. La elegida lleva tinte cian (se toca) y `aria-pressed`, nunca solo color. */
+.cd-filtros-chips {
+  display: flex;
+  gap: var(--cd-space-2);
+  margin: 0 calc(-1 * var(--cd-space-4)) var(--cd-space-4);
+  padding: 0 var(--cd-space-4) 0.15rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cd-filtros-chips::-webkit-scrollbar {
+  display: none;
+}
+
+.cd-filtro-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--cd-line-strong);
+  border-radius: 999px;
+  background: var(--cd-surface);
+  color: var(--cd-text-3);
+  font-family: var(--cd-font-body);
+  font-size: var(--cd-fs-body);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cd-filtro-chip .tnum {
+  font-size: var(--cd-fs-label);
+  color: var(--cd-text-4);
+}
+
+.cd-filtro-chip[aria-pressed="true"] {
+  border-color: rgba(34, 211, 238, 0.7);
+  background: rgba(34, 211, 238, 0.16);
+  color: var(--cd-action);
+  font-weight: 600;
+}
+
+.cd-filtro-chip[aria-pressed="true"] .tnum {
+  color: var(--cd-action);
+}
+
+.cd-filtro-chip:focus-visible {
+  outline: 2px solid var(--cd-action);
+  outline-offset: 2px;
+}
+

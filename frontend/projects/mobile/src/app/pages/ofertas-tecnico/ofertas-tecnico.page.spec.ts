@@ -398,3 +398,52 @@ describe('OfertasTecnicoPage · falla el perfil', () => {
     expect(html.querySelector('[data-testid="radar-error"]')).toBeNull();
   });
 });
+
+describe('Radar: el bloqueo por liquidación se revisa', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const bloqueo = (fixture: ComponentFixture<OfertasTecnicoPage>) =>
+    fixture.nativeElement.querySelector('[data-testid="radar-bloqueado"]');
+
+  it('al volver a la pestaña, si la consignación ya se aprobó, quita «Operación bloqueada»', () => {
+    const getMiPerfil = vi
+      .fn()
+      .mockReturnValueOnce(of(tecnico({ estadoOperativo: 'BLOQUEADO_POR_LIQUIDACION' })))
+      .mockReturnValue(of(tecnico({ estadoOperativo: 'FUERA_DE_SERVICIO' })));
+    const { fixture } = setup({ tecnicoApi: { getMiPerfil } });
+    expect(bloqueo(fixture)).not.toBeNull();
+
+    fixture.componentInstance.ionViewWillEnter();
+    fixture.detectChanges();
+
+    expect(bloqueo(fixture)).toBeNull();
+  });
+
+  it('deslizar trae el perfil aunque ya estuviera cargado', () => {
+    const getMiPerfil = vi
+      .fn()
+      .mockReturnValueOnce(of(tecnico({ estadoOperativo: 'BLOQUEADO_POR_LIQUIDACION' })))
+      .mockReturnValue(of(tecnico({ estadoOperativo: 'FUERA_DE_SERVICIO' })));
+    const { fixture } = setup({ tecnicoApi: { getMiPerfil } });
+
+    fixture.componentInstance.recargar().subscribe();
+    fixture.detectChanges();
+
+    expect(bloqueo(fixture)).toBeNull();
+  });
+
+  it('si el perfil falla al deslizar, conserva el que había y actualiza las ofertas', () => {
+    const getMiPerfil = vi
+      .fn()
+      .mockReturnValueOnce(of(tecnico()))
+      .mockReturnValue(throwError(() => new ApiHttpError('boom', 500)));
+    const { fixture, api } = setup({ tecnicoApi: { getMiPerfil } });
+    const error = vi.fn();
+
+    fixture.componentInstance.recargar().subscribe({ error });
+
+    expect(error).not.toHaveBeenCalled();
+    expect(api.getOfertasParaTecnico).toHaveBeenCalledTimes(2);
+    expect(fixture.componentInstance.tecnico()?.id).toBe('tec-1');
+  });
+});

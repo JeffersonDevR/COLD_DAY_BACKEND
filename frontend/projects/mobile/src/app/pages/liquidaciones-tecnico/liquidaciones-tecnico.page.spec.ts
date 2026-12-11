@@ -292,7 +292,8 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
       expect(q(fixture, 'liquidaciones-contenido')!.hasAttribute('hidden')).toBe(false);
     });
 
-    it('el encabezado plegado resume la comisión por consignar y las liquidaciones en verificación', () => {
+    // El monto por consignar ya lo dice el aviso de arriba (UI-L3: un estado, una vez).
+    it('el encabezado plegado resume el historial, sin repetir el monto del aviso', () => {
       const { fixture } = setup({
         lista: [
           liquidacion({ id: 'L-1', comision: 15_000 }),
@@ -301,8 +302,35 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
       });
 
       const resumen = q(fixture, 'liquidaciones-resumen')!.textContent ?? '';
-      expect(resumen).toContain('15.000');
+      expect(resumen).not.toContain('15.000');
       expect(resumen).toContain('1 en verificación');
+    });
+
+    it('la consignación activa se ve arriba, sin abrir el historial', () => {
+      const { fixture } = setup({
+        lista: [
+          liquidacion({ id: 'L-viejo', estado: 'APROBADA', fechaRegistro: '2026-10-01T10:00:00Z' }),
+          liquidacion({ id: 'L-revision', estado: 'EN_VERIFICACION', fechaRegistro: '2026-10-15T10:00:00Z' }),
+          liquidacion({ id: 'L-activa', fechaRegistro: '2026-11-20T10:00:00Z' }),
+        ],
+      });
+      const porConsignar = q(fixture, 'seccion-por-consignar')!;
+      const historial = q(fixture, 'liquidaciones-contenido')!;
+
+      expect(porConsignar.querySelector('[data-testid="liquidacion-L-activa"]')).not.toBeNull();
+      expect(porConsignar.querySelector('[data-testid="enviar-referencia-L-activa"]')).not.toBeNull();
+      expect(historial.querySelector('[data-testid="liquidacion-L-activa"]')).toBeNull();
+      // El historial va de lo que se revisa a lo aprobado.
+      const ids = [...historial.querySelectorAll('[data-testid^="liquidacion-"]')].map((n) =>
+        n.getAttribute('data-testid'),
+      );
+      expect(ids).toEqual(['liquidacion-L-revision', 'liquidacion-L-viejo']);
+    });
+
+    it('sin nada por consignar no pinta la sección de arriba', () => {
+      const { fixture } = setup({ lista: [liquidacion({ estado: 'APROBADA' })] });
+
+      expect(q(fixture, 'seccion-por-consignar')).toBeNull();
     });
 
     it('la deuda por consignar se avisa fuera del plegable: bloquea tomar servicios y no se esconde', () => {

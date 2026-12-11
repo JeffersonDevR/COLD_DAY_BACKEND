@@ -44,7 +44,7 @@ import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 import { PageComponent } from '../../shared/ui/page/page';
-import { Observable, tap, switchMap, of } from 'rxjs';
+import { Observable, catchError, tap, switchMap, of, throwError } from 'rxjs';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 
 /** Only a 409 proves another technician took the order first. */
@@ -154,11 +154,17 @@ export class OfertasTecnicoPage implements OnInit {
           this.mostrar(ofertas);
         }),
       );
-    const tecnico = this.tecnico();
-    if (tecnico) return ofertasDe(tecnico.id);
+    // El bloqueo por liquidación sale del perfil: deslizar siempre lo trae de nuevo
+    // (la consignación puede haberse aprobado sola mientras tanto). Si el perfil
+    // falla pero ya había uno, se usa ese y las ofertas igual se actualizan.
+    const anterior = this.tecnico();
     return this.tecnicosApi.getMiPerfil().pipe(
-      tap((perfil) => this.tecnico.set(perfil)),
-      switchMap((perfil) => (perfil ? ofertasDe(perfil.id) : of(null))),
+      catchError((err: unknown) => (anterior ? of(anterior) : throwError(() => err))),
+      tap((perfil) => this.tecnico.set(perfil ?? anterior)),
+      switchMap(() => {
+        const actual = this.tecnico();
+        return actual ? ofertasDe(actual.id) : of(null);
+      }),
     );
   };
 
@@ -169,7 +175,26 @@ export class OfertasTecnicoPage implements OnInit {
 
     pollVisibleTab()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.cargarOfertas(false));
+      .subscribe(() => {
+        this.refrescarPerfil();
+        this.cargarOfertas(false);
+      });
+  }
+
+  /** Ionic conserva la pestaña: al volver a ella (p. ej. desde Gestión) el bloqueo se revisa ya. */
+  ionViewWillEnter(): void {
+    if (this.tecnico()) this.refrescarPerfil();
+  }
+
+  /**
+   * La pantalla vive mientras la app está abierta: sin esto, «Operación bloqueada»
+   * quedaba en pantalla aunque la consignación ya estuviera aprobada.
+   */
+  private refrescarPerfil(): void {
+    cargarTecnicoAutenticado(this.tecnicosApi, (tecnico) => {
+      // Con error llega `undefined`: se conserva el perfil que ya se ve.
+      if (tecnico) this.tecnico.set(tecnico);
+    });
   }
 
   /** Sin perfil no hay radar: el fallo se dice, no se confunde con «sin ofertas». */

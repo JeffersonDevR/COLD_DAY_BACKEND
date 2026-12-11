@@ -57,13 +57,13 @@ import { Point } from '@core/models/common.models';
         @if (mostrarMapa()) {
           <!-- El canvas lo ocupa el motor de mapa de forma imperativa. -->
           <div #mapaEl class="cd-map__canvas" role="application"
-               aria-label="Mapa con la ubicación del técnico y el punto de servicio"
+               [attr.aria-label]="etiquetaMapa()"
                data-testid="mapa-canvas"></div>
         } @else {
           <div class="cd-map__vacio" data-testid="mapa-sin-posicion">
             <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
-            <p class="cd-map__vacio-titulo">Todavía no hay posición del técnico</p>
-            <p class="cd-map__vacio-texto">El mapa aparece en cuanto reporte su ubicación.</p>
+            <p class="cd-map__vacio-titulo">{{ sinPosicionTitulo() }}</p>
+            <p class="cd-map__vacio-texto">{{ sinPosicionTexto() }}</p>
           </div>
         }
       } @else if (motor.cargando() || reintentando()) {
@@ -105,6 +105,11 @@ export class MapaSeguimientoComponent {
   /** Solo con la orden en EN_CAMINO; si no, el chip da la distancia sin afirmar nada. */
   readonly enCamino = input(false);
   readonly rutaCodificada = input<string | null>(null);
+  /** Estado vacío: el cliente espera al técnico; el técnico espera su propio GPS. */
+  readonly sinPosicionTitulo = input('Todavía no hay posición del técnico');
+  readonly sinPosicionTexto = input('El mapa aparece en cuanto reporte su ubicación.');
+  /** Etiqueta accesible del lienzo. */
+  readonly etiquetaMapa = input('Mapa con la ubicación del técnico y el punto de servicio');
 
   /** `true` mientras el botón "Reintentar mapa" espera la respuesta del loader. */
   readonly reintentando = signal(false);

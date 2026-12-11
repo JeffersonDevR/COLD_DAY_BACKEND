@@ -168,6 +168,8 @@ export class PanelTecnicoPageMobile implements OnInit {
     pollVisibleTab()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
+        // El aviso de bloqueo sale del perfil: si la consignación se aprobó, se quita solo.
+        this.recargarPerfil();
         this.cargarOts(false);
         this.cargarOfertas();
       });
@@ -216,6 +218,11 @@ export class PanelTecnicoPageMobile implements OnInit {
       alTerminar: () => void evento.target.complete(),
       alFallar: (err) => avisarErrorAccion(this.toast, 'No pudimos actualizar', err),
     });
+  }
+
+  /** Ionic conserva la pestaña: al volver a ella (p. ej. desde Gestión) el bloqueo se revisa ya. */
+  ionViewWillEnter(): void {
+    if (this.tecnico()) this.recargarPerfil();
   }
 
   /** Los avisos que bloquean salen del perfil: deslizar tiene que traerlo de nuevo. */

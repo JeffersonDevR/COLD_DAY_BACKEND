@@ -1,5 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Observable, of, timer } from 'rxjs';
+import { NgTemplateOutlet } from '@angular/common';
 import {
   IonButton,
   IonCard,
@@ -55,10 +57,22 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
  *
  * El endpoint ya devuelve `otCodigo`, así que la lista se lee sin mostrar UUID.
  */
+/** Tras enviar, cuándo se vuelve a mirar si ya quedó aprobada. */
+const REVISAR_APROBACION_MS = 4000;
+
+/** Orden de la lista: primero lo que te pide acción. */
+const PRIORIDAD_ESTADO: Record<LiquidacionResponse['estado'], number> = {
+  RECHAZADA: 0,
+  PENDIENTE_CONSIGNACION: 1,
+  EN_VERIFICACION: 2,
+  APROBADA: 3,
+};
+
 @Component({
   selector: 'app-liquidaciones-tecnico',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgTemplateOutlet,
     IonButton,
     IonInput,
     IonCard,
@@ -83,6 +97,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
   private readonly tecnicosApi = inject(TecnicosApi);
   private readonly liquidacionApi = inject(LiquidacionApi);
   private readonly toast = inject(MobileToastService);
+  private readonly destroyRef = inject(DestroyRef);
 
   /** Tipos que el técnico puede declarar (el heredado `ANTECEDENTES` ya no se ofrece). */
   readonly tiposDocumento: readonly OpcionTipoDocumento[] = (
@@ -115,7 +130,26 @@ export class LiquidacionesTecnicoPage implements OnInit {
   private readonly referencias = signal<Record<string, string>>({});
   readonly enviando = signal<string | null>(null);
 
-  readonly liquidaciones = signal<LiquidacionResponse[]>([]);
+  private readonly lista = signal<LiquidacionResponse[]>([]);
+
+  /**
+   * Lo que pide acción va primero (por consignar o rechazada), luego lo que se revisa
+   * y al final lo aprobado; dentro de cada grupo, lo más reciente arriba. Antes la
+   * consignación activa quedaba al fondo y había que recorrer todo el historial.
+   */
+  readonly liquidaciones = computed(() =>
+    [...this.lista()].sort(
+      (a, b) =>
+        PRIORIDAD_ESTADO[a.estado] - PRIORIDAD_ESTADO[b.estado] ||
+        (b.fechaRegistro ?? '').localeCompare(a.fechaRegistro ?? ''),
+    ),
+  );
+
+  /** Las que esperan tu consignación: van a la vista, arriba, sin abrir nada. */
+  readonly porAtender = computed(() => this.liquidaciones().filter((liq) => this.pideReferencia(liq)));
+
+  /** El resto (en verificación y aprobadas) queda en el plegable como historial. */
+  readonly historial = computed(() => this.liquidaciones().filter((liq) => !this.pideReferencia(liq)));
   readonly cargando = signal(true);
   readonly fallo = signal(false);
 
@@ -350,6 +384,11 @@ export class LiquidacionesTecnicoPage implements OnInit {
         this.escribirReferencia(liq.id, '');
         this.cargar();
         void this.toast.success('Consignación enviada', 'Estamos revisando tu comprobante.');
+        // Con la aprobación automática encendida, el servidor la aprueba en segundos:
+        // se vuelve a mirar sin que tengas que deslizar.
+        timer(REVISAR_APROBACION_MS)
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe(() => this.cargar(undefined, true));
       },
       error: (err: Error) => {
         this.enviando.set(null);
@@ -374,8 +413,9 @@ export class LiquidacionesTecnicoPage implements OnInit {
     this.cargar();
   }
 
-  private cargar(alTerminar?: () => void): void {
-    this.cargando.set(true);
+  /** `silencioso`: refresco en segundo plano, sin skeleton (no borra lo que se ve). */
+  private cargar(alTerminar?: () => void, silencioso = false): void {
+    if (!silencioso) this.cargando.set(true);
     this.fallo.set(false);
     cargarTecnicoAutenticado(
       this.tecnicosApi,
@@ -388,7 +428,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
         this.estadoCuenta.set(tecnico.estadoValidacion);
         this.liquidacionApi.getLiquidacionesPorTecnico(tecnico.id).subscribe({
           next: (lista) => {
-            this.liquidaciones.set(lista);
+            this.lista.set(lista);
             this.cargando.set(false);
             alTerminar?.();
           },

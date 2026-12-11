@@ -43,6 +43,22 @@
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande">{{ paso() }}</p>
       <p class="cd-dato__detalle">{{ orden.direccion }}</p>
+      <!-- Tu ruta hasta el cliente: la misma que ve él en su seguimiento. -->
+      @if (mostrarRuta()) {
+        <div class="cd-mapa-bloque" data-testid="mapa-ruta-tecnico">
+          <app-mapa-seguimiento
+            [posicionTecnico]="miPosicion()"
+            [destino]="orden.punto ?? null"
+            [destinoNombre]="orden.barrio || 'el cliente'"
+            tecnicoNombre="Tu posición"
+            [enCamino]="orden.estado === 'EN_CAMINO'"
+            [rutaCodificada]="rutaCodificada()"
+            sinPosicionTitulo="Buscando tu ubicación"
+            sinPosicionTexto="La ruta aparece en cuanto el GPS de tu teléfono la reporte."
+            etiquetaMapa="Mapa con tu ubicación y la ruta hasta el cliente"
+          />
+        </div>
+      }
       @if (comoLlegar(); as destino) {
         <ion-button
           expand="block"
@@ -242,26 +258,25 @@
       <ion-card class="cd-card">
         <ion-card-content>
           <h2 class="cd-card__titulo">Finalizar servicio</h2>
-          @if (valorACobrar(); as valor) {
-            <p class="cd-desglose__total tnum" data-testid="valor-a-cobrar">
-              Valor a cobrar: $ {{ saldoPorCobrar().toLocaleString('es-CO') }} COP
+          @if (valorACobrar()) {
+            <p class="cd-cobro" data-testid="valor-a-cobrar">
+              <span class="cd-cobro__etiqueta">Cobra al cliente</span>
+              <strong class="cd-cobro__valor tnum">$ {{ saldoPorCobrar().toLocaleString('es-CO') }} COP</strong>
               @if (!incluyeVisita() && !orden.visitaPagada) {
-                más la visita
+                <span class="cd-cobro__etiqueta">más la visita</span>
               }
             </p>
             @if (visitaAbonada()) {
               <p class="cd-ayuda tnum" data-testid="visita-ya-pagada">
-                Total del servicio: $ {{ valor.toLocaleString('es-CO') }} COP. El cliente ya pagó la
-                visita ($ {{ visitaAbonada().toLocaleString('es-CO') }}): no la cobres otra vez.
+                La visita ($ {{ visitaAbonada().toLocaleString('es-CO') }}) ya está pagada: no la cobres.
               </p>
             }
             <p class="cd-ayuda tnum" data-testid="comision-a-consignar">
               @if (incluyeVisita()) {
-                Comisión de la plataforma (15 % del total del servicio): $ {{ comision().toLocaleString('es-CO') }} COP.
+                Comisión de $ {{ comision().toLocaleString('es-CO') }} COP (15 %): no tomas órdenes hasta consignarla.
               } @else {
-                La plataforma cobra el 15 % del total.
+                Comisión del 15 % del total: no tomas órdenes hasta consignarla.
               }
-              Al finalizar no podrás tomar órdenes hasta consignar y que se apruebe.
             </p>
           }
         </ion-card-content>
