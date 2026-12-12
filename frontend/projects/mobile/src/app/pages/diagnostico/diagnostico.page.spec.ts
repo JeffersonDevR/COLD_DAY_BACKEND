@@ -472,6 +472,21 @@ describe('DiagnosticoPage móvil (A7)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="rechazar-presupuesto"]')).toBeNull();
   });
 
+  it('con los repuestos sin precio no deja aprobar y explica la espera', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() => of(ot({
+          presupuesto: { aprobado: false, total: 200000, manoObra: 200000, repuestos: 0, repuestosPendientes: true },
+        }))),
+      },
+    });
+
+    expect(fixture.nativeElement.querySelector('[data-testid="aprobar-presupuesto"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="rechazar-presupuesto"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('[data-testid="repuestos-pendientes"]')?.textContent)
+      .toContain('precio de los repuestos');
+  });
+
   it('conserva la nota legal de la visita y el diagnóstico', () => {
     const { fixture } = setup({});
 
