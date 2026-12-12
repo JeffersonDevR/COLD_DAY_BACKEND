@@ -242,7 +242,29 @@ describe('DiagnosticoPage móvil (A7)', () => {
     expect(nodo('costo-visita')?.textContent).toContain('20.000');
     expect(nodo('costo-total')?.textContent).toContain('350.000');
     expect(nodo('dato-dominante')?.textContent).toContain('350.000');
-    expect(texto(fixture)).toContain('Ya la pagaste');
+    expect(fixture.nativeElement.querySelector('.cd-desglose__estado')?.textContent).toContain(
+      'Pagada',
+    );
+    expect(texto(fixture)).toContain('No se suma al total a autorizar');
+  });
+
+  it('el desglose es el componente compartido cd-desglose', () => {
+    const { fixture } = setup({});
+
+    expect(fixture.nativeElement.querySelector('cd-desglose .cd-desglose__total')).not.toBeNull();
+  });
+
+  it('el CTA de aprobar vive en el footer fijo y muestra el monto', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ tarifaVisita: 20000, visitaPagada: true }))) },
+    });
+
+    const cta = fixture.nativeElement.querySelector(
+      '[data-testid="aprobar-presupuesto"]',
+    ) as HTMLElement;
+    expect(cta.closest('ion-footer.cd-footer')).not.toBeNull();
+    expect(cta.textContent).toContain('Aprobar');
+    expect(cta.textContent).toContain('350.000');
   });
 
   it('el total suma la tarifa de visita cuando la estimación existe', () => {

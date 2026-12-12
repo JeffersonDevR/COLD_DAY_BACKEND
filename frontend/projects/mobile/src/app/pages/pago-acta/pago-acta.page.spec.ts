@@ -580,7 +580,10 @@ describe('PagoActaPage móvil (A8)', () => {
       orden: ot({ estado: 'ASIGNADA', visitaPagada: false }),
     });
 
-    expect(texto(fixture)).toContain('Pendiente de pago');
+    expect(fixture.nativeElement.querySelector('.cd-desglose__estado')?.textContent).toContain(
+      'Pendiente',
+    );
+    expect(texto(fixture)).toContain('no inicia el desplazamiento');
   });
 
   it('muestra la nota de visita pagada cuando el backend la reporta', () => {
@@ -588,7 +591,23 @@ describe('PagoActaPage móvil (A8)', () => {
       orden: ot({ estado: 'ASIGNADA', visitaPagada: true }),
     });
 
-    expect(texto(fixture)).toContain('Pagada: el técnico ya puede iniciar');
+    expect(fixture.nativeElement.querySelector('.cd-desglose__estado')?.textContent).toContain(
+      'Pagada',
+    );
+    expect(texto(fixture)).toContain('ya puede desplazarse');
+  });
+
+  it('el desglose es el componente compartido cd-desglose', () => {
+    const { fixture } = setup({});
+
+    expect(fixture.nativeElement.querySelector('cd-desglose .cd-desglose__total')).not.toBeNull();
+  });
+
+  it('el CTA del acta vive en el footer fijo', () => {
+    const { fixture } = setup({});
+
+    const cta = fixture.nativeElement.querySelector('[data-testid="registrar-acta"]') as HTMLElement;
+    expect(cta.closest('ion-footer.cd-footer')).not.toBeNull();
   });
 
   it('el CTA inferior vuelve al seguimiento de la OT', () => {

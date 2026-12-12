@@ -71,73 +71,12 @@
       <ion-card-content>
         <h2 class="cd-card__titulo">Liquidación del pago</h2>
 
-        <div class="cd-desglose">
-          <!-- El estado del cobro vive DENTRO de la fila de visita: antes era una
-               nota suelta entre filas y rompía la lectura del desglose. -->
-          <div class="cd-desglose__fila cd-desglose__fila--visita">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Visita: diagnóstico y traslado</span>
-              @if (tarifaVisita() !== null) {
-                <p class="cd-desglose__nota">Tarifa por distancia registrada en la orden</p>
-              } @else {
-                <p class="cd-desglose__nota">El cargo de visita se confirma con el técnico</p>
-              }
-              @if (visitaPendienteDePago()) {
-                <p class="cd-desglose__nota cd-desglose__nota--aviso">
-                  Pendiente de pago: el técnico no puede iniciar el desplazamiento
-                  hasta que se registre.
-                </p>
-              } @else if (visitaPagada()) {
-                <p class="cd-desglose__nota cd-desglose__nota--ok">
-                  {{
-                    orden.estado === 'ASIGNADA'
-                      ? 'Pagada: el técnico ya puede iniciar el desplazamiento.'
-                      : 'Pagada.'
-                  }}
-                </p>
-              }
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-visita">{{ visitaLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__fila">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Mano de obra certificada</span>
-              @if (manoObra() === null) {
-                <p class="cd-desglose__nota" data-testid="presupuesto-pendiente">
-                  El técnico todavía no cargó el presupuesto
-                </p>
-              }
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-mano-obra">{{ manoObraLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__fila">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Repuestos y materiales</span>
-              <p class="cd-desglose__nota">Repuestos declarados por el técnico</p>
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-repuestos">{{ repuestosLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__total">
-            <span>Total del servicio</span>
-            <strong data-testid="costo-total">{{ formatoTotal(totalMonto()) }}</strong>
-          </div>
-
-          @if (visitaAbonada() && saldoSinVisita(orden, tarifaVisita()) !== null) {
-            <div class="cd-desglose__fila" data-testid="visita-abonada">
-              <div class="cd-desglose__detalle">
-                <span class="cd-desglose__nombre">Visita ya pagada</span>
-              </div>
-              <span class="cd-desglose__valor">− {{ formatoMoneda(visitaAbonada()) }}</span>
-            </div>
-            <div class="cd-desglose__total" data-testid="saldo-por-pagar">
-              <span>{{ etiquetaSaldo(orden) }}</span>
-              <strong data-testid="saldo-pendiente">{{ formatoTotal(saldoPendiente()) }}</strong>
-            </div>
-          }
-        </div>
+        <cd-desglose
+          [filas]="desgloseFilas()"
+          [total]="desgloseTotal()"
+          [abonada]="desgloseAbonada()"
+          [saldo]="desgloseSaldo()"
+        />
 
         @if (esFinalizada() && orden.presupuesto) {
           <p class="cd-desglose__nota cd-desglose__nota--ok" data-testid="cobro-registrado">

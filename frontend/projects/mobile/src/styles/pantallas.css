@@ -3904,3 +3904,13 @@ ion-toast.cd-toast::part(button) {
   min-height: 44px;
 }
 
+/* Desglose compartido (pago y diagnóstico): el host es un elemento propio. */
+cd-desglose {
+  display: block;
+}
+
+.cd-desglose__estado {
+  margin-left: var(--cd-space-2);
+  vertical-align: middle;
+}
+
