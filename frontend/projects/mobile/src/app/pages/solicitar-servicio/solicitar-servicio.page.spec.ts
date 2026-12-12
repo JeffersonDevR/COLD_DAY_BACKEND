@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideIonicAngular } from '@ionic/angular';
 import { provideRouter, Router } from '@angular/router';
@@ -15,6 +16,8 @@ import { MapsApi } from '@core/service/maps-api';
 import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { MobileToastService } from '../../core/toast.service';
 import { SolicitarServicioPage } from './solicitar-servicio.page';
+import { MAPA_MOTOR } from '@core/maps/mapa-motor.token';
+import { MapaPinComponent } from './mapa-pin.component';
 
 const nuevaOt: OtResponse = {
   id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
@@ -53,6 +56,16 @@ interface SolicitarInternals {
   atras(): void;
   etiquetaCategoria(): string;
 }
+
+/** Motor de mapa que nunca carga Mapbox: los tests no tocan la red. */
+const motorMapaStub = {
+  nombre: 'stub',
+  listo: () => false,
+  cargando: () => false,
+  cargar: vi.fn(() => Promise.resolve(false)),
+  reintentar: vi.fn(() => Promise.resolve(false)),
+  crear: vi.fn(),
+};
 
 function setup(
   opciones: {
@@ -115,6 +128,7 @@ function setup(
       { provide: MapaConfigService, useValue: mapaConfig },
       { provide: AuthService, useValue: auth },
       { provide: MobileToastService, useValue: toast },
+      { provide: MAPA_MOTOR, useValue: motorMapaStub },
     ],
   });
 
@@ -624,5 +638,46 @@ describe('SolicitarServicioPage · la dirección no se encuentra', () => {
     page.usarMiUbicacion();
     fixture.detectChanges();
     expect(error()).toBeNull();
+  });
+});
+
+describe('solicitar: punto en el mapa', () => {
+  beforeEach(() => {
+    TestBed.resetTestingModule();
+    window.sessionStorage.clear();
+  });
+
+  const nodo = (f: ComponentFixture<SolicitarServicioPage>, id: string) =>
+    f.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('sin punto no hay mapa; al ubicar la dirección aparece para ajustarlo', () => {
+    const { fixture, page } = setup();
+    expect(nodo(fixture, 'mapa-pin')).toBeNull();
+
+    page.solicitudForm.controls['direccion'].setValue('Calle 15 Caobos');
+    page.geocodificar();
+    fixture.detectChanges();
+
+    expect(nodo(fixture, 'mapa-pin')).not.toBeNull();
+  });
+
+  it('mover el pin cambia el punto que se envía', () => {
+    const { fixture, page } = setup();
+    page.solicitudForm.controls['direccion'].setValue('Calle 15 Caobos');
+    page.geocodificar();
+    fixture.detectChanges();
+
+    const pin = fixture.debugElement.query(By.directive(MapaPinComponent))
+      .componentInstance as MapaPinComponent;
+    pin.puntoMovido.emit({ latitud: 7.9001, longitud: -72.5002 });
+
+    expect(page.coordenadas()).toEqual({ latitud: 7.9001, longitud: -72.5002 });
+  });
+
+  it('los botones de ubicación no son pequeños (objetivo táctil de 44 px)', () => {
+    const { fixture } = setup();
+
+    expect(nodo(fixture, 'usar-ubicacion')?.getAttribute('size')).toBeNull();
+    expect(nodo(fixture, 'geocodificar')?.getAttribute('size')).toBeNull();
   });
 });

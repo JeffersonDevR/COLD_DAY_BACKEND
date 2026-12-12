@@ -69,13 +69,21 @@
       >
         @switch (dato.tipo) {
           @case ('buscando') {
-            <div data-testid="buscando-tecnico">
-              <h2 class="cd-dato__grande">Buscando técnico</h2>
-              <p class="cd-dato__detalle">
-                Estamos avisando a los técnicos de Cúcuta sobre tu solicitud
-                <strong>{{ orden.codigo || '' }}</strong>. Apenas uno acepte, vas a ver acá
-                su ubicación y cuánto falta para que llegue.
-              </p>
+            <div class="cd-buscando" data-testid="buscando-tecnico">
+              <span class="cd-buscando__radar" aria-hidden="true">
+                <ion-icon name="radio-outline"></ion-icon>
+              </span>
+              <div>
+                <h2 class="cd-dato__grande">Buscando técnico</h2>
+                @if (textoBuscando(); as texto) {
+                  <p class="cd-dato__detalle tnum" data-testid="buscando-tiempo">{{ texto }}</p>
+                }
+                <p class="cd-dato__detalle">
+                  Avisamos a los técnicos de Cúcuta sobre tu solicitud
+                  <strong>{{ orden.codigo || '' }}</strong>. Cuando uno acepte, verás aquí
+                  dónde está y cuánto le falta.
+                </p>
+              </div>
             </div>
           }
           @case ('llegada') {
@@ -129,9 +137,9 @@
           </div>
 
           @if (tarifaVisita(); as tarifa) {
-            <p class="cd-pago__texto" data-testid="tarifa-visita">
-              Tarifa de la visita:
-              <strong class="tnum">{{ formatoCop(tarifa) }}</strong>
+            <p class="cd-cobro" data-testid="tarifa-visita">
+              <span class="cd-cobro__etiqueta">Tarifa de la visita</span>
+              <strong class="cd-cobro__valor tnum">{{ formatoCop(tarifa) }}</strong>
             </p>
           }
         </ion-card-content>
@@ -148,28 +156,28 @@
             </div>
             <div class="cd-tecnico__datos">
               <h2 class="cd-tecnico__nombre">{{ orden.tecnicoNombre || 'Técnico asignado' }}</h2>
-              <p class="cd-tecnico__rol">
-                Técnico asignado
-                @if (orden.tecnicoTelefono) { · Móvil: {{ orden.tecnicoTelefono }} }
-              </p>
+              <p class="cd-tecnico__rol">Técnico asignado</p>
             </div>
           </div>
 
-          <div class="cd-tecnico__acciones">
+          <div class="cd-acciones-par">
             <!-- En el dispositivo el enlace tel: abre el marcador. -->
             @if (orden.tecnicoTelefono) {
-              <a
-                class="cd-boton-superficie"
+              <ion-button
+                fill="outline"
+                class="cd-cta cd-cta--secundaria"
                 [href]="'tel:' + orden.tecnicoTelefono"
+                [attr.aria-label]="'Llamar a ' + (orden.tecnicoNombre || 'el técnico')"
                 data-testid="tecnico-llamar"
               >
-                <ion-icon name="call-outline" aria-hidden="true"></ion-icon>
+                <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
                 Llamar
-              </a>
+              </ion-button>
             }
             @if (accionPrincipal() !== 'presupuesto') {
               <ion-button
                 fill="outline"
+                class="cd-cta cd-cta--secundaria"
                 data-testid="tecnico-diagnostico"
                 (click)="irA(['/cliente/ot', orden.id, 'diagnostico'])"
               >
@@ -224,17 +232,6 @@
       </ion-card-content>
     </ion-card>
 
-    @if (puedeCancelar()) {
-      <!-- Regla de cancelación gratuita -->
-      <div class="cd-nota cd-nota--cancelacion" role="note">
-        <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
-        <p>
-          <strong>Política de cancelación.</strong> Puedes cancelar mientras la orden no entre en
-          la fase de reparación física; a partir de ahí ya no es posible.
-        </p>
-      </div>
-    }
-
     <!-- Acciones secundarias: la principal vive en el pie. -->
     <div class="cd-acciones" data-testid="ot-acciones">
       @if (orden.estado === 'FINALIZADA' && !orden.calificacion) {
@@ -244,7 +241,7 @@
           (click)="irA(['/cliente/ot', orden.id, 'calificar'])"
         >
           <ion-icon slot="start" name="star-outline" aria-hidden="true"></ion-icon>
-          Calificar Servicio
+          Calificar servicio
         </ion-button>
       }
 
@@ -264,14 +261,14 @@
       @if (orden.estado === 'EN_DIAGNOSTICO' || orden.estado === 'EN_REPARACION') {
         <ion-button fill="outline" data-testid="cta-disputa" (click)="abrirModalDisputa()">
           <ion-icon slot="start" name="shield-checkmark-outline" aria-hidden="true"></ion-icon>
-          Abrir Disputa
+          Abrir disputa
         </ion-button>
       }
 
       @if (puedeCancelar()) {
-        <ion-button fill="outline" color="danger" data-testid="cta-cancelar" (click)="abrirModalCancelar()">
+        <ion-button fill="clear" color="danger" data-testid="cta-cancelar" (click)="abrirModalCancelar()">
           <ion-icon slot="start" name="close-circle-outline" aria-hidden="true"></ion-icon>
-          Cancelar Solicitud
+          Cancelar solicitud
         </ion-button>
       }
     </div>
@@ -310,7 +307,8 @@
           <h2 id="modal-cancelar-titulo">Cancelar solicitud de OT</h2>
         </div>
         <p class="cd-modal__texto">
-          Indica el motivo de la cancelación. Solo es admisible antes del inicio de la reparación.
+          Puedes cancelar mientras la orden no entre en la fase de reparación; desde ahí ya no es
+          posible. Cuéntanos el motivo.
         </p>
         <label class="cd-modal__label" for="motivo-cancelar">Motivo de la cancelación *</label>
         <textarea
@@ -434,7 +432,7 @@
             (click)="irA(['/cliente/ot', orden.id, 'diagnostico'])"
           >
             <ion-icon slot="start" name="cash-outline" aria-hidden="true"></ion-icon>
-            Revisar Presupuesto
+            Revisar presupuesto
             @if (orden.presupuesto) {
               ($ {{ totalConVisita(orden)?.toLocaleString('es-CO') }})
             } @else {
@@ -461,7 +459,7 @@
             (click)="irA(['/cliente/ot', orden.id, 'pago'])"
           >
             <ion-icon slot="start" name="document-text-outline" aria-hidden="true"></ion-icon>
-            Ver Acta y Pago
+            Ver acta y pago
           </ion-button>
         }
       }

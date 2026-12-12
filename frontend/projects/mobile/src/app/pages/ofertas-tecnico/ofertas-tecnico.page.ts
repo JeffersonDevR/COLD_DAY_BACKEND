@@ -44,6 +44,7 @@ import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 import { PageComponent } from '../../shared/ui/page/page';
+import { UrgenciaOferta, VigenciaOfertas, urgenciaOferta } from './oferta-urgencia';
 import { Observable, catchError, tap, switchMap, of, throwError } from 'rxjs';
 import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 
@@ -239,6 +240,7 @@ export class OfertasTecnicoPage implements OnInit {
   }
 
   private mostrar(ofertas: OfertaTecnicoResponse[]): void {
+    this.vigencia.registrar(ofertas);
     this.ofertas.set(ofertas);
     for (const oferta of ofertas) this.estimarVisita(oferta);
   }
@@ -256,6 +258,17 @@ export class OfertasTecnicoPage implements OnInit {
       },
       error: () => this.visitasPedidas.delete(id),
     });
+  }
+
+  /** La barra de vencimiento se mide contra el primer valor visto de cada oferta. */
+  private readonly vigencia = new VigenciaOfertas();
+
+  urgencia(oferta: OfertaTecnicoResponse): UrgenciaOferta {
+    return urgenciaOferta(oferta.segundosRestantes);
+  }
+
+  porcentajeTiempo(oferta: OfertaTecnicoResponse): number {
+    return this.vigencia.porcentaje(oferta);
   }
 
   visitaDe(otId: string): string | null {
@@ -371,14 +384,11 @@ export class OfertasTecnicoPage implements OnInit {
 
   /**
    * `distanciaKm` llega en 0 mientras el backend no exponga la distancia real
-   * (ver aOfertaTecnico). Mostrar "A 0 km" sería inventar una métrica: en ese
-   * caso solo se afirma el radio difundido, que sí es un dato del DTO.
+   * (ver aOfertaTecnico). Mostrar "0 km" sería inventar una métrica: en ese
+   * caso el chip solo afirma «Dentro de tu radio».
    */
-  distanciaLinea(oferta: OfertaTecnicoResponse): string {
-    const radio = `radio de ${this.distancia(oferta.radioVigenteKm)}`;
-    return oferta.distanciaKm > 0
-      ? `A ${this.distancia(oferta.distanciaKm)} · ${radio}`
-      : `Dentro de tu radio · ${radio}`;
+  distanciaValor(oferta: OfertaTecnicoResponse): string | null {
+    return oferta.distanciaKm > 0 ? this.distancia(oferta.distanciaKm) : null;
   }
 
   irAPanel(): void {

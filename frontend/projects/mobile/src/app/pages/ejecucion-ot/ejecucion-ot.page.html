@@ -40,6 +40,18 @@
   }
 
   @if (ot(); as orden) {
+    @if (pasoActual() >= 0) {
+      <ol class="cd-pasos-ot" aria-label="Recorrido de la orden" data-testid="pasos-ot">
+        @for (etiqueta of pasosOt; track etiqueta; let i = $index) {
+          <li
+            class="cd-pasos-ot__paso"
+            [class.cd-pasos-ot__paso--hecho]="i < pasoActual()"
+            [class.cd-pasos-ot__paso--actual]="i === pasoActual()"
+            [attr.aria-current]="i === pasoActual() ? 'step' : null"
+          >{{ etiqueta }}</li>
+        }
+      </ol>
+    }
     <section class="cd-dato" data-testid="dato-dominante" aria-live="polite">
       <p class="cd-dato__grande">{{ paso() }}</p>
       <p class="cd-dato__detalle">{{ orden.direccion }}</p>
@@ -59,31 +71,33 @@
           />
         </div>
       }
-      @if (comoLlegar(); as destino) {
-        <ion-button
-          expand="block"
-          fill="outline"
-          class="cd-cta cd-cta--secundaria"
-          [href]="destino"
-          target="_blank"
-          rel="noopener"
-          data-testid="como-llegar"
-        >
-          <ion-icon slot="start" name="navigate-outline" aria-hidden="true"></ion-icon>
-          Cómo llegar
-        </ion-button>
-      }
-      @if (orden.clienteTelefono) {
-        <ion-button
-          expand="block"
-          fill="outline"
-          class="cd-cta cd-cta--secundaria"
-          [href]="'tel:' + orden.clienteTelefono"
-          data-testid="llamar-cliente"
-        >
-          <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
-          Llamar
-        </ion-button>
+      @if (comoLlegar() || orden.clienteTelefono) {
+        <div class="cd-acciones-par" data-testid="acciones-contacto">
+          @if (comoLlegar(); as destino) {
+            <ion-button
+              fill="outline"
+              class="cd-cta cd-cta--secundaria"
+              [href]="destino"
+              target="_blank"
+              rel="noopener"
+              data-testid="como-llegar"
+            >
+              <ion-icon slot="start" name="navigate-outline" aria-hidden="true"></ion-icon>
+              Cómo llegar
+            </ion-button>
+          }
+          @if (orden.clienteTelefono) {
+            <ion-button
+              fill="outline"
+              class="cd-cta cd-cta--secundaria"
+              [href]="'tel:' + orden.clienteTelefono"
+              data-testid="llamar-cliente"
+            >
+              <ion-icon slot="start" name="call-outline" aria-hidden="true"></ion-icon>
+              Llamar
+            </ion-button>
+          }
+        </div>
       }
     </section>
 
@@ -133,10 +147,6 @@
               placeholder="0"
               data-testid="campo-repuestos"
             ></ion-input>
-
-            <p class="cd-desglose__total" data-testid="total-presupuesto">
-              Total: $ {{ totalPresupuesto().toLocaleString('es-CO') }} COP
-            </p>
 
             <h3 class="cd-calificar__subtitulo">Insumos que necesitas</h3>
 
@@ -308,10 +318,16 @@
             <p class="cd-ot__descripcion">{{ item.cantidad }} × {{ item.descripcion }}</p>
           }
           @if (solicitud.etaMinutos && (solicitud.estado === 'ASIGNADO' || solicitud.estado === 'DESPACHADO')) {
-            <p class="cd-ayuda" [attr.data-testid]="'insumo-eta-' + solicitud.id">
-              El proveedor se comprometió a llegar en {{ solicitud.etaMinutos }} min
+            <p class="cd-dato-chips tnum" [attr.data-testid]="'insumo-eta-' + solicitud.id">
+              <span class="cd-dato-chip">
+                <ion-icon name="time-outline" aria-hidden="true"></ion-icon>
+                Llega en {{ solicitud.etaMinutos }} min
+              </span>
               @if (solicitud.distanciaKm != null) {
-                · a {{ solicitud.distanciaKm.toFixed(1) }} km
+                <span class="cd-dato-chip">
+                  <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+                  A {{ solicitud.distanciaKm.toFixed(1) }} km
+                </span>
               }
             </p>
           }
@@ -405,6 +421,16 @@
           </ion-button>
         }
         @case ('diagnostico') {
+          <div class="cd-presupuesto-vivo tnum" data-testid="total-presupuesto" aria-live="polite">
+            <p class="cd-presupuesto-vivo__partes">
+              Mano de obra $ {{ manoDeObraViva().toLocaleString('es-CO') }} · Repuestos
+              $ {{ repuestosVivos().toLocaleString('es-CO') }}
+            </p>
+            <p class="cd-presupuesto-vivo__total">
+              <span>Total</span>
+              <strong>$ {{ totalPresupuesto().toLocaleString('es-CO') }} COP</strong>
+            </p>
+          </div>
           <ion-button
             expand="block"
             class="cd-cta"

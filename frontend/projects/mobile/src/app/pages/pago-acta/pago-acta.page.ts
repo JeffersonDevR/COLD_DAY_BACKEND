@@ -82,6 +82,7 @@ const MENSAJES_ACTA: Record<number, string> = {
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
+import { DesgloseComponent, DesgloseFila, DesgloseTotal } from '../../shared/ui/desglose/desglose';
 
 @Component({
   selector: 'app-pago-acta',
@@ -89,6 +90,7 @@ import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
   imports: [
     SkeletonComponent,
     ErrorAlertComponent,
+    DesgloseComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -194,6 +196,88 @@ export class PagoActaPage implements OnInit {
   readonly repuestosLabel = computed<string>(() => {
     const presupuesto = this.ot()?.presupuesto;
     return presupuesto ? this.formatoMoneda(presupuesto.repuestos) : 'Por confirmar';
+  });
+
+  /** Filas del desglose compartido (la visita lleva su estado de cobro en un chip). */
+  readonly desgloseFilas = computed<DesgloseFila[]>(() => {
+    const orden = this.ot();
+    const notasVisita: NonNullable<DesgloseFila['notas']> = [
+      {
+        texto:
+          this.tarifaVisita() !== null
+            ? 'Tarifa por distancia registrada en la orden'
+            : 'El cargo de visita se confirma con el técnico',
+      },
+    ];
+    const visita: DesgloseFila = {
+      nombre: 'Visita: diagnóstico y traslado',
+      valor: this.visitaLabel(),
+      valorTestId: 'costo-visita',
+      visita: true,
+      notas: notasVisita,
+    };
+    if (this.visitaPendienteDePago()) {
+      visita.estado = { texto: 'Pendiente', tono: 'espera' };
+      notasVisita.push({
+        texto: 'El técnico no inicia el desplazamiento hasta que se registre el pago.',
+        tono: 'aviso',
+      });
+    } else if (this.visitaPagada()) {
+      visita.estado = { texto: 'Pagada', tono: 'ok' };
+      if (orden?.estado === 'ASIGNADA') {
+        notasVisita.push({ texto: 'El técnico ya puede desplazarse.', tono: 'ok' });
+      }
+    }
+    return [
+      visita,
+      {
+        nombre: 'Mano de obra certificada',
+        valor: this.manoObraLabel(),
+        valorTestId: 'costo-mano-obra',
+        notas:
+          this.manoObra() === null
+            ? [{ texto: 'El técnico todavía no cargó el presupuesto', testId: 'presupuesto-pendiente' }]
+            : [],
+      },
+      {
+        nombre: 'Repuestos y materiales',
+        valor: this.repuestosLabel(),
+        valorTestId: 'costo-repuestos',
+        notas: [{ texto: 'Repuestos declarados por el técnico' }],
+      },
+    ];
+  });
+
+  readonly desgloseTotal = computed<DesgloseTotal>(() => ({
+    etiqueta: 'Total del servicio',
+    valor: this.formatoTotal(this.totalMonto()),
+    valorTestId: 'costo-total',
+  }));
+
+  private readonly hayAbono = computed<boolean>(() => {
+    const orden = this.ot();
+    return !!orden && this.visitaAbonada() > 0 && saldoSinVisita(orden, this.tarifaVisita()) !== null;
+  });
+
+  readonly desgloseAbonada = computed(() =>
+    this.hayAbono()
+      ? {
+          nombre: 'Visita ya pagada',
+          valor: this.formatoMoneda(this.visitaAbonada()),
+          testId: 'visita-abonada',
+        }
+      : null,
+  );
+
+  readonly desgloseSaldo = computed<DesgloseTotal | null>(() => {
+    const orden = this.ot();
+    if (!orden || !this.hayAbono()) return null;
+    return {
+      etiqueta: etiquetaSaldo(orden),
+      valor: this.formatoTotal(this.saldoPendiente()),
+      valorTestId: 'saldo-pendiente',
+      testId: 'saldo-por-pagar',
+    };
   });
 
   /** The acta is only registerable once the technician finalized the job. */

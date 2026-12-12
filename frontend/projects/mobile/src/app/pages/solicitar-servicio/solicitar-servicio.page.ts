@@ -38,6 +38,7 @@ import { MapsApi } from '@core/service/maps-api';
 import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { MobileToastService } from '../../core/toast.service';
 import { FotoLocalComponent } from '../../shared/foto-local/foto-local';
+import { MapaPinComponent } from './mapa-pin.component';
 
 /** Las cuatro líneas que ofrece la web; el resto del enum no se pide acá. */
 const CATEGORIAS: readonly {
@@ -111,6 +112,7 @@ const MSG_FALTA_UBICACION =
     IonTitle,
     IonToolbar,
     FotoLocalComponent,
+    MapaPinComponent,
   ],
   template: `
     <ion-header class="cd-header">
@@ -318,8 +320,8 @@ const MSG_FALTA_UBICACION =
 
           <div class="cd-ubicacion__acciones">
             <ion-button
-              size="small"
               fill="outline"
+              class="cd-cta cd-cta--secundaria"
               data-testid="geocodificar"
               [disabled]="geocodificando() || ubicando()"
               (click)="geocodificar()"
@@ -332,8 +334,8 @@ const MSG_FALTA_UBICACION =
               }
             </ion-button>
             <ion-button
-              size="small"
               fill="outline"
+              class="cd-cta cd-cta--secundaria"
               data-testid="usar-ubicacion"
               [disabled]="geocodificando() || ubicando()"
               (click)="usarMiUbicacion()"
@@ -355,7 +357,10 @@ const MSG_FALTA_UBICACION =
             El técnico necesita el punto exacto.
           </p>
 
-          @if (coordenadas()) {
+          @if (coordenadas(); as punto) {
+            <div class="cd-mapa-pin-bloque" data-testid="mapa-pin">
+              <app-mapa-pin [punto]="punto" (puntoMovido)="moverPin($event)" />
+            </div>
             <div class="cd-ubicacion-confirmada" data-testid="ubicacion-confirmada">
               <ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon>
               <div class="cd-ubicacion-confirmada__datos">
@@ -823,6 +828,15 @@ export class SolicitarServicioPage {
         // La captura de ubicación no debe bloquear la creación de la OT.
       },
     });
+    this.guardarBorrador();
+  }
+
+  /**
+   * El cliente ajustó el pin en el mapa: el punto que se envía es ese. No avisa
+   * la ubicación al backend en cada arrastre; solo guarda el borrador.
+   */
+  protected moverPin(punto: Point): void {
+    this.coordenadas.set(punto);
     this.guardarBorrador();
   }
 

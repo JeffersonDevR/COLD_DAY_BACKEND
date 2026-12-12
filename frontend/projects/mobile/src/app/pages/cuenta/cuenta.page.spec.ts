@@ -184,19 +184,17 @@ describe('CuentaPage', () => {
     expect(html.textContent).not.toContain('Agregar perfil');
   });
 
-  it('muestra cuántos perfiles tiene habilitados la cuenta', () => {
-    const { fixture } = setup({ disponibles: ['CLIENTE', 'TECNICO'], actual: 'CLIENTE' });
-
-    expect(texto(fixture, 'cuenta-perfiles-habilitados')).toContain('2 de 3 perfiles habilitados');
-  });
-
-  it('con los tres perfiles habilitados el conteo dice 3 de 3', () => {
+  it('el selector de modo no lleva prosa explicativa ni línea de conteo', () => {
     const { fixture } = setup({
       disponibles: ['CLIENTE', 'TECNICO', 'PROVEEDOR'],
-      actual: 'PROVEEDOR',
+      actual: 'CLIENTE',
     });
+    const html = fixture.nativeElement as HTMLElement;
 
-    expect(texto(fixture, 'cuenta-perfiles-habilitados')).toContain('3 de 3 perfiles habilitados');
+    expect(html.textContent).toContain('Modo de la app');
+    expect(html.textContent).not.toContain('Elige con qué perfil');
+    expect(html.textContent).not.toContain('Puedes cambiarlo cuando quieras');
+    expect(html.querySelector('[data-testid="cuenta-perfiles-habilitados"]')).toBeNull();
   });
 });
 

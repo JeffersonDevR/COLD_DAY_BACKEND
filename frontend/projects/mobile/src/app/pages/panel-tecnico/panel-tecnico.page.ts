@@ -38,6 +38,7 @@ import {
 } from '@core/models/common.models';
 import { iconoCategoria as iconoDeCategoria } from '../../core/icono-categoria';
 import { MobileToastService } from '../../core/toast.service';
+import { UrgenciaOferta, VigenciaOfertas, urgenciaOferta } from '../ofertas-tecnico/oferta-urgencia';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
@@ -52,6 +53,15 @@ import { PageComponent } from '../../shared/ui/page/page';
 const MENSAJES_ESTADO_OPERATIVO: Record<number, string> = {
   409: 'No puedes cambiar tu disponibilidad: tienes una orden en curso o una comisión por consignar.',
 };
+
+/** El impedimento más importante del técnico y su única acción. */
+interface BloqueoEstado {
+  testId: string;
+  tono: 'error' | 'aviso';
+  titulo: string;
+  texto: string;
+  accion?: 'reintentar' | 'activar';
+}
 
 /** B2 — Technician panel: availability, presence and active orders. */
 @Component({
@@ -150,6 +160,71 @@ export class PanelTecnicoPageMobile implements OnInit {
   readonly switchBloqueado = computed(() => this.presencia.switchBloqueado());
   readonly ubicacionReportando = computed(() => this.presencia.reportando());
   readonly ubicacionMotivo = computed(() => this.presencia.motivo());
+  /**
+   * Una sola tarjeta de estado: el impedimento más importante, de mayor a menor
+   * (cuenta rechazada, liquidación, validación pendiente, error de ubicación,
+   * ubicación apagada). Los demás se dicen cuando este se resuelve.
+   */
+  readonly bloqueo = computed<BloqueoEstado | null>(() => {
+    const tecnico = this.tecnico();
+    if (this.validacionRechazada()) {
+      return {
+        testId: 'validacion-rechazada',
+        tono: 'error',
+        titulo: 'Tu cuenta no está habilitada',
+        texto:
+          tecnico?.motivoRechazoValidacion ||
+          'Revisa tu documentación desde la web para volver a postularte.',
+      };
+    }
+    if (this.bloqueadoPorLiquidacion()) {
+      return {
+        testId: 'bloqueado-liquidacion',
+        tono: 'error',
+        titulo: 'Operación bloqueada',
+        texto:
+          'Liquidación pendiente. Envía la referencia de la consignación en Gestión para volver a tomar servicios.',
+      };
+    }
+    if (tecnico && !this.validacionAprobada()) {
+      return {
+        testId: 'validacion-pendiente',
+        tono: 'aviso',
+        titulo: 'Validación en curso',
+        texto: 'Podrás aceptar ofertas cuando aprueben tus documentos.',
+      };
+    }
+    const motivo = this.ubicacionMotivo();
+    if (motivo) {
+      return {
+        testId: 'ubicacion-motivo',
+        tono: 'error',
+        titulo: 'No podemos leer tu ubicación',
+        texto: motivo,
+        accion: 'reintentar',
+      };
+    }
+    if (tecnico && this.modoUbicacion() === 'apagada') {
+      return {
+        testId: 'aviso-ubicacion-apagada',
+        tono: 'aviso',
+        titulo: 'Activa tu ubicación',
+        texto: 'Apagada: no recibes ofertas.',
+        accion: 'activar',
+      };
+    }
+    return null;
+  });
+
+  /** Vigencia de cada oferta: la barra se mide contra el primer valor visto. */
+  private readonly vigencia = new VigenciaOfertas();
+  urgencia(oferta: OfertaTecnicoResponse): UrgenciaOferta {
+    return urgenciaOferta(oferta.segundosRestantes);
+  }
+  porcentajeTiempo(oferta: OfertaTecnicoResponse): number {
+    return this.vigencia.porcentaje(oferta);
+  }
+
   readonly radarVisible = computed(
     () => this.validacionAprobada() && this.disponibilidad() === 'DISPONIBLE' && this.ubicacionReportando(),
   );
@@ -183,7 +258,10 @@ export class PanelTecnicoPageMobile implements OnInit {
     const tecnico = this.tecnico();
     if (!tecnico) return;
     this.tecnicosApi.getOfertasParaTecnico(tecnico.id).subscribe({
-      next: (ofertas) => this.ofertas.set(ofertas),
+      next: (ofertas) => {
+        this.vigencia.registrar(ofertas);
+        this.ofertas.set(ofertas);
+      },
       error: () => this.ofertas.set([]),
     });
   }
@@ -333,6 +411,14 @@ export class PanelTecnicoPageMobile implements OnInit {
     this.presencia.reintentar();
   }
 
+  /** Acción única de la tarjeta de estado cuando la ubicación está apagada. */
+  activarUbicacion(): void {
+    if (this.switchBloqueado()) return;
+    this.presencia.activar();
+    const motivo = this.presencia.motivo();
+    if (motivo) void this.toast.error('No se pudo activar la ubicación', motivo);
+  }
+
   irARadar(): void {
     void this.router.navigate(['/tecnico/radar']);
   }
@@ -362,11 +448,9 @@ export class PanelTecnicoPageMobile implements OnInit {
    * en ese caso solo se afirma el radio difundido (dato del DTO), nunca "0 km".
    * Igual que en el radar.
    */
-  distanciaLinea(oferta: OfertaTecnicoResponse): string {
-    const radio = `radio de ${this.distancia(oferta.radioVigenteKm)}`;
-    return oferta.distanciaKm > 0
-      ? `A ${this.distancia(oferta.distanciaKm)} · ${radio}`
-      : `Dentro de tu radio · ${radio}`;
+  /** Valor del chip de distancia; `null` cuando solo se afirma el radio. */
+  distanciaValor(oferta: OfertaTecnicoResponse): string | null {
+    return oferta.distanciaKm > 0 ? this.distancia(oferta.distanciaKm) : null;
   }
 
   private distancia(km: number): string {

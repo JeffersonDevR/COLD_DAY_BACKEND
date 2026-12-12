@@ -507,6 +507,51 @@ describe('ejecución: paso primero y acción en el pie', () => {
     expect(dato.textContent).toContain('Calle 15 # 3E-28');
   });
 
+  it.each<[Partial<OtResponse>, string]>([
+    [{ estado: 'ASIGNADA', visitaPagada: true }, 'Asignada'],
+    [{ estado: 'EN_CAMINO' }, 'En camino'],
+    [{ estado: 'EN_DIAGNOSTICO' }, 'Diagnóstico'],
+    [{ estado: 'EN_REPARACION' }, 'Reparación'],
+    [{ estado: 'FINALIZADA' }, 'Finalizada'],
+  ])('%o marca %s como paso actual del recorrido', (datos, actual) => {
+    const { fixture } = setup({ orden: ot(datos) });
+    const pasos = nodo(fixture, 'pasos-ot')!;
+    const items = Array.from(pasos.querySelectorAll('li'));
+
+    expect(items.map((li) => li.textContent?.trim())).toEqual([
+      'Asignada',
+      'En camino',
+      'Diagnóstico',
+      'Reparación',
+      'Finalizada',
+    ]);
+    const marcados = items.filter((li) => li.getAttribute('aria-current') === 'step');
+    expect(marcados.map((li) => li.textContent?.trim())).toEqual([actual]);
+  });
+
+  it('el total vivo del presupuesto va en el pie, sobre enviar diagnóstico', () => {
+    const { fixture } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
+    fixture.componentInstance.diagnosticoForm.patchValue({ manoDeObra: 120000, repuestos: 80000 });
+    fixture.detectChanges();
+
+    const total = nodo(fixture, 'total-presupuesto')!;
+    expect(enPie(fixture, 'total-presupuesto')).toBe(true);
+    expect(total.textContent).toContain('120.000');
+    expect(total.textContent).toContain('80.000');
+    expect(total.textContent).toContain('200.000');
+    expect(precede(total, nodo(fixture, 'enviar-diagnostico')!)).toBe(true);
+  });
+
+  it('cómo llegar y llamar van juntos en una fila', () => {
+    const { fixture } = setup({
+      orden: ot({ estado: 'EN_CAMINO', clienteTelefono: '3001234567' }),
+    });
+    const fila = nodo(fixture, 'acciones-contacto')!;
+
+    expect(fila.querySelector('[data-testid="como-llegar"]')).not.toBeNull();
+    expect(fila.querySelector('[data-testid="llamar-cliente"]')).not.toBeNull();
+  });
+
   it('iniciar desplazamiento va en el pie y sigue bloqueado sin pago', () => {
     const { fixture } = setup({ orden: ot({ estado: 'ASIGNADA', visitaPagada: false }) });
     const boton = nodo(fixture, 'iniciar-desplazamiento') as HTMLElement & { disabled?: boolean };

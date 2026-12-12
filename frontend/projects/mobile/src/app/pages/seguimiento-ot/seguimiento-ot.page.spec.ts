@@ -1183,3 +1183,70 @@ describe('reclamo tras finalizar', () => {
     expect(boton('EN_REPARACION')).toBeNull();
   });
 });
+
+describe('seguimiento: jerarquía del cliente', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const nodo = (f: { nativeElement: HTMLElement }, id: string) =>
+    f.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('la búsqueda dice cuánto tiempo lleva buscando', () => {
+    const hace7 = new Date(Date.now() - 7 * 60_000).toISOString();
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(ot({ estado: 'BUSCANDO_TECNICO', tecnicoId: null, fechaCreacion: hace7 })),
+        ),
+      },
+    });
+
+    expect(nodo(fixture, 'buscando-tiempo')?.textContent).toContain('7 min');
+  });
+
+  it.each([
+    [3 * 60, 'Llevamos 3 h'],
+    [2 * 24 * 60, 'Llevamos 2 días'],
+    [24 * 60, 'Llevamos 1 día'],
+  ])('una búsqueda de %i min se dice en horas o días', (minutos, texto) => {
+    const creada = new Date(Date.now() - minutos * 60_000 - 1_000).toISOString();
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(ot({ estado: 'BUSCANDO_TECNICO', tecnicoId: null, fechaCreacion: creada })),
+        ),
+      },
+    });
+
+    expect(nodo(fixture, 'buscando-tiempo')?.textContent?.trim()).toBe(texto);
+  });
+
+  it('la tarjeta del técnico no imprime el teléfono, ofrece Llamar', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ tecnicoTelefono: '3001234567' }))) },
+    });
+
+    expect(nodo(fixture, 'tecnico-card')?.textContent).not.toContain('3001234567');
+    expect(nodo(fixture, 'tecnico-llamar')).not.toBeNull();
+  });
+
+  it('la política de cancelación se lee al cancelar, no suelta en la pantalla', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: true }))) },
+    });
+
+    expect(fixture.nativeElement.textContent).not.toContain('Política de cancelación');
+    click(fixture, 'cta-cancelar');
+    expect(nodo(fixture, 'modal-cancelar')?.textContent).toContain('fase de reparación');
+  });
+
+  it('cancelar es la última acción y no compite como botón de contorno', () => {
+    const { fixture } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: true }))) },
+    });
+    const acciones = nodo(fixture, 'ot-acciones')!;
+    const cancelar = nodo(fixture, 'cta-cancelar')!;
+
+    expect(acciones.lastElementChild).toBe(cancelar);
+    expect(cancelar.getAttribute('fill')).toBe('clear');
+  });
+});

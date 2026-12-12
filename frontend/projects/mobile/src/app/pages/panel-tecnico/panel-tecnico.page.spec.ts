@@ -228,7 +228,7 @@ describe('PanelTecnicoPageMobile (B2)', () => {
     expect(texto(fixture)).toContain('Ofertas activas (1)');
     expect(texto(fixture)).toContain('Split gotea agua.');
     expect(texto(fixture)).toContain('Expira en 1m 30s');
-    expect(texto(fixture)).toContain('A 1,8 km');
+    expect(texto(fixture)).toContain('1,8 km');
 
     const tarjeta = fixture.nativeElement.querySelector(
       '[data-testid="oferta-panel-ot9"]',
@@ -394,14 +394,13 @@ describe('PanelTecnicoPageMobile (B2)', () => {
       expect(nodo(fixture, id('ubicacion-reintentar'))!.classList).toContain('cd-cta--secundaria');
     });
 
-    it('avisa la ubicación apagada solo con orden activa', () => {
+    it('avisa la ubicación apagada en la tarjeta única de estado, con su acción', () => {
       const aviso = id('aviso-ubicacion-apagada');
       const conOrden = setup();
       expect(nodo(conOrden.fixture, aviso)?.textContent).toContain('Apagada: no recibes ofertas.');
       expect(precede(conOrden.fixture, aviso, id('orden-activa'))).toBe(true);
-
-      TestBed.resetTestingModule();
-      expect(nodo(setup({ otsApi: sinOts }).fixture, aviso)).toBeNull();
+      nodo(conOrden.fixture, id('ubicacion-activar'))!.click();
+      expect(conOrden.presencia.activar).toHaveBeenCalled();
 
       TestBed.resetTestingModule();
       const compartiendo = setup({
@@ -485,7 +484,7 @@ describe('disponibilidad que el técnico puede creer', () => {
     const html = fixture.nativeElement as HTMLElement;
     return {
       chip: html.querySelector('cd-marca')?.textContent ?? '',
-      estado: html.querySelector('.cd-estado')?.textContent ?? '',
+      estado: html.textContent ?? '',
     };
   };
   const compartiendo = { modo: signal('compartiendo'), compartirUbicacion: signal(true) };
@@ -499,7 +498,7 @@ describe('disponibilidad que el técnico puede creer', () => {
 
     expect(vista.chip).toContain('Sin ubicación');
     expect(vista.chip).not.toContain('Disponible');
-    expect(vista.estado).toContain('No recibirás ofertas hasta activar tu ubicación.');
+    expect(vista.estado).toContain('Apagada: no recibes ofertas.');
   });
 
   it('con el permiso negado no afirma que los clientes lo ven', () => {
@@ -514,6 +513,62 @@ describe('disponibilidad que el técnico puede creer', () => {
     const vista = montar(compartiendo, { estadoValidacion: 'PENDIENTE' });
 
     expect(vista.chip).toContain('Sin aprobar');
-    expect(vista.estado).toContain('No recibirás ofertas hasta que aprueben tus documentos.');
+    expect(vista.estado).toContain('Podrás aceptar ofertas cuando aprueben tus documentos.');
+  });
+});
+
+describe('tarjeta única de estado y ofertas del panel', () => {
+  afterEach(() => TestBed.resetTestingModule());
+  const html = (f: ComponentFixture<PanelTecnicoPageMobile>) => f.nativeElement as HTMLElement;
+
+  it('con varios impedimentos muestra una sola tarjeta con el más importante', () => {
+    const { fixture } = setup({
+      presencia: presenciaStub({ motivo: signal('Permiso de ubicación denegado.') }),
+      tecnicoApi: { getMiPerfil: vi.fn(() => of(tecnico({ estadoValidacion: 'PENDIENTE' }))) },
+    });
+
+    expect(html(fixture).querySelectorAll('.cd-alerta')).toHaveLength(1);
+    expect(html(fixture).querySelector('[data-testid="validacion-pendiente"]')).toBeTruthy();
+    expect(html(fixture).querySelector('[data-testid="ubicacion-motivo"]')).toBeNull();
+  });
+
+  it('la ubicación apagada se dice una sola vez en toda la pantalla', () => {
+    const { fixture } = setup();
+    const veces = (texto(fixture).match(/no recib(es|irás) ofertas/gi) ?? []).length;
+
+    expect(veces).toBe(1);
+  });
+
+  it('el error de ubicación se dice una sola vez', () => {
+    const { fixture } = setup({
+      presencia: presenciaStub({ motivo: signal('Permiso de ubicación denegado.') }),
+    });
+
+    expect((texto(fixture).match(/Permiso de ubicación denegado/g) ?? []).length).toBe(1);
+    expect(texto(fixture)).not.toContain('No podemos leer tu ubicación: no recibes ofertas.');
+  });
+
+  it('la distancia de la oferta es un chip con icono y valor en negrita', () => {
+    const { fixture } = setup({
+      ofertasApi: { getOfertasParaTecnico: vi.fn(() => of([oferta()])) },
+    });
+    const chip = html(fixture).querySelector('[data-testid="oferta-distancia"]')!;
+
+    expect(chip.querySelector('ion-icon')).toBeTruthy();
+    expect(chip.querySelector('strong')?.textContent?.trim()).toBe('1,8 km');
+  });
+
+  it.each([
+    [200, 'normal'],
+    [90, 'alta'],
+    [20, 'critica'],
+  ])('con %i s restantes la barra de vencimiento marca urgencia %s y conserva el texto', (s, nivel) => {
+    const { fixture } = setup({
+      ofertasApi: { getOfertasParaTecnico: vi.fn(() => of([oferta({ segundosRestantes: s })])) },
+    });
+    const barra = html(fixture).querySelector('[data-testid="oferta-tiempo"]') as HTMLElement;
+
+    expect(barra.getAttribute('data-urgencia')).toBe(nivel);
+    expect(texto(fixture)).toContain('Expira en');
   });
 });

@@ -63,6 +63,7 @@ import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
 
 import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
+import { DesgloseComponent, DesgloseFila, DesgloseTotal } from '../../shared/ui/desglose/desglose';
 
 @Component({
   selector: 'app-diagnostico',
@@ -71,6 +72,7 @@ import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
     ConfirmarComponent,
     SkeletonComponent,
     ErrorAlertComponent,
+    DesgloseComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,
@@ -173,6 +175,91 @@ export class DiagnosticoPage implements OnInit {
   readonly repuestosLabel = computed<string>(() => {
     const presupuesto = this.ot()?.presupuesto;
     return presupuesto ? this.formatoMoneda(presupuesto.repuestos) : 'Por confirmar';
+  });
+
+  /** Filas del desglose compartido (la visita ya pagada se marca con un chip). */
+  readonly desgloseFilas = computed<DesgloseFila[]>(() => {
+    const orden = this.ot();
+    const est = this.estimacion();
+    const notas: NonNullable<DesgloseFila['notas']> = [];
+    if (est) {
+      const km = est.distanciaKm.toLocaleString('es-CO');
+      notas.push(
+        est.fueraDeRango
+          ? {
+              texto: `Fuera del radio de cobertura (${km} km): se confirma con el técnico`,
+              tono: 'aviso',
+            }
+          : { texto: `Tarifa por distancia: ${km} km · ${this.etiquetaFuente(est.tarifaFuente)}` },
+      );
+    } else if (this.tarifaVisita() !== null) {
+      notas.push({ texto: 'Tarifa por distancia registrada en la orden' });
+    } else {
+      notas.push({ texto: 'El cargo de visita se confirma con el técnico' });
+    }
+    const visita: DesgloseFila = {
+      nombre: 'Visita: diagnóstico y traslado',
+      valor: this.visitaLabel(),
+      valorTestId: 'costo-visita',
+      visita: true,
+      notas,
+    };
+    if (this.visitaPagada()) {
+      visita.estado = { texto: 'Pagada', tono: 'ok' };
+      notas.push({ texto: 'No se suma al total a autorizar.', tono: 'ok' });
+    }
+    return [
+      visita,
+      {
+        nombre: 'Mano de obra certificada',
+        valor: this.manoObraLabel(),
+        valorTestId: 'costo-mano-obra',
+        notas:
+          this.manoObra() === null
+            ? [{ texto: 'El técnico todavía no cargó el presupuesto', testId: 'presupuesto-pendiente' }]
+            : [],
+      },
+      {
+        nombre: 'Repuestos y materiales',
+        valor: this.repuestosLabel(),
+        valorTestId: 'costo-repuestos',
+        notas: [{ texto: 'Repuestos declarados por el técnico' }],
+        insumos: orden?.diagnostico?.insumos ?? [],
+        insumosTestId: 'insumos-diagnostico',
+      },
+    ];
+  });
+
+  private readonly enDiagnostico = computed(() => this.ot()?.estado === 'EN_DIAGNOSTICO');
+
+  readonly desgloseTotal = computed<DesgloseTotal>(() => ({
+    etiqueta: this.enDiagnostico() ? 'Total a autorizar' : 'Total del servicio',
+    valor: this.formatoTotal(this.enDiagnostico() ? this.totalPorAutorizar() : this.totalServicio()),
+    valorTestId: 'costo-total',
+  }));
+
+  private readonly saldoVisible = computed<number | null>(() => {
+    const orden = this.ot();
+    if (!orden || this.enDiagnostico()) return null;
+    return saldoSinVisita(orden, this.tarifaVisita());
+  });
+
+  readonly desgloseAbonada = computed(() => {
+    const tarifa = this.tarifaVisita();
+    return this.saldoVisible() !== null && tarifa !== null
+      ? { nombre: 'Visita ya pagada', valor: this.formatoTotal(tarifa) }
+      : null;
+  });
+
+  readonly desgloseSaldo = computed<DesgloseTotal | null>(() => {
+    const orden = this.ot();
+    const saldo = this.saldoVisible();
+    if (!orden || saldo === null) return null;
+    return {
+      etiqueta: etiquetaSaldo(orden),
+      valor: this.formatoTotal(saldo),
+      testId: 'saldo-por-pagar',
+    };
   });
 
   readonly mostrarRechazo = signal(false);

@@ -75,83 +75,12 @@
     <h2 class="cd-section__titulo cd-section__titulo--bloque">Lo que vas a pagar</h2>
     <ion-card class="cd-desglose-card">
       <ion-card-content>
-        <div class="cd-desglose">
-          <div class="cd-desglose__fila cd-desglose__fila--visita">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Visita: diagnóstico y traslado</span>
-              @if (estimacion(); as est) {
-                @if (est.fueraDeRango) {
-                  <p class="cd-desglose__nota cd-desglose__nota--aviso">
-                    Fuera del radio de cobertura ({{ est.distanciaKm.toLocaleString('es-CO') }} km):
-                    se confirma con el técnico
-                  </p>
-                } @else {
-                  <p class="cd-desglose__nota">
-                    Tarifa por distancia: {{ est.distanciaKm.toLocaleString('es-CO') }} km ·
-                    {{ etiquetaFuente(est.tarifaFuente) }}
-                  </p>
-                }
-              } @else if (tarifaVisita() !== null) {
-                <p class="cd-desglose__nota">Tarifa por distancia registrada en la orden</p>
-              } @else {
-                <p class="cd-desglose__nota">El cargo de visita se confirma con el técnico</p>
-              }
-              @if (visitaPagada()) {
-                <p class="cd-desglose__nota cd-desglose__nota--ok">
-                  Ya la pagaste: no se suma al total a autorizar.
-                </p>
-              }
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-visita">{{ visitaLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__fila">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Mano de obra certificada</span>
-              @if (manoObra() === null) {
-                <p class="cd-desglose__nota" data-testid="presupuesto-pendiente">
-                  El técnico todavía no cargó el presupuesto
-                </p>
-              }
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-mano-obra">{{ manoObraLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__fila">
-            <div class="cd-desglose__detalle">
-              <span class="cd-desglose__nombre">Repuestos y materiales</span>
-              <p class="cd-desglose__nota">Repuestos declarados por el técnico</p>
-              @if (orden.diagnostico?.insumos?.length) {
-                <ul class="cd-desglose__insumos" data-testid="insumos-diagnostico">
-                  @for (linea of orden.diagnostico!.insumos!; track $index) {
-                    <li>
-                      <span class="cd-desglose__insumo-cantidad">{{ linea.cantidad }} ×</span>
-                      <span>{{ linea.descripcion }}</span>
-                    </li>
-                  }
-                </ul>
-              }
-            </div>
-            <span class="cd-desglose__valor" data-testid="costo-repuestos">{{ repuestosLabel() }}</span>
-          </div>
-
-          <div class="cd-desglose__total">
-            <span>{{ orden.estado === 'EN_DIAGNOSTICO' ? 'Total a autorizar' : 'Total del servicio' }}</span>
-            <strong data-testid="costo-total">{{
-              formatoTotal(orden.estado === 'EN_DIAGNOSTICO' ? totalPorAutorizar() : totalServicio())
-            }}</strong>
-          </div>
-          @if (orden.estado !== 'EN_DIAGNOSTICO' && saldoSinVisita(orden, tarifaVisita()) !== null) {
-            <div class="cd-desglose__fila">
-              <span class="cd-desglose__nombre">Visita ya pagada</span>
-              <span class="cd-desglose__valor">− {{ formatoTotal(tarifaVisita()!) }}</span>
-            </div>
-            <div class="cd-desglose__total" data-testid="saldo-por-pagar">
-              <span>{{ etiquetaSaldo(orden) }}</span>
-              <strong>{{ formatoTotal(saldoSinVisita(orden, tarifaVisita())!) }}</strong>
-            </div>
-          }
-        </div>
+        <cd-desglose
+          [filas]="desgloseFilas()"
+          [total]="desgloseTotal()"
+          [abonada]="desgloseAbonada()"
+          [saldo]="desgloseSaldo()"
+        />
         <p class="cd-desglose__legal">
           <ion-icon name="information-circle-outline" aria-hidden="true"></ion-icon>
           La visita y el diagnóstico se cobran según la distancia aunque no apruebes la reparación.
@@ -273,7 +202,7 @@
         </ion-button>
         <ion-button class="cd-cta" data-testid="aprobar-presupuesto" [disabled]="aprobando()" (click)="confirmandoAprobacion.set(true)">
           <ion-icon slot="start" name="thumbs-up-outline" aria-hidden="true"></ion-icon>
-          Aprobar y reparar
+          Aprobar {{ formatoMoneda(totalPorAutorizar()) }}
         </ion-button>
       </div>
     </ion-footer>

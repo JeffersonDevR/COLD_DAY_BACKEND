@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import {
   IonButton,
-  IonContent,
   IonHeader,
+  IonInput,
   IonSpinner,
   IonToolbar,
   IonRefresher,
@@ -21,6 +21,7 @@ import { MobileGeolocationService } from '../../core/geolocation-native';
 import { MobileToastService } from '../../core/toast.service';
 import { EmptyStateComponent } from '../../shared/ui/empty-state/empty-state';
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
+import { PageComponent } from '../../shared/ui/page/page';
 import { MarcaBarraComponent } from '../../shared/ui/marca-barra/marca-barra';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { Observable, tap, forkJoin, catchError, of } from 'rxjs';
@@ -40,14 +41,15 @@ const PEDIDO_REEMPLAZADO = 'Este pedido ya no es tuyo';
     RecargarDirective,
     ContenidoRecargaComponent,
     IonButton,
-    IonContent,
-    IonHeader,
-    IonSpinner,
+      IonHeader,
+    IonInput,
+  IonSpinner,
     IonToolbar,
     SkeletonComponent,
     ErrorAlertComponent,
     EmptyStateComponent,
     MarcaBarraComponent,
+    PageComponent,
   ],
   templateUrl: './solicitudes-proveedor.page.html',
 })
@@ -84,10 +86,19 @@ export class SolicitudesProveedorPage implements OnInit {
   /** Oferta que se está aceptando: el proveedor primero compromete sus minutos. */
   readonly ofertaAceptando = signal<string | null>(null);
   readonly etaTexto = signal('');
+  /** Atajos de ETA en minutos; "Otro" habilita escribir un valor propio. */
+  readonly etaRapidos = [15, 30, 45, 60] as const;
+  readonly etaOtro = signal(false);
   readonly etaValido = computed(() => {
     const texto = this.etaTexto().trim();
     const minutos = Number(texto);
     return texto !== '' && Number.isInteger(minutos) && minutos >= 1 && minutos <= ETA_MAXIMO_MINUTOS;
+  });
+
+  readonly conteoTexto = computed(() => {
+    const n = this.solicitudesPorGestionar();
+    if (n === 0 || this.bloqueadoPorUbicacion()) return null;
+    return n === 1 ? '1 solicitud por gestionar' : `${n} solicitudes por gestionar`;
   });
 
   /** Pendientes (por decidir) + aceptadas (por entregar): lo que se gestiona.
@@ -167,16 +178,30 @@ export class SolicitudesProveedorPage implements OnInit {
   /** Abre el compromiso de ETA, precargado con el que se sugiere por la distancia. */
   abrirAceptar(oferta: OfertaInsumoResponse): void {
     this.ofertaAceptando.set(oferta.id);
-    this.etaTexto.set(oferta.etaSugeridoMinutos == null ? '' : String(oferta.etaSugeridoMinutos));
+    const sugerido = oferta.etaSugeridoMinutos;
+    this.etaTexto.set(sugerido == null ? '' : String(sugerido));
+    this.etaOtro.set(sugerido != null && !(this.etaRapidos as readonly number[]).includes(sugerido));
+  }
+
+  elegirEta(minutos: number): void {
+    this.etaOtro.set(false);
+    this.etaTexto.set(String(minutos));
+  }
+
+  elegirOtroEta(): void {
+    this.etaOtro.set(true);
+    if ((this.etaRapidos as readonly number[]).includes(Number(this.etaTexto()))) this.etaTexto.set('');
   }
 
   cancelarAceptar(): void {
     this.ofertaAceptando.set(null);
     this.etaTexto.set('');
+    this.etaOtro.set(false);
   }
 
   onEta(evento: Event): void {
-    this.etaTexto.set((evento.target as HTMLInputElement).value);
+    const valor = (evento as CustomEvent<{ value?: string | number | null }>).detail?.value;
+    this.etaTexto.set(valor == null ? '' : String(valor));
   }
 
   confirmarAceptar(oferta: OfertaInsumoResponse): void {

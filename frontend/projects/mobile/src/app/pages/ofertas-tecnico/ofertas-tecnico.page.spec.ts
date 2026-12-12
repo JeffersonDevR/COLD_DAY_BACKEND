@@ -323,10 +323,41 @@ describe('OfertasTecnicoPage · información antes de aceptar', () => {
     fixture.detectChanges();
   };
 
-  it('explica qué son los auxiliares', () => {
-    const { fixture } = setup();
+  it('explica qué son los auxiliares una sola vez, no en cada oferta', () => {
+    const { fixture } = setup({
+      ofertasApi: {
+        getOfertasParaTecnico: vi.fn(() =>
+          of([oferta(), oferta({ id: 'of2', ot: ot({ id: 'ot2' }) })]),
+        ),
+      },
+    });
 
-    expect(texto(fixture)).toContain('Ayudantes que necesitas. No se cobran.');
+    expect((texto(fixture).match(/No se cobran/g) ?? []).length).toBe(1);
+    expect(
+      fixture.nativeElement.querySelector('[data-testid="oferta-ot1"]')?.textContent ?? '',
+    ).not.toContain('No se cobran');
+  });
+
+  it('la distancia es un chip con icono y valor en negrita', () => {
+    const { fixture } = setup();
+    const chip = fixture.nativeElement.querySelector('[data-testid="oferta-distancia"]') as HTMLElement;
+
+    expect(chip.querySelector('ion-icon')).toBeTruthy();
+    expect(chip.querySelector('strong')?.textContent?.trim()).toBe('3,2 km');
+  });
+
+  it.each([
+    [200, 'normal'],
+    [90, 'alta'],
+    [20, 'critica'],
+  ])('con %i s restantes la barra marca urgencia %s y conserva el texto', (s, nivel) => {
+    const { fixture } = setup({
+      ofertasApi: { getOfertasParaTecnico: vi.fn(() => of([oferta({ segundosRestantes: s })])) },
+    });
+    const barra = fixture.nativeElement.querySelector('[data-testid="oferta-tiempo"]') as HTMLElement;
+
+    expect(barra.getAttribute('data-urgencia')).toBe(nivel);
+    expect(texto(fixture)).toContain('Expira en');
   });
 
   it('muestra el valor estimado de la visita y lo pide una sola vez por oferta', () => {
