@@ -3693,6 +3693,18 @@ ion-toast.cd-toast::part(button) {
   font-weight: 600;
 }
 
+/* En pantallas angostas las cinco etiquetas se pisan: queda visible solo la del
+ * paso actual (las barras siguen diciendo el avance). El texto sigue en el DOM
+ * para el lector de pantalla; no se baja de 12 px. */
+@media (max-width: 379px) {
+  .cd-pasos-ot__paso:not(.cd-pasos-ot__paso--actual) {
+    color: transparent;
+  }
+  .cd-pasos-ot__paso--actual {
+    white-space: nowrap;
+  }
+}
+
 /* Dos acciones secundarias lado a lado (cómo llegar / llamar). */
 .cd-acciones-par {
   display: grid;

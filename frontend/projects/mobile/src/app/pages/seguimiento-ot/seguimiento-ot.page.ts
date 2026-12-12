@@ -237,6 +237,17 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     return Math.max(0, Math.floor((this.ahora() - inicio) / 60_000));
   });
 
+  /** «Llevamos N min/h/días»: en minutos una búsqueda larga se vuelve ilegible. */
+  readonly textoBuscando = computed<string | null>(() => {
+    const min = this.minutosBuscando();
+    if (min === null) return null;
+    if (min < 1) return 'Empezamos hace menos de 1 min';
+    if (min < 60) return `Llevamos ${min} min`;
+    if (min < 1440) return `Llevamos ${Math.floor(min / 60)} h`;
+    const dias = Math.floor(min / 1440);
+    return `Llevamos ${dias} ${dias === 1 ? 'día' : 'días'}`;
+  });
+
   /** Tarifa real de la visita (POST /api/ot/tarifa/estimar); `null` = no se pinta. */
   readonly tarifaVisita = signal<number | null>(null);
 

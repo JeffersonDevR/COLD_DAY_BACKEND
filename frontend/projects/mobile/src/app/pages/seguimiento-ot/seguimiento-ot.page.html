@@ -75,10 +75,8 @@
               </span>
               <div>
                 <h2 class="cd-dato__grande">Buscando técnico</h2>
-                @if (minutosBuscando() !== null) {
-                  <p class="cd-dato__detalle tnum" data-testid="buscando-tiempo">
-                    {{ minutosBuscando()! < 1 ? 'Empezamos hace menos de 1 min' : 'Llevamos ' + minutosBuscando() + ' min' }}
-                  </p>
+                @if (textoBuscando(); as texto) {
+                  <p class="cd-dato__detalle tnum" data-testid="buscando-tiempo">{{ texto }}</p>
                 }
                 <p class="cd-dato__detalle">
                   Avisamos a los técnicos de Cúcuta sobre tu solicitud

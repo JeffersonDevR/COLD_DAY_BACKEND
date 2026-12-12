@@ -1203,6 +1203,23 @@ describe('seguimiento: jerarquía del cliente', () => {
     expect(nodo(fixture, 'buscando-tiempo')?.textContent).toContain('7 min');
   });
 
+  it.each([
+    [3 * 60, 'Llevamos 3 h'],
+    [2 * 24 * 60, 'Llevamos 2 días'],
+    [24 * 60, 'Llevamos 1 día'],
+  ])('una búsqueda de %i min se dice en horas o días', (minutos, texto) => {
+    const creada = new Date(Date.now() - minutos * 60_000 - 1_000).toISOString();
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() =>
+          of(ot({ estado: 'BUSCANDO_TECNICO', tecnicoId: null, fechaCreacion: creada })),
+        ),
+      },
+    });
+
+    expect(nodo(fixture, 'buscando-tiempo')?.textContent?.trim()).toBe(texto);
+  });
+
   it('la tarjeta del técnico no imprime el teléfono, ofrece Llamar', () => {
     const { fixture } = setup({
       otApi: { getOtById: vi.fn(() => of(ot({ tecnicoTelefono: '3001234567' }))) },
