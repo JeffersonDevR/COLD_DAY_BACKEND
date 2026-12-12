@@ -86,10 +86,6 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
       @if (disponibles().length > 1) {
         <section class="cd-card cd-modos">
           <p class="cd-eyebrow">Modo de la app</p>
-          <p class="cd-muted">Elige con qué perfil quieres usar Cold Day. Puedes cambiarlo cuando quieras.</p>
-          <p class="cd-muted cd-modos__conteo" data-testid="cuenta-perfiles-habilitados">
-            {{ disponibles().length }} de {{ todos.length }} perfiles habilitados
-          </p>
 
           @for (modo of todos; track modo) {
             <button
