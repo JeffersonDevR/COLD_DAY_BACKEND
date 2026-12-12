@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable, of, timer } from 'rxjs';
 import { NgTemplateOutlet } from '@angular/common';
@@ -8,8 +8,10 @@ import {
   IonCardContent,
   IonHeader,
   IonIcon,
+  IonLabel,
   IonRefresher,
-  IonRefresherContent,
+  IonSegment,
+  IonSegmentButton,
   IonToolbar,
   IonInput,
 } from '@ionic/angular';
@@ -26,6 +28,7 @@ import {
   medioPagoLabel,
 } from '@core/ui/labels';
 import { crearAbridorArchivos } from '@core/ui/abrir-archivo';
+import { ContenidoRecargaComponent, RecargarDirective } from '../../shared/recargar';
 import { MobileToastService } from '../../core/toast.service';
 import { DocumentoFormComponent, DeclaracionDocumento, OpcionTipoDocumento } from '../../shared/ui/documento-form/documento-form';
 import { DocumentoVista, DocumentosListaComponent } from '../../shared/ui/documentos-lista/documentos-lista';
@@ -83,9 +86,13 @@ const PRIORIDAD_ESTADO: Record<LiquidacionResponse['estado'], number> = {
     DocumentoFormComponent,
     DocumentosListaComponent,
     SelectorArchivoComponent,
+    IonLabel,
     IonRefresher,
-    IonRefresherContent,
+    IonSegment,
+    IonSegmentButton,
     IonToolbar,
+    RecargarDirective,
+    ContenidoRecargaComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     EmptyStateComponent,
@@ -98,6 +105,7 @@ export class LiquidacionesTecnicoPage implements OnInit {
   private readonly liquidacionApi = inject(LiquidacionApi);
   private readonly toast = inject(MobileToastService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Tipos que el técnico puede declarar (el heredado `ANTECEDENTES` ya no se ofrece). */
   readonly tiposDocumento: readonly OpcionTipoDocumento[] = (
@@ -123,6 +131,8 @@ export class LiquidacionesTecnicoPage implements OnInit {
   readonly adjuntandoDocumento = signal<string | null>(null);
   /** Comprobante elegido por liquidación, todavía sin subir. */
   private readonly comprobantes = signal<Record<string, File>>({});
+  /** Qué parte de Gestión se ve: el dinero (por defecto) o los documentos. */
+  readonly vista = signal<'comisiones' | 'documentos'>('comisiones');
   readonly mostrarFormulario = signal(false);
   readonly guardandoDocumento = signal(false);
   readonly liquidacionesAbiertas = signal(false);
@@ -197,6 +207,16 @@ export class LiquidacionesTecnicoPage implements OnInit {
       next: (documentos) => this.documentos.set(documentos),
       error: () => this.documentos.set([]),
     });
+  }
+
+  cambiarVista(valor: unknown): void {
+    if (valor === 'comisiones' || valor === 'documentos') this.vista.set(valor);
+  }
+
+  /** La acción del resumen: lleva a la tarjeta que tiene el comprobante y la referencia. */
+  irAEnviarComprobante(): void {
+    const destino = this.host.nativeElement.querySelector('[data-testid="seccion-por-consignar"]') as HTMLElement | null;
+    destino?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
 
   alternarFormulario(): void {
@@ -398,16 +418,14 @@ export class LiquidacionesTecnicoPage implements OnInit {
     });
   }
 
-  /**
-   * Pull-to-refresh de Ionic: el `complete()` va en el elemento que emite el
-   * evento (`event.target`), no en el `detail`.
-   */
-  recargar(event: Event): void {
-    const refresher = event.target as unknown as { complete?: () => unknown } | null;
-    this.cargar(() => {
-      refresher?.complete?.();
+  /** Pull-to-refresh compartido (`cdRecargar`): emite al terminar la carga, con éxito o sin él. */
+  readonly recargar = (): Observable<unknown> =>
+    new Observable<void>((suscriptor) => {
+      this.cargar(() => {
+        suscriptor.next();
+        suscriptor.complete();
+      });
     });
-  }
 
   reintentar(): void {
     this.cargar();

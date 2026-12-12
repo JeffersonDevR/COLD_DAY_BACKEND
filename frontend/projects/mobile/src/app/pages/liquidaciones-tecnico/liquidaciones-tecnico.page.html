@@ -7,8 +7,8 @@
     </ion-toolbar>
   </ion-header>
 
-  <ion-refresher slot="fixed" (ionRefresh)="recargar($event)">
-    <ion-refresher-content></ion-refresher-content>
+  <ion-refresher slot="fixed" [cdRecargar]="recargar">
+    <cd-recarga-contenido />
   </ion-refresher>
 
   @if (cargando()) {
@@ -25,13 +25,36 @@
     />
   }
 
-  <!-- Lo que bloquea o vence va arriba, a la vista: no se esconde en un plegable. -->
+  <ion-segment
+    class="cd-segmento"
+    [value]="vista()"
+    (ionChange)="cambiarVista($any($event).detail.value)"
+    aria-label="Secciones de Gestión"
+    data-testid="gestion-segmento"
+  >
+    <ion-segment-button value="comisiones" data-testid="segmento-comisiones">
+      <ion-label>Comisiones</ion-label>
+    </ion-segment-button>
+    <ion-segment-button value="documentos" data-testid="segmento-documentos">
+      <ion-label>Documentos</ion-label>
+    </ion-segment-button>
+  </ion-segment>
+
+  <div [hidden]="vista() !== 'comisiones'" data-testid="panel-comisiones">
+  <!-- Un solo resumen de la deuda: el monto como cifra y una acción. -->
   @if (!cargando() && porConsignar() > 0) {
-    <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="aviso-consignacion">
-      <h2 class="cd-alerta__titulo">Tienes comisión por consignar</h2>
-      <p class="cd-alerta__texto">
-        <strong class="tnum">$ {{ cop(porConsignar()) }} COP</strong>. Envía el número de referencia y el comprobante aquí abajo: hasta que se apruebe no puedes tomar servicios.
-      </p>
+    <section class="cd-card cd-resumen-deuda" aria-labelledby="resumen-deuda-titulo" data-testid="resumen-consignacion">
+      <h2 class="cd-liq__etiqueta" id="resumen-deuda-titulo">Comisión por consignar</h2>
+      <p class="cd-resumen-deuda__monto tnum" data-testid="resumen-monto">$ {{ cop(porConsignar()) }} COP</p>
+      <p class="cd-liq__meta">Hasta que se apruebe tu consignación no puedes tomar servicios.</p>
+      <ion-button
+        class="cd-cta"
+        expand="block"
+        (click)="irAEnviarComprobante()"
+        data-testid="enviar-comprobante-resumen"
+      >
+        Enviar comprobante
+      </ion-button>
     </section>
   }
 
@@ -44,69 +67,6 @@
       }
     </section>
   }
-
-  @if (resumenDocumentos(); as resumen) {
-    @if (resumen.vencidos > 0 || resumen.porVencer > 0) {
-      <section
-        class="cd-alerta cd-alerta--{{ resumen.vencidos > 0 ? 'error' : 'aviso' }}"
-        role="status"
-        data-testid="aviso-documentos"
-      >
-        <h2 class="cd-alerta__titulo">Revisa tus documentos</h2>
-        <p class="cd-alerta__texto">{{ textoAvisoDocumentos(resumen) }}</p>
-      </section>
-    }
-  }
-
-  <section data-testid="seccion-documentos">
-    <h2 class="cd-section__titulo cd-section__titulo--bloque">Documentos</h2>
-
-    @if (documentos().length === 0) {
-      <cd-empty-state
-        titulo="Sin documentos declarados"
-        texto="Declara tu cédula y certificaciones para validar tu cuenta."
-        icono="document-text-outline"
-        testId="documentos-vacio"
-      />
-    } @else {
-      <cd-documentos-lista
-        [documentos]="documentosVista()"
-        [puedeAdjuntar]="true"
-        [puedeVer]="true"
-        [viendo]="archivos.abriendo()"
-        (ver)="verArchivo($event)"
-        [puedeReemplazar]="estadoCuenta() !== 'APROBADO'"
-        [adjuntando]="adjuntandoDocumento()"
-        (adjuntar)="adjuntarArchivoDocumento($event)"
-      />
-    }
-
-    <ion-button
-      expand="block"
-      fill="outline"
-      (click)="alternarFormulario()"
-      data-testid="declarar-documento"
-    >
-      <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
-      {{ mostrarFormulario() ? 'Cancelar' : 'Declarar documento' }}
-    </ion-button>
-
-    @if (mostrarFormulario()) {
-      <ion-card class="cd-card">
-        <ion-card-content>
-          <cd-documento-form
-            [tipos]="tiposDocumento"
-            [pideExpedicion]="true"
-            [guardando]="guardandoDocumento()"
-            (declarar)="declararDocumento($event)"
-          />
-          <p class="cd-ayuda">
-            Declaras el tipo y las fechas. Puedes adjuntar una foto o un PDF (máximo 10 MB); un administrador revisa tu expediente.
-          </p>
-        </ion-card-content>
-      </ion-card>
-    }
-  </section>
 
   <section data-testid="seccion-liquidaciones">
     <h2 class="cd-section__titulo cd-section__titulo--bloque">Liquidaciones</h2>
@@ -155,6 +115,73 @@
       }
     </div>
   </section>
+  </div>
+
+  <div [hidden]="vista() !== 'documentos'" data-testid="panel-documentos">
+  @if (resumenDocumentos(); as resumen) {
+    @if (resumen.vencidos > 0 || resumen.porVencer > 0) {
+      <section
+        class="cd-alerta cd-alerta--{{ resumen.vencidos > 0 ? 'error' : 'aviso' }}"
+        role="status"
+        data-testid="aviso-documentos"
+      >
+        <h2 class="cd-alerta__titulo">Revisa tus documentos</h2>
+        <p class="cd-alerta__texto">{{ textoAvisoDocumentos(resumen) }}</p>
+      </section>
+    }
+  }
+
+  <section data-testid="seccion-documentos">
+    <h2 class="cd-section__titulo cd-section__titulo--bloque">Documentos</h2>
+
+    @if (documentos().length === 0) {
+      <cd-empty-state
+        titulo="Sin documentos declarados"
+        texto="Declara tu cédula y certificaciones para validar tu cuenta."
+        icono="document-text-outline"
+        testId="documentos-vacio"
+      />
+    } @else {
+      <cd-documentos-lista
+        [documentos]="documentosVista()"
+        [puedeAdjuntar]="true"
+        [puedeVer]="true"
+        [viendo]="archivos.abriendo()"
+        (ver)="verArchivo($event)"
+        [puedeReemplazar]="estadoCuenta() !== 'APROBADO'"
+        [adjuntando]="adjuntandoDocumento()"
+        (adjuntar)="adjuntarArchivoDocumento($event)"
+      />
+    }
+
+    <ion-button
+      class="cd-cta"
+      expand="block"
+      fill="outline"
+      (click)="alternarFormulario()"
+      data-testid="declarar-documento"
+    >
+      <ion-icon slot="start" name="add-outline" aria-hidden="true"></ion-icon>
+      {{ mostrarFormulario() ? 'Cancelar' : 'Declarar documento' }}
+    </ion-button>
+
+    @if (mostrarFormulario()) {
+      <ion-card class="cd-card">
+        <ion-card-content>
+          <cd-documento-form
+            [tipos]="tiposDocumento"
+            [pideExpedicion]="true"
+            [guardando]="guardandoDocumento()"
+            (declarar)="declararDocumento($event)"
+          />
+          <p class="cd-ayuda">
+            Declaras el tipo y las fechas. Puedes adjuntar una foto o un PDF (máximo 10 MB); un administrador revisa tu expediente.
+          </p>
+        </ion-card-content>
+      </ion-card>
+    }
+  </section>
+  </div>
 
   <ng-template #tarjetaLiquidacion let-liq>
     <article class="cd-card cd-liq" [attr.data-testid]="'liquidacion-' + liq.id">

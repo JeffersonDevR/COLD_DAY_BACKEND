@@ -267,14 +267,15 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
     const q = (fixture: ComponentFixture<LiquidacionesTecnicoPage>, id: string) =>
       fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
 
-    it('los documentos van antes que las liquidaciones', () => {
+    // Cambio de comportamiento: el dinero va primero y es la vista por defecto (segmento Comisiones).
+    it('las comisiones van antes que los documentos', () => {
       const { fixture } = setup({ lista: [liquidacion()] });
       const docs = q(fixture, 'seccion-documentos')!;
       const liqs = q(fixture, 'seccion-liquidaciones')!;
 
       expect(docs).not.toBeNull();
       expect(liqs).not.toBeNull();
-      expect(docs.compareDocumentPosition(liqs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(liqs.compareDocumentPosition(docs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it('las liquidaciones arrancan plegadas y se abren con el encabezado', () => {
@@ -333,9 +334,9 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
       expect(q(fixture, 'seccion-por-consignar')).toBeNull();
     });
 
-    it('la deuda por consignar se avisa fuera del plegable: bloquea tomar servicios y no se esconde', () => {
+    it('la deuda por consignar se resume fuera del plegable: bloquea tomar servicios y no se esconde', () => {
       const { fixture } = setup({ lista: [liquidacion({ comision: 15_000 })] });
-      const aviso = q(fixture, 'aviso-consignacion');
+      const aviso = q(fixture, 'resumen-consignacion');
 
       expect(aviso).not.toBeNull();
       expect(aviso!.textContent).toContain('15.000');
@@ -345,7 +346,7 @@ describe('LiquidacionesTecnicoPage (B5)', () => {
     it('sin deuda no hay aviso de consignación', () => {
       const { fixture } = setup({ lista: [liquidacion({ estado: 'APROBADA' })] });
 
-      expect(q(fixture, 'aviso-consignacion')).toBeNull();
+      expect(q(fixture, 'resumen-consignacion')).toBeNull();
     });
 
     it('avisa arriba cuando hay documentos vencidos o por vencer', () => {
@@ -577,7 +578,7 @@ describe('enviar la referencia de la consignación', () => {
   it('el aviso ya no manda a la web', () => {
     const { fixture } = setup({ lista: [liquidacion()] });
 
-    expect(texto(fixture)).toContain('Envía el número de referencia');
+    expect(texto(fixture)).toContain('Enviar comprobante');
     expect(texto(fixture)).not.toContain('en la web');
   });
 });
@@ -789,5 +790,57 @@ describe('estado de la revisión del comprobante', () => {
     });
 
     expect(nota(fixture)).toBe('');
+  });
+});
+
+describe('Gestión: segmentos, resumen único y recarga compartida', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  const q = (f: { nativeElement: HTMLElement }, id: string) =>
+    f.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+
+  it('el segmento cambia el contenido: arranca en Comisiones y Documentos lo reemplaza', () => {
+    const { fixture } = setup({ lista: [liquidacion()] });
+    const segmento = q(fixture, 'gestion-segmento')!;
+    expect(segmento.querySelectorAll('ion-segment-button')).toHaveLength(2);
+    expect(q(fixture, 'panel-comisiones')!.hasAttribute('hidden')).toBe(false);
+    expect(q(fixture, 'panel-documentos')!.hasAttribute('hidden')).toBe(true);
+
+    segmento.dispatchEvent(new CustomEvent('ionChange', { detail: { value: 'documentos' } }));
+    fixture.detectChanges();
+
+    expect(q(fixture, 'panel-comisiones')!.hasAttribute('hidden')).toBe(true);
+    expect(q(fixture, 'panel-documentos')!.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('un solo resumen de la deuda: el monto y una acción para enviar el comprobante', () => {
+    const { fixture } = setup({
+      lista: [liquidacion({ id: 'a', comision: 15_000 }), liquidacion({ id: 'b', comision: 9_000 })],
+    });
+
+    expect(fixture.nativeElement.querySelectorAll('[data-testid="resumen-consignacion"]')).toHaveLength(1);
+    expect(q(fixture, 'resumen-monto')!.textContent).toContain('24.000');
+    expect(texto(fixture)).not.toContain('Tienes comisión por consignar');
+    expect(q(fixture, 'aviso-consignacion')).toBeNull();
+    expect(q(fixture, 'enviar-comprobante-resumen')).not.toBeNull();
+  });
+
+  it('usa el refresher compartido (cdRecargar) y recargar() vuelve a pedir los datos', () => {
+    const { fixture, liquidacionApi } = setup({ lista: [liquidacion()] });
+    const refresher = fixture.nativeElement.querySelector('ion-refresher')!;
+
+    expect(refresher.querySelector('cd-recarga-contenido')).not.toBeNull();
+    const antes = liquidacionApi.getLiquidacionesPorTecnico.mock.calls.length;
+    let terminado = false;
+    fixture.componentInstance.recargar().subscribe({ complete: () => (terminado = true) });
+
+    expect(liquidacionApi.getLiquidacionesPorTecnico.mock.calls.length).toBe(antes + 1);
+    expect(terminado).toBe(true);
+  });
+
+  it('«Declarar documento» lleva la clase cd-cta', () => {
+    const { fixture } = setup();
+
+    expect(q(fixture, 'declarar-documento')!.classList.contains('cd-cta')).toBe(true);
   });
 });

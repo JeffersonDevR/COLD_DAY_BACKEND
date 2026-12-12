@@ -3880,3 +3880,27 @@ ion-toast.cd-toast::part(button) {
   font-variant-numeric: tabular-nums;
 }
 
+/* Gestión del técnico: resumen único de la deuda y segmento Comisiones/Documentos. */
+.cd-resumen-deuda {
+  display: grid;
+  gap: var(--cd-space-2);
+  margin-bottom: var(--cd-space-4);
+}
+
+.cd-resumen-deuda__monto {
+  margin: 0;
+  font-family: var(--cd-font-head);
+  font-size: var(--cd-fs-heading);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--cd-text-1);
+}
+
+.cd-segmento {
+  margin-bottom: var(--cd-space-4);
+}
+
+.cd-segmento ion-segment-button {
+  min-height: 44px;
+}
+
