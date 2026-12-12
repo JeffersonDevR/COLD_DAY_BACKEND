@@ -25,6 +25,7 @@ import com.sena.cold_day.core.modules.ot.application.usecases.CalificarOtUseCase
 import com.sena.cold_day.core.modules.ot.application.usecases.CancelarOtUseCase;
 import com.sena.cold_day.core.modules.ot.application.usecases.ConfirmarLlegadaUseCase;
 import com.sena.cold_day.core.modules.ot.application.usecases.ConsultarOtUseCase;
+import com.sena.cold_day.core.modules.ot.application.usecases.CompletarPresupuestoUseCase;
 import com.sena.cold_day.core.modules.ot.application.usecases.CrearOtUseCase;
 import com.sena.cold_day.core.modules.ot.application.usecases.FinalizarOtUseCase;
 import com.sena.cold_day.core.modules.ot.application.usecases.IniciarDesplazamientoUseCase;
@@ -39,6 +40,7 @@ import com.sena.cold_day.core.modules.ot.domain.valueobjects.ActorOt;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
 import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.CalificarOtApiRequest;
 import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.CancelarOtApiRequest;
+import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.CompletarPresupuestoApiRequest;
 import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.DiagnosticoApiRequest;
 import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.FirmarActaApiRequest;
 import com.sena.cold_day.core.modules.ot.infrastructure.api.requests.InsumoLineaApiRequest;
@@ -84,6 +86,7 @@ public class OtController {
     private final ListarInsumosOtUseCase listarInsumos;
     private final AutorizacionPropietario autorizacion;
     private final NombresOtResolver nombres;
+    private final CompletarPresupuestoUseCase completarPresupuesto;
 
     @SuppressWarnings("java:S107") // Superficie REST cohesiva de OT (14 casos de uso del mismo agregado insumos incluidos). Dividir el controller romperia la cohesion por recurso /api/v1/ot; la alternativa Facade solo moveria los 14 params a otro ctor.
     public OtController(CrearOtUseCase crear, ConsultarOtUseCase consultar, CancelarOtUseCase cancelar,
@@ -94,7 +97,9 @@ public class OtController {
             ConfirmarLlegadaUseCase confirmarLlegada, PagarVisitaUseCase pagarVisita,
             CalificarOtUseCase calificarOt, RegistrarActaGarantiaUseCase registrarActaGarantia,
             SolicitarInsumosOtUseCase solicitarInsumos, ListarInsumosOtUseCase listarInsumos,
-            AutorizacionPropietario autorizacion, NombresOtResolver nombres) {
+            AutorizacionPropietario autorizacion, NombresOtResolver nombres,
+            CompletarPresupuestoUseCase completarPresupuesto) {
+        this.completarPresupuesto = completarPresupuesto;
         this.crear = crear;
         this.consultar = consultar;
         this.cancelar = cancelar;
@@ -193,7 +198,8 @@ public class OtController {
         DiagnosticoRequest diagnostico = new DiagnosticoRequest(request.detectedFault(),
                 request.notes(), request.laborCost(), request.partsCost(),
                 request.supplies() == null ? List.of()
-                        : request.supplies().stream().map(InsumoLineaApiRequest::toDomain).toList());
+                        : request.supplies().stream().map(InsumoLineaApiRequest::toDomain).toList(),
+                Boolean.TRUE.equals(request.deferBudget()));
         return conNombres(registrarDiagnostico.registrar(principal.usuarioId(), id, diagnostico));
     }
 
@@ -237,6 +243,18 @@ public class OtController {
             @PathVariable OtId id) {
         return listarInsumos.listar(principal.usuarioId(), id).stream()
                 .map(SolicitudInsumoApiResponse::from).toList();
+    }
+
+    /**
+     * El tecnico asignado completa un presupuesto diferido: los repuestos son la
+     * suma de los precios de los proveedores mas los repuestos propios.
+     */
+    @PostMapping("/{id}/presupuesto/repuestos")
+    @PreAuthorize("hasRole('TECNICO')")
+    public OtApiResponse completarPresupuesto(@AuthenticationPrincipal AuthenticatedUser principal,
+            @PathVariable OtId id, @Valid @RequestBody(required = false) CompletarPresupuestoApiRequest request) {
+        return conNombres(completarPresupuesto.completar(principal.usuarioId(), id,
+                request == null ? null : request.ownParts()));
     }
 
     /** RF-F1-20: the owning client approves the budget ({@code EN_REPARACION}). */

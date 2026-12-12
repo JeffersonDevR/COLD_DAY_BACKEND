@@ -25,6 +25,7 @@ import com.sena.cold_day.core.modules.ot.domain.valueobjects.EstadoOt;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.MotivoCancelacion;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.Presupuesto;
+import com.sena.cold_day.core.modules.ot.domain.exception.PresupuestoRepuestosException;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.Prioridad;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.TarifaFuente;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
@@ -495,8 +496,31 @@ public class Ot {
         this.presupuesto = presupuesto;
     }
 
+    /**
+     * Completa los repuestos de un presupuesto que esperaba el precio de los
+     * proveedores. Solo en diagnostico y solo si estaban pendientes.
+     */
+    public void completarRepuestos(BigDecimal costoRepuestos, Instant ahora) {
+        if (!esperaPrecioDeRepuestos()) {
+            throw new PresupuestoRepuestosException("El presupuesto no tiene repuestos pendientes de precio");
+        }
+        if (costoRepuestos == null || costoRepuestos.signum() < 0) {
+            throw new IllegalArgumentException("El costo de repuestos no puede ser negativo");
+        }
+        this.presupuesto = presupuesto.conRepuestos(costoRepuestos, ahora);
+    }
+
+    /** {@code true} mientras el presupuesto en diagnostico espera el precio de los repuestos. */
+    public boolean esperaPrecioDeRepuestos() {
+        return estado == EstadoOt.EN_DIAGNOSTICO && presupuesto != null && presupuesto.repuestosPendientes();
+    }
+
     /** Client approval of the presented budget ({@code EN_DIAGNOSTICO -> EN_REPARACION}). */
     public void aprobarPresupuesto(ActorOt actor, Instant ahora) {
+        if (presupuesto != null && presupuesto.repuestosPendientes()) {
+            throw new PresupuestoRepuestosException(
+                    "El presupuesto todavia espera el precio de los repuestos");
+        }
         EstadoOt origen = this.estado;
         TransicionesOt.validar(origen, EstadoOt.EN_REPARACION);
         this.estado = EstadoOt.EN_REPARACION;

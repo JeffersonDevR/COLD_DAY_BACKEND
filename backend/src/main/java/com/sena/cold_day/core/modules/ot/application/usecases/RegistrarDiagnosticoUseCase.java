@@ -65,7 +65,13 @@ public class RegistrarDiagnosticoUseCase {
 
         Instant ahora = clock.instant();
         Diagnostico diagnostico = new Diagnostico(request.fallaDetectada(), request.observaciones(), ahora);
-        Presupuesto presupuesto = new Presupuesto(request.costoManoObra(), request.costoRepuestos(), ahora);
+        // Con presupuesto diferido y repuestos pedidos, el precio lo ponen los
+        // proveedores: el presupuesto queda pendiente hasta que el tecnico lo complete.
+        boolean esperaProveedores = request.presupuestoDiferido()
+                && request.insumos() != null && !request.insumos().isEmpty();
+        Presupuesto presupuesto = esperaProveedores
+                ? Presupuesto.conRepuestosPendientes(request.costoManoObra(), ahora)
+                : new Presupuesto(request.costoManoObra(), request.costoRepuestos(), ahora);
 
         ot.registrarDiagnostico(diagnostico, ActorOt.TECNICO, ahora);
         ot.presupuestar(presupuesto);
