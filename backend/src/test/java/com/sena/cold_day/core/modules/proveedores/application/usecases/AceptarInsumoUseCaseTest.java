@@ -90,7 +90,7 @@ class AceptarInsumoUseCaseTest {
                 .isInstanceOf(com.sena.cold_day.core.modules.proveedores.domain.exception.OfertaInsumoNoDisponibleException.class);
 
         org.mockito.Mockito.verify(requerimientoRepository, org.mockito.Mockito.never())
-                .intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null);
+                .intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null, null);
     }
 
     @Test
@@ -104,14 +104,14 @@ class AceptarInsumoUseCaseTest {
         when(requerimientoRepository.buscarPorId(solicitado.getId()))
                 .thenReturn(Optional.of(solicitado))
                 .thenReturn(Optional.of(requerimientoAsignado(solicitado.getId())));
-        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM))
+        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM, null))
                 .thenReturn(1);
         when(ofertaRepository.intentarAceptar(oferta.getId(), AHORA)).thenReturn(1);
 
         RequerimientoInsumo resultado = useCase.aceptar(new UsuarioId(USUARIO_ID), oferta.getId(), ETA_MINUTOS);
 
         assertThat(resultado.getEstado()).isEqualTo(EstadoRequerimiento.ASIGNADO);
-        verify(requerimientoRepository).intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM);
+        verify(requerimientoRepository).intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM, null);
         verify(ofertaRepository).intentarAceptar(oferta.getId(), AHORA);
         verify(ofertaRepository).invalidarPendientesDe(solicitado.getId(), OfertaInsumoEstado.CANCELADA, AHORA);
         verify(notificacion).notificarAceptada(resultado);
@@ -127,7 +127,7 @@ class AceptarInsumoUseCaseTest {
         when(requerimientoRepository.buscarPorId(solicitado.getId()))
                 .thenReturn(Optional.of(solicitado))
                 .thenReturn(Optional.of(requerimientoAsignado(solicitado.getId())));
-        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null)).thenReturn(1);
+        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null, null)).thenReturn(1);
         when(ofertaRepository.intentarAceptar(oferta.getId(), AHORA)).thenReturn(1);
         org.mockito.Mockito.doThrow(new IllegalStateException("push caido")).when(notificacion).notificarAceptada(any());
 
@@ -144,7 +144,7 @@ class AceptarInsumoUseCaseTest {
         when(proveedorRepository.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.of(proveedor));
         when(ofertaRepository.buscarPorId(oferta.getId())).thenReturn(Optional.of(oferta));
         when(requerimientoRepository.buscarPorId(solicitado.getId())).thenReturn(Optional.of(solicitado));
-        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null)).thenReturn(0);
+        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, null, null)).thenReturn(0);
 
         assertThatThrownBy(() -> useCase.aceptar(new UsuarioId(USUARIO_ID), oferta.getId(), ETA_MINUTOS))
                 .isInstanceOf(OfertaInsumoNoDisponibleException.class);
@@ -188,7 +188,7 @@ class AceptarInsumoUseCaseTest {
         assertThatThrownBy(() -> useCase.aceptar(new UsuarioId(USUARIO_ID), expirada.getId(), ETA_MINUTOS))
                 .isInstanceOf(OfertaInsumoNoDisponibleException.class);
 
-        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any());
+        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any(), any());
     }
 
     @Test
@@ -205,7 +205,7 @@ class AceptarInsumoUseCaseTest {
         assertThatThrownBy(() -> useCase.aceptar(new UsuarioId(USUARIO_ID), oferta.getId(), ETA_MINUTOS))
                 .isInstanceOf(OfertaInsumoNoDisponibleException.class);
 
-        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any());
+        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any(), any());
     }
 
     @Test
@@ -218,7 +218,7 @@ class AceptarInsumoUseCaseTest {
         assertThatThrownBy(() -> useCase.aceptar(new UsuarioId(USUARIO_ID), ajena.getId(), ETA_MINUTOS))
                 .isInstanceOf(OfertaInsumoNoDisponibleException.class);
 
-        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any());
+        verify(requerimientoRepository, never()).intentarAsignar(any(), any(), anyInt(), any(), any());
     }
 
     @Test
@@ -230,6 +230,41 @@ class AceptarInsumoUseCaseTest {
             assertThatThrownBy(() -> useCase.aceptar(usuario, ofertaId, etaInvalido))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("entre 1 y 240");
+        }
+
+        verifyNoInteractions(proveedorRepository, ofertaRepository, requerimientoRepository);
+    }
+
+    @Test
+    void elPrecioDelProveedorQuedaEnLaAsignacion() {
+        Proveedor proveedor = proveedorActivo();
+        RequerimientoInsumo solicitado = requerimientoSolicitado();
+        OfertaInsumo oferta = OfertaInsumo.crear(solicitado.getId(), proveedor.getId(), AHORA, EXPIRA,
+                DISTANCIA_KM, 25);
+        java.math.BigDecimal precio = new java.math.BigDecimal("65000");
+        when(proveedorRepository.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.of(proveedor));
+        when(ofertaRepository.buscarPorId(oferta.getId())).thenReturn(Optional.of(oferta));
+        when(requerimientoRepository.buscarPorId(solicitado.getId()))
+                .thenReturn(Optional.of(solicitado))
+                .thenReturn(Optional.of(requerimientoAsignado(solicitado.getId())));
+        when(requerimientoRepository.intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM, precio))
+                .thenReturn(1);
+        when(ofertaRepository.intentarAceptar(oferta.getId(), AHORA)).thenReturn(1);
+
+        useCase.aceptar(new UsuarioId(USUARIO_ID), oferta.getId(), ETA_MINUTOS, precio);
+
+        verify(requerimientoRepository).intentarAsignar(solicitado.getId(), AHORA, ETA_MINUTOS, DISTANCIA_KM, precio);
+    }
+
+    @Test
+    void unPrecioCeroONegativoSeRechazaAntesDeTocarNada() {
+        OfertaInsumoId ofertaId = OfertaInsumoId.nueva();
+        UsuarioId usuario = new UsuarioId(USUARIO_ID);
+
+        for (String invalido : new String[] { "0", "-1" }) {
+            assertThatThrownBy(() -> useCase.aceptar(usuario, ofertaId, ETA_MINUTOS, new java.math.BigDecimal(invalido)))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("precio");
         }
 
         verifyNoInteractions(proveedorRepository, ofertaRepository, requerimientoRepository);

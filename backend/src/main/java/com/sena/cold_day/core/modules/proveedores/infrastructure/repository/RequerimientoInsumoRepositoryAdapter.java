@@ -86,9 +86,10 @@ public class RequerimientoInsumoRepositoryAdapter implements RequerimientoInsumo
 
     @Override
     @Transactional
-    public int intentarAsignar(RequerimientoInsumoId id, Instant ahora, int etaMinutos, Double distanciaKm) {
+    public int intentarAsignar(RequerimientoInsumoId id, Instant ahora, int etaMinutos, Double distanciaKm,
+            java.math.BigDecimal precioTotal) {
         return repository.asignarSiDisponible(id.valor(), ahora,
-                EstadoRequerimiento.SOLICITADO, EstadoRequerimiento.ASIGNADO, etaMinutos, distanciaKm);
+                EstadoRequerimiento.SOLICITADO, EstadoRequerimiento.ASIGNADO, etaMinutos, distanciaKm, precioTotal);
     }
 
     @Override

@@ -164,7 +164,7 @@ class RequerimientoInsumoRepositoryTest {
         RequerimientoInsumo aceptado = requerimientos.save(RequerimientoInsumo.crear(otId, tecnicoId, lineas, null,
                 AHORA.minusSeconds(300), AHORA.plusSeconds(600), destino, 10.0, AHORA.minusSeconds(1)));
         // A supplier wins between the sweep's SELECT and its write.
-        assertThat(requerimientos.intentarAsignar(aceptado.getId(), AHORA, 40, 6.0)).isEqualTo(1);
+        assertThat(requerimientos.intentarAsignar(aceptado.getId(), AHORA, 40, 6.0, null)).isEqualTo(1);
 
         assertThat(requerimientos.escalarSiAbierto(abierto.getId(), 15.0, AHORA.plusSeconds(225))).isEqualTo(1);
         assertThat(requerimientos.escalarSiAbierto(aceptado.getId(), 15.0, AHORA.plusSeconds(225))).isZero();
@@ -233,8 +233,8 @@ class RequerimientoInsumoRepositoryTest {
     void asignarSiDisponibleWinsOnlyOnce() {
         RequerimientoInsumo req = requerimientos.save(crearRequerimiento(AHORA, AHORA.plusSeconds(600)));
 
-        int ganador = requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5);
-        int repetido = requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5);
+        int ganador = requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5, new java.math.BigDecimal("65000"));
+        int repetido = requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5, new java.math.BigDecimal("65000"));
 
         assertThat(ganador).isEqualTo(1);
         assertThat(repetido).isZero();
@@ -243,6 +243,7 @@ class RequerimientoInsumoRepositoryTest {
             assertThat(found.getEtaMinutos()).isEqualTo(40);
             assertThat(found.getDistanciaKm()).isEqualTo(12.5);
             assertThat(found.getAceptadaEn()).isEqualTo(AHORA);
+            assertThat(found.getPrecioTotal()).isEqualByComparingTo("65000");
         });
     }
 
@@ -251,7 +252,7 @@ class RequerimientoInsumoRepositoryTest {
         RequerimientoInsumo req = requerimientos.save(
                 crearRequerimiento(AHORA.minusSeconds(10), AHORA.minusSeconds(1)));
 
-        assertThat(requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5)).isZero();
+        assertThat(requerimientos.intentarAsignar(req.getId(), AHORA, 40, 12.5, null)).isZero();
         assertThat(requerimientos.buscarPorId(req.getId()))
                 .hasValueSatisfying(found -> assertThat(found.getEstado()).isEqualTo(EstadoRequerimiento.SOLICITADO));
     }

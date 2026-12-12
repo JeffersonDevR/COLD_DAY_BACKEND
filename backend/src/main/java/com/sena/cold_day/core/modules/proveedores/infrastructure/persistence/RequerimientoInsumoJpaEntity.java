@@ -97,6 +97,9 @@ public class RequerimientoInsumoJpaEntity {
     @Column(name = "eta_aviso_en")
     private Instant etaAvisoEn;
 
+    @Column(name = "precio_total", precision = 14, scale = 2)
+    private java.math.BigDecimal precioTotal;
+
     // Lines are immutable by domain contract, so they are written only on insert.
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
     @JoinColumn(name = "requerimiento_id", nullable = false)
@@ -141,6 +144,7 @@ public class RequerimientoInsumoJpaEntity {
         this.aceptadaEn = source.getAceptadaEn();
         this.despachadaEn = source.getDespachadaEn();
         this.etaAvisoEn = source.getEtaAvisoEn();
+        this.precioTotal = source.getPrecioTotal();
     }
 
     public RequerimientoInsumo toDomain() {
@@ -152,6 +156,6 @@ public class RequerimientoInsumoJpaEntity {
                 : new Point(destinoLatitud, destinoLongitud);
         return RequerimientoInsumo.reconstituir(RequerimientoInsumoId.desde(id), otId, tecnicoId, estado,
                 observaciones, domainItems, creadaEn, expiraEn, resueltaEn, destino, radioKm, ventanaExpiraEn,
-                etaMinutos, distanciaKm, aceptadaEn, despachadaEn, etaAvisoEn);
+                etaMinutos, distanciaKm, aceptadaEn, despachadaEn, etaAvisoEn, precioTotal);
     }
 }

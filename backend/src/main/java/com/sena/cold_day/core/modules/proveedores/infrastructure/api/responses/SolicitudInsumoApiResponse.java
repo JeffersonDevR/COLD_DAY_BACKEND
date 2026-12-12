@@ -27,7 +27,8 @@ public record SolicitudInsumoApiResponse(
         Double distanciaKm,
         Instant aceptadaEn,
         Instant despachadaEn,
-        Double radioKm) {
+        Double radioKm,
+        java.math.BigDecimal precioTotal) {
 
     public static SolicitudInsumoApiResponse from(RequerimientoInsumo requerimiento) {
         return new SolicitudInsumoApiResponse(
@@ -38,7 +39,7 @@ public record SolicitudInsumoApiResponse(
                 requerimiento.getItems().stream().map(LineaInsumoApiResponse::from).toList(),
                 requerimiento.getCreadaEn(), requerimiento.getExpiraEn(), requerimiento.getResueltaEn(),
                 requerimiento.getEtaMinutos(), requerimiento.getDistanciaKm(), requerimiento.getAceptadaEn(),
-                requerimiento.getDespachadaEn(), requerimiento.getRadioKm());
+                requerimiento.getDespachadaEn(), requerimiento.getRadioKm(), requerimiento.getPrecioTotal());
     }
 
     /** One declared insumo line: free-text description plus a positive quantity. */

@@ -50,11 +50,12 @@ public interface SpringDataRequerimientoInsumoRepository
      */
     @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("UPDATE RequerimientoInsumoJpaEntity r SET r.estado = :destino, r.etaMinutos = :eta, "
-            + "r.distanciaKm = :distancia, r.aceptadaEn = :ahora "
+            + "r.distanciaKm = :distancia, r.precioTotal = :precio, r.aceptadaEn = :ahora "
             + "WHERE r.id = :id AND r.estado = :origen AND r.expiraEn > :ahora")
     int asignarSiDisponible(@Param("id") UUID id, @Param("ahora") Instant ahora,
             @Param("origen") EstadoRequerimiento origen, @Param("destino") EstadoRequerimiento destino,
-            @Param("eta") Integer etaMinutos, @Param("distancia") Double distanciaKm);
+            @Param("eta") Integer etaMinutos, @Param("distancia") Double distanciaKm,
+            @Param("precio") java.math.BigDecimal precioTotal);
 
     /**
      * Bulk resolution of every open request whose window expired with no winner
