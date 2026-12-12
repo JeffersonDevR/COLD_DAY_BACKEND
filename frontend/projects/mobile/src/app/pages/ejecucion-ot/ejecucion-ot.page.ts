@@ -199,6 +199,27 @@ export class EjecucionOtPage implements OnInit {
     }
   });
 
+  /** Recorrido completo de la orden, para saber dónde va y qué falta. */
+  readonly pasosOt = ['Asignada', 'En camino', 'Diagnóstico', 'Reparación', 'Finalizada'] as const;
+
+  /** Índice del paso actual en `pasosOt`; -1 si la orden salió del recorrido (p. ej. cancelada). */
+  readonly pasoActual = computed<number>(() => {
+    switch (this.ot()?.estado) {
+      case 'ASIGNADA':
+        return 0;
+      case 'EN_CAMINO':
+        return this.enSitio() ? 2 : 1;
+      case 'EN_DIAGNOSTICO':
+        return 2;
+      case 'EN_REPARACION':
+        return 3;
+      case 'FINALIZADA':
+        return 4;
+      default:
+        return -1;
+    }
+  });
+
   /** Una sola acción en el pie, la del paso. */
   readonly accionPie = computed<'salir' | 'llegar' | 'diagnostico' | 'finalizar' | 'volver' | null>(
     () => {
@@ -289,10 +310,9 @@ export class EjecucionOtPage implements OnInit {
    */
   private readonly valorDiagnostico = signal(this.diagnosticoForm.getRawValue());
 
-  readonly totalPresupuesto = computed<number>(() => {
-    const valor = this.valorDiagnostico();
-    return (valor.manoDeObra ?? 0) + (valor.repuestos ?? 0);
-  });
+  readonly manoDeObraViva = computed<number>(() => this.valorDiagnostico().manoDeObra ?? 0);
+  readonly repuestosVivos = computed<number>(() => this.valorDiagnostico().repuestos ?? 0);
+  readonly totalPresupuesto = computed<number>(() => this.manoDeObraViva() + this.repuestosVivos());
 
   constructor() {
     this.diagnosticoForm.valueChanges

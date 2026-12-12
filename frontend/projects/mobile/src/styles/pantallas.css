@@ -3661,3 +3661,97 @@ ion-toast.cd-toast::part(button) {
 .cd-archivo__input {
   display: none;
 }
+
+/* Ejecución del técnico — recorrido de la orden: dónde va y qué falta.
+   Texto siempre (UI-C4); el actual en cian porque es «en curso» (§2.2). */
+.cd-pasos-ot {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--cd-space-1);
+  margin: 0 0 var(--cd-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.cd-pasos-ot__paso {
+  padding-top: var(--cd-space-2);
+  border-top: 3px solid var(--cd-line);
+  font-size: var(--cd-fs-label);
+  line-height: 1.3;
+  color: var(--cd-text-4);
+  text-align: center;
+}
+
+.cd-pasos-ot__paso--hecho {
+  border-top-color: var(--cd-success);
+  color: var(--cd-text-3);
+}
+
+.cd-pasos-ot__paso--actual {
+  border-top-color: var(--cd-action);
+  color: var(--cd-text-1);
+  font-weight: 600;
+}
+
+/* Dos acciones secundarias lado a lado (cómo llegar / llamar). */
+.cd-acciones-par {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: var(--cd-space-2);
+  margin-top: var(--cd-space-3);
+}
+
+.cd-acciones-par ion-button {
+  margin: 0;
+  min-height: 48px;
+}
+
+/* Total vivo del presupuesto sobre el CTA del pie (helper del footer). */
+.cd-presupuesto-vivo {
+  margin-bottom: var(--cd-space-2);
+}
+
+.cd-presupuesto-vivo p {
+  margin: 0;
+}
+
+.cd-presupuesto-vivo__partes {
+  font-size: var(--cd-fs-label);
+  color: var(--cd-text-4);
+}
+
+.cd-presupuesto-vivo__total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--cd-space-3);
+  font-size: var(--cd-fs-body);
+  color: var(--cd-text-3);
+}
+
+.cd-presupuesto-vivo__total strong {
+  font-family: var(--cd-font-headline);
+  font-size: var(--cd-fs-heading);
+  font-weight: 700;
+  color: var(--cd-text-1);
+}
+
+/* Datos de un pedido como chips con icono (ETA, distancia). */
+.cd-dato-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cd-space-2);
+  margin: var(--cd-space-2) 0;
+}
+
+.cd-dato-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cd-space-1);
+  padding: var(--cd-space-1) var(--cd-space-3);
+  border: 1px solid var(--cd-line-strong);
+  border-radius: 999px;
+  font-size: var(--cd-fs-label);
+  color: var(--cd-text-2);
+}
+
