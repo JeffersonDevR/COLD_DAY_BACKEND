@@ -55,6 +55,11 @@ export interface MapaInstancia {
   /** Encuadra todos los puntos dados, con un margen en píxeles. */
   ajustarA(puntos: Coordenada[], margenPx: number): void;
   centrarEn(centro: Coordenada): void;
+  /**
+   * Avisa el centro del mapa cada vez que el usuario termina de moverlo (pin fijo
+   * al centro para elegir un punto). Opcional: los mapas de solo lectura no lo usan.
+   */
+  alMoverCentro?(accion: (centro: Coordenada) => void): void;
   /** Quita todo lo dibujado y suelta el mapa. */
   destruir(): void;
 }

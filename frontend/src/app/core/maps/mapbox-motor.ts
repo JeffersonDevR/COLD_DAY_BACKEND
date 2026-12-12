@@ -135,6 +135,15 @@ class InstanciaMapbox implements MapaInstancia {
     this.mapa?.setCenter([centro.lng, centro.lat]);
   }
 
+  alMoverCentro(accion: (centro: Coordenada) => void): void {
+    const mapa = this.mapa;
+    if (!mapa) return;
+    mapa.on('moveend', () => {
+      const centro = mapa.getCenter();
+      accion({ lat: centro.lat, lng: centro.lng });
+    });
+  }
+
   destruir(): void {
     for (const marcador of this.marcadores.values()) marcador.remove();
     this.marcadores.clear();

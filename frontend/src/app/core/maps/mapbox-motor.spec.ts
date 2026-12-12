@@ -76,6 +76,13 @@ class FakeMapa {
   setCenter(c: unknown) {
     this.centro = c;
   }
+  oyentes = new Map<string, () => void>();
+  on(evento: string, accion: () => void) {
+    this.oyentes.set(evento, accion);
+  }
+  getCenter() {
+    return { lng: -72.5, lat: 7.89 };
+  }
   remove() {
     this.removido = true;
   }
@@ -235,6 +242,16 @@ describe('MapboxMotor', () => {
 
       mapa.alCargar?.();
       expect(mapa.capas.size).toBe(1);
+    });
+
+    it('avisa el centro (lat/lng) cuando el usuario termina de mover el mapa', async () => {
+      const { instancia, mapa } = await crear();
+      const alMover = vi.fn();
+
+      instancia.alMoverCentro?.(alMover);
+      mapa.oyentes.get('moveend')?.();
+
+      expect(alMover).toHaveBeenCalledWith({ lat: 7.89, lng: -72.5 });
     });
 
     it('encuadra los puntos con el margen y centra con longitud primero', async () => {

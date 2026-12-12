@@ -3804,3 +3804,40 @@ ion-toast.cd-toast::part(button) {
   }
 }
 
+/* Solicitar — mapa para ajustar el punto: pin fijo al centro, el mapa se mueve. */
+.cd-mapa-pin-bloque {
+  margin: var(--cd-space-3) 0;
+}
+
+.cd-mapa-pin {
+  position: relative;
+  height: clamp(200px, 32dvh, 320px);
+  overflow: hidden;
+  border: 1px solid var(--cd-line);
+  border-radius: var(--cd-radius-card);
+  background: var(--cd-surface);
+}
+
+.cd-mapa-pin--cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.cd-mapa-pin__lienzo {
+  position: absolute;
+  inset: 0;
+}
+
+/* La punta del pin cae en el centro exacto del mapa. */
+.cd-mapa-pin__pin {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  font-size: 40px;
+  color: var(--cd-action);
+  transform: translate(-50%, -100%);
+  pointer-events: none;
+}
+
