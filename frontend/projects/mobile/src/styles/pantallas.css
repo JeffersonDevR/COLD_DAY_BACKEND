@@ -3841,3 +3841,42 @@ ion-toast.cd-toast::part(button) {
   pointer-events: none;
 }
 
+/* Solicitudes del proveedor: lista de ítems y atajos de ETA. */
+.cd-solicitud__lista {
+  list-style: none;
+  margin: var(--cd-space-2) 0 0;
+  padding: 0;
+}
+
+.cd-eta__opciones {
+  margin: var(--cd-space-2) 0;
+}
+
+.cd-eta__chip {
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--cd-space-2) var(--cd-space-4);
+  cursor: pointer;
+  background: transparent;
+  color: var(--cd-text-2);
+  border: 1px solid var(--cd-surface-border);
+  border-radius: 999px;
+  font-size: var(--cd-fs-label);
+}
+
+.cd-eta__chip[aria-pressed='true'] {
+  color: var(--ion-color-primary);
+  border-color: var(--ion-color-primary);
+  font-weight: 600;
+}
+
+.cd-eta__otro {
+  min-height: 44px;
+  margin: var(--cd-space-1) 0 var(--cd-space-2);
+  border: 1px solid var(--cd-surface-border);
+  border-radius: var(--cd-radius-control);
+  --padding-start: 0.75rem;
+  --padding-end: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+

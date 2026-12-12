@@ -103,8 +103,10 @@ describe('SolicitudesProveedorPage (C1)', () => {
     fixture.nativeElement.querySelector('[data-testid="aceptar-of1"]').click();
     fixture.detectChanges();
 
-    const input = fixture.nativeElement.querySelector('[data-testid="eta-input-of1"]') as HTMLInputElement;
-    expect(input.value).toBe('15');
+    // Con chips, el sugerido 15 queda marcado en vez de escrito en un input.
+    const chip = fixture.nativeElement.querySelector('[data-testid="eta-chip-of1-15"]') as HTMLElement;
+    expect(chip.getAttribute('aria-pressed')).toBe('true');
+    expect(fixture.nativeElement.querySelector('[data-testid="eta-input-of1"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[data-testid="distancia"]').textContent).toContain('7.5 km');
   });
 
@@ -112,9 +114,10 @@ describe('SolicitudesProveedorPage (C1)', () => {
     const { fixture, stub } = setup({ ofertas: [oferta({ etaSugeridoMinutos: 15 })] });
     fixture.nativeElement.querySelector('[data-testid="aceptar-of1"]').click();
     fixture.detectChanges();
-    const input = fixture.nativeElement.querySelector('[data-testid="eta-input-of1"]') as HTMLInputElement;
-    input.value = '40';
-    input.dispatchEvent(new Event('input'));
+    fixture.nativeElement.querySelector('[data-testid="eta-chip-of1-otro"]').click();
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('[data-testid="eta-input-of1"]') as HTMLElement;
+    input.dispatchEvent(new CustomEvent('ionInput', { detail: { value: '40' } }));
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-testid="eta-confirmar-of1"]').click();
@@ -324,6 +327,37 @@ describe('SolicitudesProveedorPage (C1)', () => {
     fixture.componentInstance.despachar(oferta({ estado: 'ACEPTADA' }));
 
     expect(toast.error.mock.calls[0]?.[1]).toBe('Este pedido ya fue despachado.');
+  });
+});
+
+describe('Solicitudes del proveedor: plantilla Cola', () => {
+  afterEach(() => TestBed.resetTestingModule());
+
+  it('usa cd-page', () => {
+    const { fixture } = setup();
+    expect(fixture.nativeElement.querySelector('cd-page')).not.toBeNull();
+  });
+
+  it('no muestra un id truncado de la OT', () => {
+    const { fixture } = setup({
+      ofertas: [oferta({ requerimiento: { ...oferta().requerimiento!, otId: 'abcdef12-3456-7890' } })],
+    });
+    expect(texto(fixture)).not.toContain('abcdef12');
+    expect(texto(fixture)).not.toContain('OT ');
+    expect(texto(fixture)).toContain('1 ítem');
+  });
+
+  it('un chip rápido fija el ETA que se envía a la API', () => {
+    const { fixture, stub } = setup();
+    const q = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+    q('aceptar-of1').click();
+    fixture.detectChanges();
+    q('eta-chip-of1-45').click();
+    fixture.detectChanges();
+    expect(q('eta-chip-of1-45').getAttribute('aria-pressed')).toBe('true');
+
+    q('eta-confirmar-of1').click();
+    expect(stub.aceptar).toHaveBeenCalledWith('of1', 45);
   });
 });
 

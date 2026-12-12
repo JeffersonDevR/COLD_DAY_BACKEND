@@ -1,23 +1,17 @@
-<ion-header class="cd-header">
-  <ion-toolbar>
-    <cd-marca chip="Proveedor" />
-  </ion-toolbar>
-</ion-header>
+<cd-page titulo="Solicitudes de insumos">
+  @if (conteoTexto(); as conteo) {
+    <p cdHeroAcciones class="cd-hero__nota" data-testid="solicitudes-conteo">{{ conteo }}</p>
+  }
+  <ion-header class="cd-header" cdHeader>
+    <ion-toolbar>
+      <cd-marca chip="Proveedor" />
+    </ion-toolbar>
+  </ion-header>
 
-<ion-content class="ion-padding">
+  <ion-refresher slot="fixed" [cdRecargar]="recargar">
+    <cd-recarga-contenido />
+  </ion-refresher>
 
-<ion-refresher slot="fixed" [cdRecargar]="recargar">
-  <cd-recarga-contenido />
-</ion-refresher>
-  <div class="cd-hero">
-    <h1 class="cd-headline">Solicitudes de insumos</h1>
-    @if (solicitudesPorGestionar() > 0 && !bloqueadoPorUbicacion()) {
-      <p class="cd-hero__nota cd-bandeja__conteo" data-testid="solicitudes-conteo">
-        {{ solicitudesPorGestionar() }}
-        {{ solicitudesPorGestionar() === 1 ? 'solicitud por gestionar' : 'solicitudes por gestionar' }}
-      </p>
-    }
-  </div>
   @if (cargando()) {
     <cd-skeleton label="Cargando solicitudes" testId="solicitudes-cargando" />
   }
@@ -25,7 +19,6 @@
   @if (sinUbicacion()) {
     <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="sin-ubicacion">
       <h2 class="cd-alerta__titulo">Fija tu ubicación para recibir pedidos</h2>
-      <p class="cd-alerta__texto">Sin tu ubicación no te llegan pedidos.</p>
       <ion-button
         class="cd-cta"
         data-testid="fijar-ubicacion"
@@ -45,10 +38,8 @@
 
   @if (validacionBloquea()) {
     <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="validacion-bloquea">
-      <h2 class="cd-alerta__titulo">Tu cuenta todavía no está habilitada</h2>
-      <p class="cd-alerta__texto">
-        Documentación en revisión: aún no puedes aceptar pedidos.
-      </p>
+      <h2 class="cd-alerta__titulo">Tu cuenta aún no está habilitada</h2>
+      <p class="cd-alerta__texto">Tus documentos están en revisión.</p>
     </section>
   }
 
@@ -76,7 +67,9 @@
         <div>
           <p class="cd-ot__codigo">Solicitud de insumos</p>
           @if (oferta.requerimiento; as req) {
-            <p class="cd-ot__categoria">OT {{ req.otId.slice(0, 8) }} · {{ etiquetaRequerimiento(req.estado) }}</p>
+            <p class="cd-ot__categoria" data-testid="solicitud-resumen">
+              {{ req.items.length }} {{ req.items.length === 1 ? 'ítem' : 'ítems' }} · {{ etiquetaRequerimiento(req.estado) }}
+            </p>
           }
         </div>
         <span class="cd-chip cd-chip--{{ tonoOferta(oferta.estado) }}" data-testid="estado-oferta">
@@ -85,12 +78,14 @@
       </div>
 
       @if (oferta.requerimiento; as req) {
-        @for (item of req.items; track $index) {
-          <p class="cd-solicitud__item">
-            <span class="cd-solicitud__cantidad">{{ item.cantidad }} ×</span>
-            <span>{{ item.descripcion }}</span>
-          </p>
-        }
+        <ul class="cd-solicitud__lista">
+          @for (item of req.items; track $index) {
+            <li class="cd-solicitud__item">
+              <span class="cd-solicitud__cantidad">{{ item.cantidad }} ×</span>
+              <span>{{ item.descripcion }}</span>
+            </li>
+          }
+        </ul>
         @if (req.observaciones) {
           <p class="cd-ayuda">{{ req.observaciones }}</p>
         }
@@ -105,20 +100,47 @@
 
       @if (oferta.estado === 'PENDIENTE' && ofertaAceptando() === oferta.id) {
         <div class="cd-eta" [attr.data-testid]="'eta-form-' + oferta.id">
-          <label class="cd-rechazo__label" [attr.for]="'eta-' + oferta.id">¿En cuántos minutos llegas?</label>
-          <input
-            class="cd-textarea"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            max="240"
-            [id]="'eta-' + oferta.id"
-            [value]="etaTexto()"
-            (input)="onEta($event)"
-            [attr.aria-invalid]="etaTexto() !== '' && !etaValido() ? 'true' : null"
-            [attr.data-testid]="'eta-input-' + oferta.id"
-          />
-          <p class="cd-field-hint">Entre 1 y 240 minutos. Es el tiempo en que te comprometes a llegar.</p>
+          <p class="cd-rechazo__label" [attr.id]="'eta-etiqueta-' + oferta.id">¿En cuántos minutos llegas?</p>
+          <div class="cd-chips cd-eta__opciones" role="group" [attr.aria-labelledby]="'eta-etiqueta-' + oferta.id">
+            @for (minutos of etaRapidos; track minutos) {
+              <button
+                type="button"
+                class="cd-chip cd-chip--opcion cd-eta__chip"
+                [class.cd-chip--activo]="!etaOtro() && etaTexto() === '' + minutos"
+                [attr.aria-pressed]="!etaOtro() && etaTexto() === '' + minutos"
+                (click)="elegirEta(minutos)"
+                [attr.data-testid]="'eta-chip-' + oferta.id + '-' + minutos"
+              >
+                {{ minutos }} min
+              </button>
+            }
+            <button
+              type="button"
+              class="cd-chip cd-chip--opcion cd-eta__chip"
+              [class.cd-chip--activo]="etaOtro()"
+              [attr.aria-pressed]="etaOtro()"
+              (click)="elegirOtroEta()"
+              [attr.data-testid]="'eta-chip-' + oferta.id + '-otro'"
+            >
+              Otro
+            </button>
+          </div>
+          @if (etaOtro()) {
+            <ion-input
+              class="cd-eta__otro"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="240"
+              aria-label="Minutos en que llegas"
+              placeholder="Minutos"
+              [value]="etaTexto()"
+              (ionInput)="onEta($event)"
+              [attr.aria-invalid]="etaTexto() !== '' && !etaValido() ? 'true' : null"
+              [attr.data-testid]="'eta-input-' + oferta.id"
+            />
+          }
+          <p class="cd-field-hint">Es el tiempo en que te comprometes a llegar (1 a 240 min).</p>
           <div class="cd-ot__acciones">
             <ion-button
               class="cd-cta"
@@ -211,4 +233,4 @@
       }
     </article>
   }
-</ion-content>
+</cd-page>
