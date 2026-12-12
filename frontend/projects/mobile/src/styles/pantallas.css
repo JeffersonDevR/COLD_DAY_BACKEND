@@ -3914,3 +3914,62 @@ cd-desglose {
   vertical-align: middle;
 }
 
+/* Ofertas del técnico: distancia como dato y barra de vigencia que avisa
+   (verde → ámbar < 2 min → rojo < 30 s); el texto «Expira en…» se mantiene. */
+.cd-oferta__distancia {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cd-space-1);
+  align-self: flex-start;
+  margin: 0;
+  padding: var(--cd-space-1) var(--cd-space-2);
+  border: 1px solid var(--cd-line-strong);
+  border-radius: var(--cd-radius-control);
+  color: var(--cd-text-1);
+  font-size: var(--cd-fs-label);
+}
+
+.cd-oferta__distancia strong {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cd-oferta__distancia ion-icon {
+  font-size: 1rem;
+  color: var(--cd-text-3);
+}
+
+.cd-oferta__tiempo {
+  display: block;
+  height: 4px;
+  margin-top: var(--cd-space-2);
+  border-radius: var(--cd-radius-control);
+  background: var(--cd-line);
+  overflow: hidden;
+}
+
+.cd-oferta__tiempo-barra {
+  display: block;
+  height: 100%;
+  background: var(--cd-success);
+  transition: width 1s linear, background-color 0.3s;
+}
+
+.cd-oferta__tiempo[data-urgencia='alta'] .cd-oferta__tiempo-barra {
+  background: var(--cd-warn);
+}
+
+.cd-oferta__tiempo[data-urgencia='critica'] .cd-oferta__tiempo-barra {
+  background: var(--cd-danger);
+}
+
+.cd-chip--espera[data-urgencia='critica'] {
+  color: var(--cd-danger-ink);
+  border-color: var(--cd-danger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-oferta__tiempo-barra {
+    transition: none;
+  }
+}

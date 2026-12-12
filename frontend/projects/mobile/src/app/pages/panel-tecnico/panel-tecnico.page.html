@@ -16,44 +16,28 @@
     ></ion-refresher-content>
   </ion-refresher>
 
-  @if (validacionRechazada()) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="validacion-rechazada">
-      <h2 class="cd-alerta__titulo">Tu cuenta no está habilitada</h2>
-      <p class="cd-alerta__texto">
-        {{ tecnico()?.motivoRechazoValidacion || 'Revisa tu documentación desde la web para volver a postularte.' }}
-      </p>
-    </section>
-  } @else if (tecnico() && !validacionAprobada()) {
-    <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="validacion-pendiente">
-      <h2 class="cd-alerta__titulo">Validación en curso</h2>
-      <p class="cd-alerta__texto">
-        Podrás aceptar ofertas cuando aprueben tus documentos.
-      </p>
-    </section>
-  }
-
-  @if (bloqueadoPorLiquidacion()) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="bloqueado-liquidacion">
-      <h2 class="cd-alerta__titulo">Operación bloqueada</h2>
-      <p class="cd-alerta__texto">
-        Liquidación pendiente. Envía la referencia de la consignación en Gestión para volver a tomar servicios.
-      </p>
-    </section>
-  }
-
-  @if (ubicacionMotivo(); as motivo) {
-    <section class="cd-alerta cd-alerta--error" role="alert" data-testid="ubicacion-motivo">
-      <p class="cd-alerta__texto">{{ motivo }}</p>
-      <ion-button class="cd-cta cd-cta--secundaria" fill="outline" (click)="reintentarUbicacion()" data-testid="ubicacion-reintentar">
-        <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
-        Reintentar
-      </ion-button>
-    </section>
-  }
-
-  @if (otActiva() && modoUbicacion() === 'apagada') {
-    <section class="cd-alerta cd-alerta--aviso" role="status" data-testid="aviso-ubicacion-apagada">
-      <p class="cd-alerta__texto">Apagada: no recibes ofertas.</p>
+  <!-- Una sola tarjeta: el impedimento más importante y su única acción. -->
+  @if (bloqueo(); as b) {
+    <section
+      class="cd-alerta"
+      [class.cd-alerta--error]="b.tono === 'error'"
+      [class.cd-alerta--aviso]="b.tono === 'aviso'"
+      [attr.role]="b.tono === 'error' ? 'alert' : 'status'"
+      [attr.data-testid]="b.testId"
+    >
+      <h2 class="cd-alerta__titulo">{{ b.titulo }}</h2>
+      <p class="cd-alerta__texto">{{ b.texto }}</p>
+      @if (b.accion === 'reintentar') {
+        <ion-button class="cd-cta cd-cta--secundaria" fill="outline" (click)="reintentarUbicacion()" data-testid="ubicacion-reintentar">
+          <ion-icon slot="start" name="refresh-outline" aria-hidden="true"></ion-icon>
+          Reintentar
+        </ion-button>
+      } @else if (b.accion === 'activar') {
+        <ion-button class="cd-cta" (click)="activarUbicacion()" data-testid="ubicacion-activar">
+          <ion-icon slot="start" name="navigate-outline" aria-hidden="true"></ion-icon>
+          Activar ubicación
+        </ion-button>
+      }
     </section>
   }
 
@@ -93,24 +77,14 @@
   <section class="cd-estado" aria-label="Tu estado operativo">
     <div class="cd-estado__fila">
       <div class="cd-estado__texto">
-        <h2 class="cd-estado__titulo">{{ tituloUbicacion() }}</h2>
-        <p class="cd-muted">
-          @if (ubicacionMotivo()) {
-            No podemos leer tu ubicación: no recibes ofertas.
-          } @else {
-          @switch (modoUbicacion()) {
-            @case ('ejecutando') {
-              Reportando por la OT en curso.
-            }
-            @case ('compartiendo') {
-              Visible para clientes cercanos.
-            }
-            @default {
-              Apagada: no recibes ofertas.
-            }
+        <h3 class="cd-estado__titulo">{{ tituloUbicacion() }}</h3>
+        @if (!bloqueo() || !['ubicacion-motivo', 'aviso-ubicacion-apagada'].includes(bloqueo()!.testId)) {
+          @if (modoUbicacion() === 'ejecutando') {
+            <p class="cd-muted">Reportando por la OT en curso.</p>
+          } @else if (modoUbicacion() === 'compartiendo') {
+            <p class="cd-muted">Visible para clientes cercanos.</p>
           }
-          }
-        </p>
+        }
       </div>
       <ion-toggle
         [checked]="compartirUbicacion()"
@@ -123,7 +97,7 @@
 
     @if (!bloqueadoPorLiquidacion()) {
       <div class="cd-estado__fila cd-estado__fila--columna">
-        <h2 class="cd-estado__titulo">Disponibilidad</h2>
+        <h3 class="cd-estado__titulo">Disponibilidad</h3>
         <div class="cd-chips cd-estado__chips" role="group" aria-label="Disponibilidad">
           @for (opcion of opcionesDisponibilidad; track opcion.valor) {
             <button
@@ -136,15 +110,6 @@
             >{{ opcion.etiqueta }}</button>
           }
         </div>
-        @if (impedimento(); as falta) {
-          <p class="cd-ayuda" data-testid="disponibilidad-sin-ofertas">
-            {{
-              falta === 'documentos'
-                ? 'No recibirás ofertas hasta que aprueben tus documentos.'
-                : 'No recibirás ofertas hasta activar tu ubicación.'
-            }}
-          </p>
-        }
       </div>
     }
   </section>
@@ -185,7 +150,7 @@
               <span class="cd-ot__categoria">{{ categoriaLabel(oferta.ot.categoriaServicio) }}</span>
             </span>
           </span>
-          <span class="cd-chip cd-chip--espera" role="status" aria-live="polite" aria-atomic="true">
+          <span class="cd-chip cd-chip--espera" role="status" aria-live="polite" aria-atomic="true" [attr.data-urgencia]="urgencia(oferta)">
             Expira en {{ expira(oferta.segundosRestantes) }}
           </span>
         </span>
@@ -194,7 +159,17 @@
           <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
           {{ oferta.ot.direccion }}
         </span>
-        <span class="cd-ayuda">{{ distanciaLinea(oferta) }}</span>
+        <span class="cd-oferta__distancia" data-testid="oferta-distancia">
+          <ion-icon name="navigate-outline" aria-hidden="true"></ion-icon>
+          @if (distanciaValor(oferta); as km) {
+            <strong>{{ km }}</strong>
+          } @else {
+            <strong>Dentro de tu radio</strong>
+          }
+        </span>
+        <span class="cd-oferta__tiempo" data-testid="oferta-tiempo" aria-hidden="true" [attr.data-urgencia]="urgencia(oferta)">
+          <span class="cd-oferta__tiempo-barra" [style.width.%]="porcentajeTiempo(oferta)"></span>
+        </span>
         <span class="cd-oferta-panel__cta">Ver en el radar</span>
       </button>
     }
