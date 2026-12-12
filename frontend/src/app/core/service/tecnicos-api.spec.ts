@@ -393,6 +393,15 @@ describe('TecnicosApi', () => {
     expect(mockDb.ordenesTrabajo().find(o => o.id === otId)?.estado).toBe('EN_DIAGNOSTICO');
   });
 
+  it('completarPresupuesto hace POST /ot/{id}/presupuesto/repuestos con los repuestos propios', async () => {
+    const promise = firstValueFrom(api.completarPresupuesto('ot1', 5000));
+    const req = http.expectOne('/api/v1/ot/ot1/presupuesto/repuestos');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ repuestosPropios: 5000 });
+    req.flush(null);
+    await promise;
+  });
+
   it('registrarDiagnostico, finalizarServicio y subirDocumento usan sus endpoints', async () => {
     const diag = firstValueFrom(api.registrarDiagnostico('ot1', { fallaDetectada: 'x' }));
     const diagReq = http.expectOne('/api/v1/ot/ot1/diagnostico');

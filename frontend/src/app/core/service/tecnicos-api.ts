@@ -348,6 +348,19 @@ export class TecnicosApi {
   }
 
   /**
+   * POST /api/ot/{otId}/presupuesto/repuestos: completa un presupuesto diferido.
+   * El backend suma los precios de los proveedores y los repuestos propios; un
+   * proveedor sin precio responde 409.
+   */
+  completarPresupuesto(otId: string, repuestosPropios = 0): Observable<void> {
+    if (this.apiConfig.useMocks()) {
+      this.mockDb.completarPresupuesto(otId, repuestosPropios);
+      return of(undefined).pipe(delay(300));
+    }
+    return this.http.post<void>(this.apiConfig.url(`/ot/${otId}/presupuesto/repuestos`), { repuestosPropios });
+  }
+
+  /**
    * GET /api/ot/{otId}/insumos (roadmap 2.4): requerimientos de repuestos de la
    * OT, newest first. El backend responde 200 con lista vacía cuando la orden
    * no tiene ninguno; el 403 de otro técnico se deja propagar para que la

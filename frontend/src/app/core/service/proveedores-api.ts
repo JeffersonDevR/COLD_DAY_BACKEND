@@ -245,11 +245,12 @@ export class ProveedoresApi {
    * proveedor → requerimiento `ASIGNADO`. Una carrera perdida responde 409, una
    * oferta ajena/no vigente 404/409 y un ETA fuera de rango 400.
    */
-  aceptar(ofertaId: string, etaMinutos: number): Observable<SolicitudInsumoResponse> {
+  aceptar(ofertaId: string, etaMinutos: number, precio?: number): Observable<SolicitudInsumoResponse> {
     if (this.apiConfig.useMocks()) {
-      return defer(() => of(this.mockDb.aceptarInsumo(ofertaId, etaMinutos))).pipe(delay(300));
+      return defer(() => of(this.mockDb.aceptarInsumo(ofertaId, etaMinutos, precio))).pipe(delay(300));
     }
-    const body: AceptarInsumoApiRequest = { etaMinutes: etaMinutos };
+    const body: AceptarInsumoApiRequest =
+      precio === undefined ? { etaMinutes: etaMinutos } : { etaMinutes: etaMinutos, precio };
     return this.http
       .post<SolicitudInsumoApiResponse>(this.apiConfig.url(`/insumos/${ofertaId}/aceptar`), body)
       .pipe(map(aSolicitudInsumoResponse));

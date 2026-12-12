@@ -298,6 +298,8 @@ export interface UbicacionProveedorApiRequest {
 /** AceptarInsumoApiRequest.java: los minutos a los que se compromete el proveedor. */
 export interface AceptarInsumoApiRequest {
   etaMinutes: number;
+  /** Total que cobra el proveedor por los repuestos (COP). */
+  precio?: number;
 }
 
 /** DocumentoProveedorApiRequest.java: solo metadata, sin archivo ni upload. */
@@ -342,6 +344,8 @@ export interface PresupuestoApi {
   costoManoObra: number;
   costoRepuestos: number;
   emitidoEn: string;
+  /** Los repuestos esperan el precio de los proveedores: el cliente aún no puede aprobar. */
+  repuestosPendientes?: boolean;
 }
 
 export interface OtApiResponse {
@@ -468,6 +472,8 @@ export interface SolicitudInsumoApiResponse {
   aceptadaEn: string | null;
   despachadaEn: string | null;
   radioKm: number | null;
+  /** Precio total que cobra el proveedor ganador; null si aún no lo hay. */
+  precioTotal?: number | null;
 }
 
 /**
@@ -493,6 +499,8 @@ export interface DiagnosticoApiRequest {
   notes?: string;
   laborCost: number;
   partsCost: number;
+  /** Con insumos, los repuestos esperan el precio de los proveedores. */
+  presupuestoDiferido?: boolean;
   /**
    * Opcional: cero insumos no crean requerimiento y dejan el diagnóstico
    * intacto. Las líneas viven en las tablas de despacho, nunca en el JSON

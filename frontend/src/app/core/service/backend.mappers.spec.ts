@@ -269,6 +269,17 @@ describe('backend.mappers — contratos existentes', () => {
     }).supplies).toEqual([{ description: 'Capacitor', quantity: 2 }]);
   });
 
+  it('el diagnóstico diferido lo avisa al backend y el presupuesto trae los repuestos pendientes', () => {
+    expect(aDiagnosticoApiRequest({
+      fallaDetectada: 'x', costoManoObra: 10, presupuestoDiferido: true,
+      insumos: [{ descripcion: 'Capacitor', cantidad: 1 }],
+    })).toMatchObject({ laborCost: 10, partsCost: 0, presupuestoDiferido: true });
+    expect(aOtResponse({
+      ...otDto(),
+      presupuesto: { costoManoObra: 50000, costoRepuestos: 0, emitidoEn: '2026-01-01T02:00:00', repuestosPendientes: true },
+    } as never).presupuesto?.repuestosPendientes).toBe(true);
+  });
+
   it('mapea historial y tiempo de expiración de una oferta técnica', () => {
     expect(aHistorialOtItem({
       estadoOrigen: 'SOLICITADA', estadoDestino: 'ASIGNADA', actor: 'SISTEMA',

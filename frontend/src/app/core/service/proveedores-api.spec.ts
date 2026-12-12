@@ -187,6 +187,14 @@ describe('ProveedoresApi', () => {
     expect(solicitud.aceptadaEn).toBe('2026-09-15T10:00:00Z');
   });
 
+  it('aceptar con precio lo envía y trae el precio del requerimiento', async () => {
+    const promise = firstValueFrom(api.aceptar('OFERTA-INSUMO-001', 30, 65000));
+    const req = http.expectOne('/api/v1/insumos/OFERTA-INSUMO-001/aceptar');
+    expect(req.request.body).toEqual({ etaMinutes: 30, precio: 65000 });
+    req.flush(requerimientoDto({ estado: 'ASIGNADO', etaMinutos: 30, precioTotal: 65000 }));
+    expect((await promise).precioTotal).toBe(65000);
+  });
+
   it('despachar hace POST /api/v1/insumos/{id}/despachar y traduce el requerimiento', async () => {
     const promise = firstValueFrom(api.despachar('REQ-INSUMO-001'));
     const req = http.expectOne('/api/v1/insumos/REQ-INSUMO-001/despachar');
