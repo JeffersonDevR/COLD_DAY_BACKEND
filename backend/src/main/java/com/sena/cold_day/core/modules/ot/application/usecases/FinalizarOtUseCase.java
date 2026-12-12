@@ -2,6 +2,7 @@ package com.sena.cold_day.core.modules.ot.application.usecases;
 
 import java.math.BigDecimal;
 import org.springframework.beans.factory.annotation.Value;
+import com.sena.cold_day.core.modules.administracion.application.usecases.RegistrarRepartoCobroUseCase;
 import com.sena.cold_day.core.modules.administracion.domain.aggregates.Liquidacion;
 import com.sena.cold_day.core.modules.administracion.domain.events.LiquidacionRegistrada;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
@@ -47,11 +48,15 @@ public class FinalizarOtUseCase {
     private final EstimarTarifaUseCase estimarTarifa;
     private final LiquidacionRepository liquidacionRepository;
     private final BigDecimal porcentajeComision;
+    private final RegistrarRepartoCobroUseCase reparto;
 
+    @SuppressWarnings("java:S107") // Cierre de la orden: tarifa, liquidacion y reparto en la misma transaccion.
     public FinalizarOtUseCase(OtRepository otRepository, TecnicoRepository tecnicoRepository,
             ApplicationEventPublisher events, Clock clock, EstimarTarifaUseCase estimarTarifa,
             LiquidacionRepository liquidacionRepository,
-            @Value("${app.liquidacion.comision-porcentaje:0.15}") BigDecimal porcentajeComision) {
+            @Value("${app.liquidacion.comision-porcentaje:0.15}") BigDecimal porcentajeComision,
+            RegistrarRepartoCobroUseCase reparto) {
+        this.reparto = reparto;
         this.otRepository = otRepository;
         this.tecnicoRepository = tecnicoRepository;
         this.events = events;
@@ -99,14 +104,16 @@ public class FinalizarOtUseCase {
             return false;
         }
         BigDecimal visita = ot.getTarifaVisita() == null ? BigDecimal.ZERO : ot.getTarifaVisita();
-        BigDecimal total = ot.getPresupuesto().costoManoObra()
-                .add(ot.getPresupuesto().costoRepuestos())
-                .add(visita);
+        BigDecimal manoDeObraYVisita = ot.getPresupuesto().costoManoObra().add(visita);
+        BigDecimal total = manoDeObraYVisita.add(ot.getPresupuesto().costoRepuestos());
         if (total.signum() <= 0) {
             return false;
         }
-        Liquidacion guardada = liquidacionRepository.save(Liquidacion.registrar(ot.getId(), tecnico.getId(),
-                total, medioPago, porcentajeComision, ahora));
+        // El reparto separa lo de cada parte y la comision de repuestos de la del tecnico.
+        BigDecimal comision = reparto.registrar(ot.getId().valor(), tecnico.getId().valor(), manoDeObraYVisita,
+                ot.getPresupuesto().costoRepuestos(), ahora);
+        Liquidacion guardada = liquidacionRepository.save(Liquidacion.registrarConComision(ot.getId(),
+                tecnico.getId(), total, medioPago, porcentajeComision, comision, ahora));
         events.publishEvent(new LiquidacionRegistrada(guardada.getId()));
         return true;
     }

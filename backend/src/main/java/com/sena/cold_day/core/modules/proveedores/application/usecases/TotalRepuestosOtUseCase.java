@@ -1,6 +1,8 @@
 package com.sena.cold_day.core.modules.proveedores.application.usecases;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -8,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sena.cold_day.core.modules.proveedores.domain.aggregates.RequerimientoInsumo;
 import com.sena.cold_day.core.modules.proveedores.domain.exception.RepuestosSinPrecioException;
+import com.sena.cold_day.core.modules.proveedores.domain.repository.OfertaInsumoRepository;
 import com.sena.cold_day.core.modules.proveedores.domain.repository.RequerimientoInsumoRepository;
 import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.EstadoRequerimiento;
 
@@ -19,10 +22,34 @@ import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.EstadoRequ
 @Service
 public class TotalRepuestosOtUseCase {
 
-    private final RequerimientoInsumoRepository requerimientos;
+    /** Lo que cobra un proveedor por un pedido; {@code proveedorId} null si no se halla la oferta. */
+    public record RepuestoCobrado(UUID proveedorId, BigDecimal precio) {
+    }
 
-    public TotalRepuestosOtUseCase(RequerimientoInsumoRepository requerimientos) {
+    private final RequerimientoInsumoRepository requerimientos;
+    private final OfertaInsumoRepository ofertas;
+
+    public TotalRepuestosOtUseCase(RequerimientoInsumoRepository requerimientos, OfertaInsumoRepository ofertas) {
         this.requerimientos = requerimientos;
+        this.ofertas = ofertas;
+    }
+
+    /**
+     * Pedidos de la orden que ya tienen precio, con el proveedor que lo cobra.
+     * Sirve para repartir el cobro; los pedidos sin precio no suman.
+     */
+    @Transactional(readOnly = true)
+    public List<RepuestoCobrado> cobrados(UUID otId) {
+        List<RepuestoCobrado> cobrados = new ArrayList<>();
+        for (RequerimientoInsumo requerimiento : requerimientos.buscarPorOt(otId)) {
+            if (requerimiento.getPrecioTotal() == null) {
+                continue;
+            }
+            UUID proveedorId = ofertas.buscarAceptada(requerimiento.getId())
+                    .map(oferta -> oferta.getProveedorId().valor()).orElse(null);
+            cobrados.add(new RepuestoCobrado(proveedorId, requerimiento.getPrecioTotal()));
+        }
+        return cobrados;
     }
 
     @Transactional(readOnly = true)

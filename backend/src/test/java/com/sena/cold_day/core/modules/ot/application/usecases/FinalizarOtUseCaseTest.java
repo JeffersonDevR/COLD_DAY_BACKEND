@@ -67,18 +67,61 @@ class FinalizarOtUseCaseTest {
     @Mock ApplicationEventPublisher events;
     @Mock MapsUseCase maps;
     @Mock LiquidacionRepository liquidaciones;
+    @Mock com.sena.cold_day.core.modules.administracion.domain.repository.RepartoCobroRepository repartos;
+    @Mock com.sena.cold_day.core.modules.proveedores.application.usecases.TotalRepuestosOtUseCase repuestos;
 
     private FinalizarOtUseCase useCase;
 
     @BeforeEach
     void setup() {
         useCase = useCaseConTarifa(new TarifaProperties(0, 0, 0, null, null, 0, 0, null));
+        org.mockito.Mockito.lenient().when(repuestos.cobrados(any())).thenReturn(List.of());
     }
 
     private FinalizarOtUseCase useCaseConTarifa(TarifaProperties props) {
         return new FinalizarOtUseCase(otRepository, tecnicoRepository, events,
                 Clock.fixed(AHORA, ZoneOffset.UTC), new EstimarTarifaUseCase(maps, props),
-                liquidaciones, new BigDecimal("0.15"));
+                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.15")));
+    }
+
+    private com.sena.cold_day.core.modules.administracion.application.usecases.RegistrarRepartoCobroUseCase reparto(
+            BigDecimal porcentajeRepuestos) {
+        return new com.sena.cold_day.core.modules.administracion.application.usecases.RegistrarRepartoCobroUseCase(
+                repartos, repuestos, new com.sena.cold_day.core.modules.administracion.infrastructure.config
+                        .ComisionesProperties(new BigDecimal("0.15"), porcentajeRepuestos));
+    }
+
+    @Test
+    void laComisionDeRepuestosEsAparteYElRepartoQuedaRetenido() {
+        useCase = new FinalizarOtUseCase(otRepository, tecnicoRepository, events,
+                Clock.fixed(AHORA, ZoneOffset.UTC),
+                new EstimarTarifaUseCase(maps, new TarifaProperties(0, 0, 0, null, null, 0, 0, null)),
+                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.10")));
+        Tecnico tecnico = tecnicoOcupado();
+        Ot ot = otConPresupuesto(tecnico.getId());
+        preparar(tecnico, ot);
+        java.util.UUID proveedor = java.util.UUID.randomUUID();
+        when(repuestos.cobrados(ot.getId().valor())).thenReturn(List.of(
+                new com.sena.cold_day.core.modules.proveedores.application.usecases.TotalRepuestosOtUseCase
+                        .RepuestoCobrado(proveedor, new BigDecimal("40000"))));
+        when(liquidaciones.buscarPorOt(ot.getId())).thenReturn(Optional.empty());
+        when(liquidaciones.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        useCase.finalizar(PRINCIPAL, ot.getId(), MedioPago.TRANSFERENCIA);
+
+        // Mano de obra 150000 + visita 30000 al 15 % = 27000; proveedor 40000 al 10 % = 4000;
+        // repuestos propios 10000 al 10 % = 1000.
+        ArgumentCaptor<Liquidacion> captor = ArgumentCaptor.forClass(Liquidacion.class);
+        verify(liquidaciones).save(captor.capture());
+        assertThat(captor.getValue().getMontoCobrado()).isEqualByComparingTo("230000");
+        assertThat(captor.getValue().getValorComision()).isEqualByComparingTo("32000");
+        ArgumentCaptor<com.sena.cold_day.core.modules.administracion.domain.aggregates.RepartoCobro> reparto =
+                ArgumentCaptor.forClass(com.sena.cold_day.core.modules.administracion.domain.aggregates.RepartoCobro.class);
+        verify(repartos).guardar(reparto.capture());
+        assertThat(reparto.getValue().getLineas()).anySatisfy(linea -> {
+            assertThat(linea.beneficiarioId()).isEqualTo(proveedor);
+            assertThat(linea.neto()).isEqualByComparingTo("36000");
+        });
     }
 
     @Test

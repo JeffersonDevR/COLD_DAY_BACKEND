@@ -80,6 +80,21 @@ public class Liquidacion {
         return liquidacion;
     }
 
+    /**
+     * Registra el cobro con la comision ya calculada por el reparto (mano de obra
+     * y repuestos con porcentajes distintos). {@code porcentajeComision} queda como
+     * el del tecnico, de referencia.
+     */
+    public static Liquidacion registrarConComision(OtId otId, TecnicoId tecnicoId, BigDecimal montoCobrado,
+            MedioPago medioPago, BigDecimal porcentajeComision, BigDecimal valorComision, Instant ahora) {
+        Liquidacion liquidacion = registrar(otId, tecnicoId, montoCobrado, medioPago, porcentajeComision, ahora);
+        if (valorComision == null || valorComision.signum() < 0 || valorComision.compareTo(montoCobrado) > 0) {
+            throw new IllegalArgumentException("La comision debe estar entre cero y el monto cobrado");
+        }
+        liquidacion.valorComision = valorComision.setScale(2, RoundingMode.HALF_UP);
+        return liquidacion;
+    }
+
     @SuppressWarnings("java:S107") // Rehidratacion de persistencia: requiere el estado completo del agregado.
     public static Liquidacion reconstituir(LiquidacionId id, OtId otId, TecnicoId tecnicoId,
             BigDecimal montoCobrado, MedioPago medioPago, BigDecimal porcentajeComision,

@@ -25,7 +25,8 @@ class TotalRepuestosOtUseCaseTest {
     private static final Instant AHORA = Instant.parse("2026-09-14T10:00:00Z");
 
     private final RequerimientoInsumoRepository repositorio = mock(RequerimientoInsumoRepository.class);
-    private final TotalRepuestosOtUseCase useCase = new TotalRepuestosOtUseCase(repositorio);
+    private final TotalRepuestosOtUseCase useCase = new TotalRepuestosOtUseCase(repositorio,
+            mock(com.sena.cold_day.core.modules.proveedores.domain.repository.OfertaInsumoRepository.class));
 
     @Test
     void sumaLosPreciosAceptadosEIgnoraLosQueNoTuvieronProveedor() {
