@@ -3755,3 +3755,52 @@ ion-toast.cd-toast::part(button) {
   color: var(--cd-text-2);
 }
 
+/* Seguimiento — «Buscando técnico»: radar que late para que la espera se vea
+   viva. Sin sombra ni gradiente (UI-D1..D3): solo un anillo de borde. */
+.cd-buscando {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cd-space-3);
+}
+
+.cd-buscando__radar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--cd-action);
+  border-radius: 999px;
+  color: var(--cd-action);
+  font-size: 22px;
+}
+
+.cd-buscando__radar::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--cd-action);
+  border-radius: 999px;
+  animation: cd-radar-pulso 1.8s ease-out infinite;
+}
+
+@keyframes cd-radar-pulso {
+  from {
+    opacity: 0.8;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cd-buscando__radar::after {
+    animation: none;
+    opacity: 0;
+  }
+}
+

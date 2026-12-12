@@ -15,7 +15,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { A11yModule } from '@angular/cdk/a11y';
-import { catchError, of, startWith, switchMap, Subscription, Observable, tap } from 'rxjs';
+import { catchError, interval, of, startWith, switchMap, Subscription, Observable, tap } from 'rxjs';
 import {
   IonBackButton,
   IonButton,
@@ -225,6 +225,18 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     return { tipo: 'estado' };
   });
 
+  /** Reloj de la pantalla: mueve el «buscando hace N min» sin recargar. */
+  private readonly ahora = signal(Date.now());
+
+  /** Minutos desde que se creó la orden mientras se busca técnico; `null` sin fecha. */
+  readonly minutosBuscando = computed<number | null>(() => {
+    const creada = this.ot()?.fechaCreacion;
+    if (!creada) return null;
+    const inicio = new Date(creada).getTime();
+    if (Number.isNaN(inicio)) return null;
+    return Math.max(0, Math.floor((this.ahora() - inicio) / 60_000));
+  });
+
   /** Tarifa real de la visita (POST /api/ot/tarifa/estimar); `null` = no se pinta. */
   readonly tarifaVisita = signal<number | null>(null);
 
@@ -247,6 +259,9 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   }
 
   constructor() {
+    interval(30_000)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.ahora.set(Date.now()));
     effect((onCleanup) => {
       const clave = this.destinoVisita();
       this.tarifaVisita.set(null);
