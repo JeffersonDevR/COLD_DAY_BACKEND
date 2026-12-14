@@ -23,7 +23,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
@@ -57,7 +57,7 @@ jobs:
       # Son archivos generados distintos a propósito (ver generate-mobile-origin).
       MOBILE_API_ORIGIN: https://colddaybackend-production.up.railway.app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Node 22
         uses: actions/setup-node@v4
         with:
@@ -118,7 +118,7 @@ jobs:
       UI_AUDIT_PASSWORD: ${{ secrets.UI_AUDIT_PASSWORD }}
       UI_AUDIT_BASE: http://localhost:4200
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up JDK 25 (Temurin)
         uses: actions/setup-java@v4
         with:

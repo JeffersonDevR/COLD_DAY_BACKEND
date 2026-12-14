@@ -32,7 +32,7 @@ jobs:
       run:
         working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up JDK 25 (Temurin)
         uses: actions/setup-java@v4
         with:
@@ -86,7 +86,7 @@ jobs:
       APP_SEED_ENABLED: 'false'
       DEV_AUTH_BYPASS: 'false'
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up JDK 25 (Temurin)
         uses: actions/setup-java@v4
         with:
@@ -138,7 +138,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Build the deployment image
         run: docker build -t coldday-backend:ci backend
       - name: Boot the image with the prod profile
@@ -173,7 +173,7 @@ jobs:
     name: migrations-append-only
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Fail if an existing V*.sql migration was modified or deleted
@@ -226,7 +226,7 @@ jobs:
       contents: read
       pull-requests: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Review dependency changes
         uses: actions/dependency-review-action@v4
         with:
@@ -240,7 +240,7 @@ jobs:
     name: backend-rules
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

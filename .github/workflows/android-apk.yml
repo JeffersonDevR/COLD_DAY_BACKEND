@@ -59,7 +59,7 @@ jobs:
       APP_DESCRIPTION: ${{ github.event.inputs.description || 'Release tag build' }}
       MOBILE_API_ORIGIN: ${{ github.event.inputs.api_origin || 'https://colddaybackend-production.up.railway.app' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Set up Node 22
         uses: actions/setup-node@v4
