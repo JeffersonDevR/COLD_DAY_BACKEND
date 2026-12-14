@@ -70,7 +70,7 @@
   },
   "devDependencies": {
     "@angular/build": "^21.0.0",
-    "@angular/cli": "^21.0.0",
+    "@angular/cli": "^22.3.1",
     "@angular/compiler-cli": "^21.0.0",
     "@capacitor/cli": "^8.6.0",
     "@sonar/scan": "^5.0.1",
