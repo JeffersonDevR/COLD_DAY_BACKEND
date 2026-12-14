@@ -39,6 +39,7 @@ import jakarta.persistence.EntityManager;
 public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilidadRepository {
 
     private static final double METROS_POR_KM = 1000.0;
+    private static final int MAX_CANDIDATOS = 200;
 
     private static final String BUSQUEDA_ESPACIAL = """
             SELECT t.id, ST_Distance(
@@ -63,6 +64,7 @@ public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilida
                 ST_MakePoint(:lon, :lat)::geography,
                 :radioMetros)
             ORDER BY 2
+            LIMIT :limite
             """;
 
     private final EntityManager entityManager;
@@ -95,6 +97,7 @@ public class PostgisTecnicoDisponibilidadAdapter implements TecnicoDisponibilida
                 .setParameter("desde", desde)
                 // Los ids de usuario son positivos: -1 no excluye a nadie.
                 .setParameter("excluirUsuarioId", excluirUsuarioId == null ? -1L : excluirUsuarioId)
+                .setParameter("limite", MAX_CANDIDATOS)
                 .getResultList();
         if (filas.isEmpty()) {
             return List.of();

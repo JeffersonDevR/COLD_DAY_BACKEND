@@ -24,6 +24,13 @@ public class ListarProveedoresUseCase {
 
     @Transactional(readOnly = true)
     public List<ProveedorResponse> listar() {
-        return proveedorRepository.findAll().stream().map(ProveedorResponse::from).toList();
+        return listar(0, 100);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProveedorResponse> listar(int page, int size) {
+        return proveedorRepository.listarPaginados(page, size).stream()
+                .map(ProveedorResponse::from)
+                .toList();
     }
 }

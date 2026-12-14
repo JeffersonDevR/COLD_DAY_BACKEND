@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 import com.sena.cold_day.core.modules.proveedores.infrastructure.persistence.SpringDataProveedorRepository;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,6 +22,7 @@ import jakarta.persistence.EntityManager;
 public class ProveedorRepositoryAdapter implements ProveedorRepository {
 
     private static final double METROS_POR_KM = 1000.0;
+    private static final int MAX_CANDIDATOS = 200;
 
     // Same geography predicate as PostgisTecnicoDisponibilidadAdapter (ST_DWithin + ST_Distance).
     private static final String BUSQUEDA_ESPACIAL = """
@@ -37,6 +39,7 @@ public class ProveedorRepositoryAdapter implements ProveedorRepository {
                 ST_MakePoint(:lon, :lat)::geography,
                 :radioMetros)
             ORDER BY 2
+            LIMIT :limite
             """;
 
     private final SpringDataProveedorRepository repository;
@@ -61,6 +64,7 @@ public class ProveedorRepositoryAdapter implements ProveedorRepository {
                 .setParameter("lat", centro.latitud())
                 .setParameter("lon", centro.longitud())
                 .setParameter("radioMetros", radioKm * METROS_POR_KM)
+                .setParameter("limite", MAX_CANDIDATOS)
                 .getResultList();
         return filas.stream()
                 .map(fila -> new ProveedorCercano(ProveedorId.desde(convertirId(fila[0])),
@@ -90,6 +94,13 @@ public class ProveedorRepositoryAdapter implements ProveedorRepository {
     @Transactional(readOnly = true)
     public List<Proveedor> findAll() {
         return repository.findAll().stream().map(ProveedorJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Proveedor> listarPaginados(int page, int size) {
+        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200));
+        return repository.findAll(pageable).stream().map(ProveedorJpaEntity::toDomain).toList();
     }
 
     @Override

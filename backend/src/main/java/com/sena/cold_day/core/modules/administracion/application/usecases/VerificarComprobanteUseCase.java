@@ -105,7 +105,12 @@ public class VerificarComprobanteUseCase {
 
     @Transactional(readOnly = true)
     public List<LiquidacionResponse> listarTodas() {
-        return enriquecer(liquidacionRepository.listarTodas());
+        return listarTodas(0, 100);
+    }
+
+    @Transactional(readOnly = true)
+    public List<LiquidacionResponse> listarTodas(int page, int size) {
+        return enriquecer(liquidacionRepository.listarPaginadas(page, size));
     }
 
     private List<LiquidacionResponse> enriquecer(List<Liquidacion> liquidaciones) {

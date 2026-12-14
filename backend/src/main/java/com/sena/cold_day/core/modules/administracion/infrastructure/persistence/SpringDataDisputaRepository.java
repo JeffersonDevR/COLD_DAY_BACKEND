@@ -13,4 +13,6 @@ public interface SpringDataDisputaRepository extends JpaRepository<DisputaJpaEnt
     Optional<DisputaJpaEntity> findFirstByOtIdAndEstado(UUID otId, EstadoDisputa estado);
 
     List<DisputaJpaEntity> findByEstado(EstadoDisputa estado);
+
+    long countByEstado(EstadoDisputa estado);
 }

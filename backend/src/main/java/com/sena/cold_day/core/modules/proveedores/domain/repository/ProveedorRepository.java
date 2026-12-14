@@ -20,6 +20,15 @@ public interface ProveedorRepository {
     /** Lists every supplier, including inactive ones (spec P4 admin listing). */
     List<Proveedor> findAll();
 
+    default List<Proveedor> listarPaginados(int page, int size) {
+        List<Proveedor> todos = findAll();
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 200);
+        int from = Math.min(safePage * safeSize, todos.size());
+        int to = Math.min(from + safeSize, todos.size());
+        return todos.subList(from, to);
+    }
+
     Optional<Proveedor> buscarPorId(ProveedorId id);
 
     Optional<Proveedor> findByUsuarioId(Long usuarioId);

@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sena.cold_day.core.modules.administracion.application.dto.MetricasAdminResponse;
 import com.sena.cold_day.core.modules.administracion.application.dto.MetricasAdminResponse.DistribucionCategoria;
 import com.sena.cold_day.core.modules.administracion.application.dto.MetricasAdminResponse.HistoricoDia;
-import com.sena.cold_day.core.modules.administracion.domain.aggregates.Liquidacion;
 import com.sena.cold_day.core.modules.administracion.domain.repository.DisputaRepository;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.EstadoDisputa;
@@ -83,9 +82,9 @@ public class ConsultarMetricasAdminUseCase {
 
         Double promedioAsignacion = promedioAsignacionSegundos(ots);
 
-        long disputasAbiertas = disputaRepository.buscarPorEstado(EstadoDisputa.ABIERTA).size();
+        long disputasAbiertas = disputaRepository.contarPorEstado(EstadoDisputa.ABIERTA);
         long liquidacionesPorVerificar = liquidacionRepository
-                .buscarPorEstado(EstadoLiquidacion.EN_VERIFICACION).size();
+                .contarPorEstado(EstadoLiquidacion.EN_VERIFICACION);
 
         BigDecimal[] recaudo = recaudoMesActual();
 
@@ -137,23 +136,13 @@ public class ConsultarMetricasAdminUseCase {
 
     /** [recaudo, comisiones] de las liquidaciones registradas en el mes actual. */
     private BigDecimal[] recaudoMesActual() {
-        BigDecimal recaudo = BigDecimal.ZERO;
-        BigDecimal comisiones = BigDecimal.ZERO;
         ZoneId zona = ZoneId.systemDefault();
         YearMonth mes = YearMonth.now(zona);
-        for (Liquidacion liquidacion : liquidacionRepository.listarTodas()) {
-            if (liquidacion.getCreadaEn() == null
-                    || !YearMonth.from(liquidacion.getCreadaEn().atZone(zona)).equals(mes)) {
-                continue;
-            }
-            if (liquidacion.getMontoCobrado() != null) {
-                recaudo = recaudo.add(liquidacion.getMontoCobrado());
-            }
-            if (liquidacion.getValorComision() != null) {
-                comisiones = comisiones.add(liquidacion.getValorComision());
-            }
-        }
-        return new BigDecimal[] {recaudo, comisiones};
+        Instant inicioMes = mes.atDay(1).atStartOfDay(zona).toInstant();
+        Instant inicioMesSiguiente = mes.plusMonths(1).atDay(1).atStartOfDay(zona).toInstant();
+        LiquidacionRepository.RecaudoPeriodo periodo =
+                liquidacionRepository.sumarRecaudoEntre(inicioMes, inicioMesSiguiente);
+        return new BigDecimal[] {periodo.recaudo(), periodo.comisiones()};
     }
 
     /**
