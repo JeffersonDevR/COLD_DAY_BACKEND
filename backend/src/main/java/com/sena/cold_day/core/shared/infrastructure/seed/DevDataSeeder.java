@@ -10,6 +10,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -44,6 +45,7 @@ import com.sena.cold_day.core.shared.domain.Point;
  * Se desactiva con {@code app.seed.enabled=false} (o APP_SEED_ENABLED=false).
  */
 @Component
+@Profile("dev")
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
 public class DevDataSeeder implements ApplicationRunner {
 

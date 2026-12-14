@@ -110,6 +110,20 @@ class SseTicketServiceTest {
         });
     }
 
+    @Test
+    void perUserCapBlocksFloodingWithoutBlockingOtherUsers() {
+        var atacante = new AuthenticatedUser(new UsuarioId(40L), Rol.CLIENTE);
+        var legitimo = new AuthenticatedUser(new UsuarioId(41L), Rol.CLIENTE);
+
+        for (int i = 0; i < 20; i++) {
+            servicio.emitir(atacante);
+        }
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> servicio.emitir(atacante))
+                .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(servicio.emitir(legitimo)).isNotBlank();
+    }
+
     /** Controllable {@link Clock} so expiry is deterministic without sleeps. */
     private static final class RelojMutable extends Clock {
 

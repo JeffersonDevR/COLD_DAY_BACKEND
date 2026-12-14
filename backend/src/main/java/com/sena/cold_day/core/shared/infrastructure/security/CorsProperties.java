@@ -31,10 +31,11 @@ public record CorsProperties(List<String> allowedOrigins) {
         // El binder de @ConfigurationProperties deja literal un placeholder sin
         // resolver (no lanza como @Value), asi que se valida aqui para fallar
         // rapido en el arranque si CORS_ALLOWED_ORIGINS falta o esta vacia.
-        if (allowedOrigins.isEmpty() || allowedOrigins.stream().anyMatch(o -> o.contains("${"))) {
+        if (allowedOrigins.isEmpty()
+                || allowedOrigins.stream().anyMatch(o -> o.contains("${") || o.contains("*"))) {
             throw new IllegalStateException(
                     "CORS sin origenes validos: define la variable de entorno CORS_ALLOWED_ORIGINS "
-                            + "(origenes separados por coma). Ver application-prod.properties.");
+                            + "(origenes separados por coma, sin comodines '*'). Ver application-prod.properties.");
         }
     }
 }
