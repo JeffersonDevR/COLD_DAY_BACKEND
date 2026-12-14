@@ -44,9 +44,11 @@
     year.textContent = String(new Date().getFullYear());
   }
 
-  // Formulario B2B: valida y arma un correo (no hay backend en la landing).
-  // TODO: cuando exista el endpoint, reemplaza el mailto por un fetch() a
-  // POST /api/publico/leads con el JSON del formulario.
+  // Formulario B2B: valida campos + Habeas Data. Si LEAD_ENDPOINT está configurado,
+  // envía JSON por fetch(); si no, abre WhatsApp con el resumen prellenado y ofrece
+  // respaldo por correo para no depender de un cliente de correo local.
+  var LEAD_ENDPOINT = "";
+  var WHATSAPP_B2B = "573108492014";
   var form = document.getElementById("leadForm");
   var note = document.getElementById("formNote");
   var destino = "contacto@coldday.com.co";
@@ -67,6 +69,12 @@
         return;
       }
 
+      if (!data.get("habeasData")) {
+        note.textContent = "Debes autorizar la Política de Tratamiento de Datos para continuar.";
+        note.className = "form__note err";
+        return;
+      }
+
       var correo = String(data.get("correo") || "");
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correo)) {
         note.textContent = "Ingresa un correo electrónico válido.";
@@ -74,22 +82,48 @@
         return;
       }
 
+      var payload = {
+        empresa: String(data.get("empresa") || "").trim(),
+        contacto: String(data.get("contacto") || "").trim(),
+        correo: correo.trim(),
+        telefono: String(data.get("telefono") || "").trim(),
+        categoriaServicio: String(data.get("categoriaServicio") || ""),
+        descripcion: String(data.get("descripcion") || "").trim(),
+        habeasDataAceptado: true
+      };
+
+      if (LEAD_ENDPOINT) {
+        fetch(LEAD_ENDPOINT, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        })
+          .then(function (res) {
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            note.textContent = "¡Solicitud recibida! Nuestro equipo te contactará pronto.";
+            note.className = "form__note ok";
+            form.reset();
+          })
+          .catch(function () {
+            note.textContent = "No pudimos enviar la solicitud. Escríbenos por WhatsApp o a " + destino + ".";
+            note.className = "form__note err";
+          });
+        return;
+      }
+
       var cuerpo =
-        "Empresa: " + data.get("empresa") + "\n" +
-        "Contacto: " + data.get("contacto") + "\n" +
-        "Correo: " + correo + "\n" +
-        "Teléfono: " + data.get("telefono") + "\n" +
-        "Línea: " + data.get("categoriaServicio") + "\n\n" +
-        "Detalle:\n" + data.get("descripcion");
+        "Hola COLD DAY, solicito cotización B2B:\n" +
+        "Empresa: " + payload.empresa + "\n" +
+        "Contacto: " + payload.contacto + "\n" +
+        "Correo: " + payload.correo + "\n" +
+        "Teléfono: " + payload.telefono + "\n" +
+        "Línea: " + payload.categoriaServicio + "\n" +
+        "Detalle: " + payload.descripcion;
 
-      var url =
-        "mailto:" + destino +
-        "?subject=" + encodeURIComponent("Cotización B2B — " + data.get("empresa")) +
-        "&body=" + encodeURIComponent(cuerpo);
+      var waUrl = "https://wa.me/" + WHATSAPP_B2B + "?text=" + encodeURIComponent(cuerpo);
+      window.open(waUrl, "_blank", "noopener,noreferrer");
 
-      window.location.href = url;
-
-      note.textContent = "¡Gracias! Se abrirá tu correo para enviar la solicitud a COLD DAY.";
+      note.textContent = "¡Listo! Se abrió WhatsApp con tu solicitud. Si prefieres correo, escríbenos a " + destino + ".";
       note.className = "form__note ok";
       form.reset();
     });

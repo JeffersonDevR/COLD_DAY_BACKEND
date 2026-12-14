@@ -284,6 +284,10 @@
             <label>Detalle del requerimiento *
               <textarea name="descripcion" rows="4" required placeholder="Cantidad de equipos, ubicación y necesidades de mantenimiento..."></textarea>
             </label>
+            <label class="form__check">
+              <input name="habeasData" type="checkbox" required />
+              <span>Autorizo el tratamiento de mis datos personales según la <a href="legal.html#datos">Política de Tratamiento de Datos</a> (Ley 1581). *</span>
+            </label>
             <button class="btn btn--primary btn--block" type="submit">Enviar solicitud de cotización</button>
             <p class="form__note" id="formNote" role="status"></p>
           </form>
@@ -291,17 +295,22 @@
       </div>
     </section>
 
-    <!-- App móvil (próximamente) — CTA secundario -->
+    <!-- App móvil — clientes, técnicos y proveedores -->
     <section class="section appband" id="app">
       <div class="container appband__inner">
         <div class="appband__copy">
           <span class="eyebrow">App móvil</span>
           <h2>COLD DAY en tu bolsillo</h2>
           <p class="muted">
-            Muy pronto podrás solicitar y seguir tus servicios desde Android e iOS.
-            Por ahora, todo funciona desde la plataforma web.
+            Clientes, técnicos y proveedores operan desde la app móvil de COLD DAY para Android
+            (actualmente en acceso beta por APK mientras completamos la publicación en tiendas).
           </p>
-          <a class="btn btn--ghost" href="#" data-app="registro">Solicitar servicio desde la web</a>
+          <a
+            class="btn btn--ghost"
+            href="https://wa.me/573108492014?text=Hola%20COLD%20DAY%2C%20quiero%20acceso%20a%20la%20app%20Android"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Solicitar acceso a la app Android</a>
         </div>
         <div class="stores" aria-label="Próximamente en tiendas">
           <span class="store store--soon">
@@ -362,9 +371,9 @@
     <div class="container footer__bottom">
       <span>© <span id="year">2026</span> COLD DAY S.A.S. Todos los derechos reservados.</span>
       <span class="footer__legal">
-        <a href="#">Términos del Servicio</a>
-        <a href="#">Política de Tratamiento de Datos</a>
-        <a href="#">Póliza de Garantía</a>
+        <a href="legal.html#terminos">Términos del Servicio</a>
+        <a href="legal.html#datos">Política de Tratamiento de Datos</a>
+        <a href="legal.html#garantia">Póliza de Garantía</a>
       </span>
     </div>
   </footer>
@@ -374,7 +383,7 @@
     class="wa-fab"
     href="https://wa.me/573108492014?text=Hola%20COLD%20DAY%2C%20quiero%20solicitar%20un%20servicio%20t%C3%A9cnico"
     target="_blank"
-    rel="noopener"
+    rel="noopener noreferrer"
     aria-label="Escríbenos por WhatsApp"
   >
     <i class="pi pi-whatsapp" aria-hidden="true"></i>
