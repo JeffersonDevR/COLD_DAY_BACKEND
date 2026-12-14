@@ -85,12 +85,16 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
 
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses >/dev/null 2>&1 || true
+
       - name: Decode google-services.json (if secret configured)
-        if: env.GOOGLE_SERVICES_B64 != ''
         env:
           GOOGLE_SERVICES_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
         run: |
-          echo "$GOOGLE_SERVICES_B64" | base64 --decode > frontend/android/app/google-services.json
+          if [ -n "$GOOGLE_SERVICES_B64" ]; then
+            echo "$GOOGLE_SERVICES_B64" | base64 --decode > frontend/android/app/google-services.json
+          fi
 
       - name: Build Android artifact with Gradle
         working-directory: frontend/android
@@ -100,10 +104,12 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          sed -i 's/\r$//' gradlew
           chmod +x gradlew
+          CLEAN_VERSION="${VERSION_NAME#v}"
           TASK=$([ "$BUILD_TYPE" = "release" ] && echo "bundleRelease" || echo "assembleDebug")
           ./gradlew "$TASK" \
-            -PappVersionName="$VERSION_NAME" \
+            -PappVersionName="$CLEAN_VERSION" \
             -PappVersionCode="$VERSION_CODE" \
             -PappDescription="$APP_DESCRIPTION" \
             --no-daemon
@@ -112,29 +118,32 @@ jobs:
         id: stage
         run: |
           mkdir -p dist-android
+          CLEAN_VERSION="${VERSION_NAME#v}"
           if [ "$BUILD_TYPE" = "release" ]; then
             SRC="frontend/android/app/build/outputs/bundle/release/app-release.aab"
-            OUT="dist-android/cold-day-v${VERSION_NAME}-b${VERSION_CODE}-release.aab"
+            OUT="dist-android/cold-day-v${CLEAN_VERSION}-b${VERSION_CODE}-release.aab"
           else
             SRC="frontend/android/app/build/outputs/apk/debug/app-debug.apk"
-            OUT="dist-android/cold-day-v${VERSION_NAME}-b${VERSION_CODE}-debug.apk"
+            OUT="dist-android/cold-day-v${CLEAN_VERSION}-b${VERSION_CODE}-debug.apk"
           fi
           cp "$SRC" "$OUT"
           echo "artifact_path=$OUT" >> "$GITHUB_OUTPUT"
+          echo "clean_version=$CLEAN_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cold-day-v${{ env.VERSION_NAME }}-b${{ env.VERSION_CODE }}-${{ env.BUILD_TYPE }}
+          name: cold-day-v${{ steps.stage.outputs.clean_version }}-b${{ env.VERSION_CODE }}-${{ env.BUILD_TYPE }}
           path: ${{ steps.stage.outputs.artifact_path }}
           retention-days: 30
 
       - name: Publish GitHub Release
-        if: github.event_name == 'push' || github.event.inputs.create_release == 'true'
+        if: github.event_name == 'push' || inputs.create_release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}-b{1}-{2}', env.VERSION_NAME, env.VERSION_CODE, env.BUILD_TYPE) }}
-          name: ${{ github.event.inputs.release_name != '' && github.event.inputs.release_name || format('Cold Day v{0} (build {1} · {2})', env.VERSION_NAME, env.VERSION_CODE, env.BUILD_TYPE) }}
+          target_commitish: ${{ github.sha }}
+          tag_name: ${{ github.event_name == 'push' && github.ref_name || format('v{0}-b{1}-{2}', steps.stage.outputs.clean_version, env.VERSION_CODE, env.BUILD_TYPE) }}
+          name: ${{ github.event.inputs.release_name != '' && github.event.inputs.release_name || format('Cold Day v{0} (build {1} · {2})', steps.stage.outputs.clean_version, env.VERSION_CODE, env.BUILD_TYPE) }}
           prerelease: ${{ env.BUILD_TYPE == 'debug' }}
           body: |
             ${{ env.APP_DESCRIPTION }}
