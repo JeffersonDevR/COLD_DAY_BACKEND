@@ -78,11 +78,12 @@ public class AdminController {
         return comprobantes.listarPendientes().stream().map(LiquidacionApiResponse::from).toList();
     }
 
-    /** Historial completo de liquidaciones para conciliacion de comisiones. */
+    /** Historial de liquidaciones para conciliacion de comisiones (paginado). */
     @GetMapping("/liquidaciones")
     @PreAuthorize("hasAuthority('GESTIONAR_CONSIGNACIONES')")
-    public List<LiquidacionApiResponse> liquidaciones() {
-        return comprobantes.listarTodas().stream().map(LiquidacionApiResponse::from).toList();
+    public List<LiquidacionApiResponse> liquidaciones(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size) {
+        return comprobantes.listarTodas(page, size).stream().map(LiquidacionApiResponse::from).toList();
     }
 
     /** CU-13: aprueba el comprobante y desbloquea al tecnico de inmediato. */
@@ -115,11 +116,12 @@ public class AdminController {
         return disputas.listarAbiertas().stream().map(DisputaApiResponse::from).toList();
     }
 
-    /** RF-F1-25: historial completo de disputas para auditoria. */
+    /** RF-F1-25: historial de disputas para auditoria (paginado). */
     @GetMapping("/disputas")
     @PreAuthorize("hasAuthority('GESTIONAR_DISPUTAS')")
-    public List<DisputaApiResponse> disputas() {
-        return disputas.listarTodas().stream().map(DisputaApiResponse::from).toList();
+    public List<DisputaApiResponse> disputas(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "100") int size) {
+        return disputas.listarTodas(page, size).stream().map(DisputaApiResponse::from).toList();
     }
 
     /**

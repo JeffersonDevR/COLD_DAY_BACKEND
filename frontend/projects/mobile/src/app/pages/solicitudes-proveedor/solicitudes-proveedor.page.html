@@ -141,11 +141,24 @@
             />
           }
           <p class="cd-field-hint">Es el tiempo en que te comprometes a llegar (1 a 240 min).</p>
+          <p class="cd-rechazo__label" [attr.id]="'precio-etiqueta-' + oferta.id">¿Cuánto cobras por los repuestos?</p>
+          <ion-input
+            type="number"
+            inputmode="numeric"
+            min="1"
+            placeholder="Total en pesos"
+            [attr.aria-labelledby]="'precio-etiqueta-' + oferta.id"
+            [value]="precioTexto()"
+            (ionInput)="onPrecio($event)"
+            [attr.aria-invalid]="precioTexto() !== '' && !precioValido() ? 'true' : null"
+            [attr.data-testid]="'precio-input-' + oferta.id"
+          />
+          <p class="cd-field-hint">Es el total del pedido. El técnico lo suma al presupuesto del cliente.</p>
           <div class="cd-ot__acciones">
             <ion-button
               class="cd-cta"
               [attr.aria-busy]="accionEnCurso() === oferta.id"
-              [disabled]="!etaValido() || accionEnCurso() === oferta.id"
+              [disabled]="!etaValido() || !precioValido() || accionEnCurso() === oferta.id"
               (click)="confirmarAceptar(oferta)"
               [attr.data-testid]="'eta-confirmar-' + oferta.id"
             >

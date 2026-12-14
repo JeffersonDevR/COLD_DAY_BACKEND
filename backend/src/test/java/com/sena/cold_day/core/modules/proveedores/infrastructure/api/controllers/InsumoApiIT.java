@@ -252,6 +252,36 @@ class InsumoApiIT {
     }
 
     @Test
+    void elProveedorAceptaConSuPrecioYQuedaGuardado() throws Exception {
+        Proveedor proveedor = crearProveedorActivo("901-9", "http.prov.precio@example.com");
+        RequerimientoInsumo req = solicitar.solicitar(otId(), tecnicoId(), DESTINO, LINEAS, null).orElseThrow();
+        OfertaInsumo oferta = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), proveedor.getId());
+
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"etaMinutos\":30,\"precio\":65000}")
+                        .header("Authorization", bearer(jwt(proveedor))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.precioTotal").value(65000));
+
+        org.assertj.core.api.Assertions.assertThat(requerimientos.buscarPorId(req.getId()).orElseThrow()
+                .getPrecioTotal()).isEqualByComparingTo("65000");
+    }
+
+    @Test
+    void unPrecioNegativoSeRechazaCon400() throws Exception {
+        Proveedor proveedor = crearProveedorActivo("901-8", "http.prov.precioneg@example.com");
+        RequerimientoInsumo req = solicitar.solicitar(otId(), tecnicoId(), DESTINO, LINEAS, null).orElseThrow();
+        OfertaInsumo oferta = ofertaDe(ofertas.listarPendientesPorRequerimiento(req.getId()), proveedor.getId());
+
+        mockMvc.perform(post("/api/v1/insumos/" + oferta.getId().valor() + "/aceptar")
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"etaMinutos\":30,\"precio\":-1}")
+                        .header("Authorization", bearer(jwt(proveedor))))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void firstAcceptWinsOverHttpAndTheLoserGets409() throws Exception {
         Proveedor primero = crearProveedorActivo("901-2", "http.prov.2@example.com");
         Proveedor segundo = crearProveedorActivo("901-3", "http.prov.3@example.com");

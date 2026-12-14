@@ -62,7 +62,8 @@ public interface RequerimientoInsumoRepository {
      * committed to, the distance of its offer and the acceptance time in the same
      * statement. Returns 1 for the winner.
      */
-    int intentarAsignar(RequerimientoInsumoId id, Instant ahora, int etaMinutos, Double distanciaKm);
+    int intentarAsignar(RequerimientoInsumoId id, Instant ahora, int etaMinutos, Double distanciaKm,
+            java.math.BigDecimal precioTotal);
 
     /**
      * Closes every still-open request whose window passed with no acceptance

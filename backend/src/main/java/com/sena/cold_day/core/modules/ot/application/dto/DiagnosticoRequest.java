@@ -18,7 +18,17 @@ public record DiagnosticoRequest(
         String observaciones,
         BigDecimal costoManoObra,
         BigDecimal costoRepuestos,
-        List<InsumoLinea> insumos) {
+        List<InsumoLinea> insumos,
+        boolean presupuestoDiferido) {
+
+    /**
+     * Forma previa: sin {@code presupuestoDiferido} el presupuesto sale de
+     * inmediato con los repuestos que escribio el tecnico (apps instaladas).
+     */
+    public DiagnosticoRequest(String fallaDetectada, String observaciones, BigDecimal costoManoObra,
+            BigDecimal costoRepuestos, List<InsumoLinea> insumos) {
+        this(fallaDetectada, observaciones, costoManoObra, costoRepuestos, insumos, false);
+    }
 
     /** Legacy 4-arg form: no insumo lines declared. */
     public DiagnosticoRequest(String fallaDetectada, String observaciones, BigDecimal costoManoObra,

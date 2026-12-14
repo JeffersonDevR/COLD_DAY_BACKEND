@@ -120,7 +120,12 @@ public class GestionarDisputaUseCase {
 
     @Transactional(readOnly = true)
     public List<DisputaResponse> listarTodas() {
-        return enriquecer(disputaRepository.listarTodas());
+        return listarTodas(0, 100);
+    }
+
+    @Transactional(readOnly = true)
+    public List<DisputaResponse> listarTodas(int page, int size) {
+        return enriquecer(disputaRepository.listarPaginadas(page, size));
     }
 
     /** Agrega los nombres legibles de cliente y tecnico y el codigo de la OT de la disputa. */

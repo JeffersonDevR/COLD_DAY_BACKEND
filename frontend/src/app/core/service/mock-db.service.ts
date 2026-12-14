@@ -901,7 +901,9 @@ export class MockDbService {
   registrarDiagnostico(otId: string, diag: DiagnosticoRequest): void {
     const fecha = new Date().toISOString();
     const manoObra = diag.costoManoObra ?? diag.manoDeObra ?? 0;
-    const repuestos = diag.costoRepuestos ?? diag.repuestos ?? 0;
+    // Diferido con insumos: los repuestos esperan el precio de los proveedores.
+    const repuestosPendientes = diag.presupuestoDiferido === true && (diag.insumos?.length ?? 0) > 0;
+    const repuestos = repuestosPendientes ? 0 : (diag.costoRepuestos ?? diag.repuestos ?? 0);
     // `total` es solo la reparación (mano de obra + repuestos); la visita y el
     // diagnóstico se cobran aparte según la tarifa por distancia del backend.
     const total = manoObra + repuestos;
@@ -919,6 +921,7 @@ export class MockDbService {
               manoObra,
               repuestos,
               total,
+              repuestosPendientes,
               cargoDiagnostico: tarifaVisita ?? undefined
             },
             fechaActualizacion: fecha,
@@ -1465,9 +1468,12 @@ export class MockDbService {
   }
 
   /** Acepta la oferta (el primero gana): requerimiento ASIGNADO y hermanas CANCELADAS. */
-  aceptarInsumo(ofertaId: string, etaMinutos: number): SolicitudInsumoResponse {
+  aceptarInsumo(ofertaId: string, etaMinutos: number, precio?: number): SolicitudInsumoResponse {
     if (!Number.isInteger(etaMinutos) || etaMinutos < 1 || etaMinutos > 240) {
       throw new ApiHttpError('El ETA debe estar entre 1 y 240 minutos.', 400);
+    }
+    if (precio !== undefined && !(precio > 0)) {
+      throw new ApiHttpError('El precio de los repuestos debe ser mayor que cero.', 400);
     }
     const oferta = this.solicitudesProveedor().find(o => o.id === ofertaId);
     if (!oferta) throw new ApiHttpError('La oferta de insumos no existe o ya no está disponible.', 404);
@@ -1480,6 +1486,7 @@ export class MockDbService {
       estado: 'ASIGNADO',
       etaMinutos,
       aceptadaEn: fecha,
+      precioTotal: precio,
     };
 
     this.solicitudesProveedor.update(list =>
@@ -1495,6 +1502,32 @@ export class MockDbService {
     );
 
     return requerimiento;
+  }
+
+  /** Completa un presupuesto diferido con los precios aceptados más los repuestos propios. */
+  completarPresupuesto(otId: string, repuestosPropios: number): void {
+    const pedidos = this.solicitudesProveedor()
+      .map(o => o.requerimiento)
+      .filter((r): r is SolicitudInsumoResponse => !!r && r.otId === otId && r.estado !== 'SIN_PROVEEDOR');
+    if (pedidos.some(r => r.estado === 'SOLICITADO' || r.precioTotal === undefined)) {
+      throw new ApiHttpError('Faltan precios de proveedores para completar el presupuesto', 409);
+    }
+    const deProveedores = pedidos.reduce((suma, r) => suma + (r.precioTotal ?? 0), 0);
+    const repuestos = deProveedores + repuestosPropios;
+    this.ordenesTrabajo.update(list =>
+      list.map(ot => {
+        if (ot.id !== otId || !ot.presupuesto?.repuestosPendientes) return ot;
+        return {
+          ...ot,
+          presupuesto: {
+            ...ot.presupuesto,
+            repuestos,
+            total: ot.presupuesto.manoObra + repuestos,
+            repuestosPendientes: false,
+          },
+        };
+      })
+    );
   }
 
   /** Incumplimientos de ETA registrados en memoria al cambiar de proveedor. */

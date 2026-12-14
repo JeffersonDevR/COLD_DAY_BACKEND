@@ -148,6 +148,7 @@ function aPresupuesto(dto: PresupuestoApi): OtResponse['presupuesto'] {
     manoObra: dto.costoManoObra ?? 0,
     manoDeObra: dto.costoManoObra ?? 0,
     repuestos: dto.costoRepuestos ?? 0,
+    repuestosPendientes: dto.repuestosPendientes === true,
   };
 }
 
@@ -267,6 +268,7 @@ export function aDiagnosticoApiRequest(diag: DiagnosticoRequest): DiagnosticoApi
       description: linea.descripcion,
       quantity: linea.cantidad,
     })),
+    ...(diag.presupuestoDiferido ? { presupuestoDiferido: true } : {}),
   };
 }
 
@@ -373,6 +375,7 @@ export function aSolicitudInsumoResponse(dto: SolicitudInsumoApiResponse): Solic
     aceptadaEn: dto.aceptadaEn ?? undefined,
     despachadaEn: dto.despachadaEn ?? undefined,
     radioKm: dto.radioKm ?? undefined,
+    precioTotal: dto.precioTotal ?? undefined,
   };
 }
 

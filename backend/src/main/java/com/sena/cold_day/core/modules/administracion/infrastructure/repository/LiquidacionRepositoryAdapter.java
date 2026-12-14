@@ -1,8 +1,12 @@
 package com.sena.cold_day.core.modules.administracion.infrastructure.repository;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -79,5 +83,40 @@ public class LiquidacionRepositoryAdapter implements LiquidacionRepository {
     @Transactional(readOnly = true)
     public List<Liquidacion> listarTodas() {
         return repository.findAll().stream().map(LiquidacionJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Liquidacion> listarPaginadas(int page, int size) {
+        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
+                Sort.by(Sort.Direction.DESC, "creadaEn"));
+        return repository.findAll(pageable).stream().map(LiquidacionJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long contarPorEstado(EstadoLiquidacion estado) {
+        return repository.countByEstado(estado);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RecaudoPeriodo sumarRecaudoEntre(Instant desde, Instant hasta) {
+        List<Object[]> filas = repository.sumarRecaudoEntre(desde, hasta);
+        if (filas.isEmpty()) {
+            return new RecaudoPeriodo(BigDecimal.ZERO, BigDecimal.ZERO);
+        }
+        Object[] fila = filas.get(0);
+        return new RecaudoPeriodo(aBigDecimal(fila[0]), aBigDecimal(fila[1]));
+    }
+
+    private static BigDecimal aBigDecimal(Object valor) {
+        if (valor instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (valor instanceof Number n) {
+            return BigDecimal.valueOf(n.doubleValue());
+        }
+        return BigDecimal.ZERO;
     }
 }

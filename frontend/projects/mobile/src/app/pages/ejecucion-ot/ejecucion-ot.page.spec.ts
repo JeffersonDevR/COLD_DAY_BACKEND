@@ -60,6 +60,7 @@ function setup({
     iniciarDesplazamiento: vi.fn(() => of(undefined)),
     llegarADomicilio: vi.fn(() => of(undefined)),
     registrarDiagnostico: vi.fn(() => of(undefined)),
+    completarPresupuesto: vi.fn(() => of(undefined)),
     finalizarServicio: vi.fn(() => of(undefined)),
     ...tecnicos,
   };
@@ -173,21 +174,46 @@ describe('EjecucionOtPage (B3)', () => {
     expect(api.registrarDiagnostico).not.toHaveBeenCalled();
   });
 
-  it('envía diagnóstico y presupuesto con los montos', () => {
+  it('envía diagnóstico con la mano de obra y deja los repuestos al precio del proveedor', () => {
     const { fixture, api } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
     const page = fixture.componentInstance;
     page.diagnosticoForm.setValue({
       diagnostico: 'Compresor con fuga.',
       manoDeObra: 200000,
-      repuestos: 150000,
     });
     page.enviarDiagnostico();
     expect(api.registrarDiagnostico).toHaveBeenCalledWith('ot1', {
       diagnostico: 'Compresor con fuga.',
       manoDeObra: 200000,
-      repuestos: 150000,
       insumos: [],
+      presupuestoDiferido: true,
     });
+  });
+
+  it('el técnico ya no escribe el total de repuestos', () => {
+    const { fixture } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid=${'campo-repuestos'}]`)).toBeNull();
+  });
+
+  it('con repuestos pendientes espera el precio y permite completar el presupuesto', () => {
+    const { fixture, api } = setup({
+      orden: ot({
+        estado: 'EN_DIAGNOSTICO',
+        diagnostico: { diagnostico: 'Compresor con fuga.' } as OtResponse['diagnostico'],
+        presupuesto: {
+          aprobado: false, total: 200000, manoObra: 200000, manoDeObra: 200000, repuestos: 0,
+          repuestosPendientes: true,
+        },
+      }),
+    });
+    fixture.detectChanges();
+    const enviado = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid=${'presupuesto-enviado'}]`)!;
+    expect(enviado.textContent).toContain('precio');
+    expect(enviado.textContent).not.toContain('esperando que el cliente');
+
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(`[data-testid=${'completar-presupuesto'}]`)!.click();
+    expect(api.completarPresupuesto).toHaveBeenCalledWith('ot1', 0);
   });
 
   it('con el presupuesto ya enviado oculta el formulario y muestra la espera del cliente', () => {
@@ -531,14 +557,14 @@ describe('ejecución: paso primero y acción en el pie', () => {
 
   it('el total vivo del presupuesto va en el pie, sobre enviar diagnóstico', () => {
     const { fixture } = setup({ orden: ot({ estado: 'EN_DIAGNOSTICO' }) });
-    fixture.componentInstance.diagnosticoForm.patchValue({ manoDeObra: 120000, repuestos: 80000 });
+    fixture.componentInstance.diagnosticoForm.patchValue({ manoDeObra: 120000 });
     fixture.detectChanges();
 
     const total = nodo(fixture, 'total-presupuesto')!;
     expect(enPie(fixture, 'total-presupuesto')).toBe(true);
     expect(total.textContent).toContain('120.000');
-    expect(total.textContent).toContain('80.000');
-    expect(total.textContent).toContain('200.000');
+    expect(total.textContent).toContain('proveedor');
+    expect(total.textContent).toContain('Total$ 120.000');
     expect(precede(total, nodo(fixture, 'enviar-diagnostico')!)).toBe(true);
   });
 

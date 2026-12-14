@@ -2,8 +2,10 @@ package com.sena.cold_day.core.shared.infrastructure.security;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import javax.crypto.SecretKey;
@@ -14,6 +16,8 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.sena.cold_day.core.modules.usuarios.domain.repository.UsuarioRepository;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
@@ -30,8 +34,15 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
+    private static final int MAX_CACHE_USUARIOS = 10_000;
+    private static final Duration TTL_CACHE_VERSION = Duration.ofSeconds(15);
+
     private final SecretKey key;
     private final UsuarioRepository usuarioRepository;
+    private final Cache<UsuarioId, Optional<EstadoVersion>> cacheVersion = Caffeine.newBuilder()
+            .maximumSize(MAX_CACHE_USUARIOS)
+            .expireAfterWrite(TTL_CACHE_VERSION)
+            .build();
 
     public JwtAuthenticationFilter(JwtProperties props, UsuarioRepository usuarioRepository) {
         this.key = Keys.hmacShaKeyFor(props.secret().getBytes(StandardCharsets.UTF_8));
@@ -111,9 +122,20 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * {@code orElse(false)} junto con esos fixtures.
      */
     private boolean versionVigente(UsuarioId usuarioId, Object verClaim) {
-        return usuarioRepository.buscarPorId(usuarioId)
-                .map(usuario -> usuario.isActivo() && usuario.getTokenVersion() == asInt(verClaim))
+        Optional<EstadoVersion> estado = cacheVersion.get(usuarioId,
+                id -> usuarioRepository.buscarPorId(id)
+                        .map(u -> new EstadoVersion(u.isActivo(), u.getTokenVersion())));
+        return estado.map(e -> e.activo() && e.tokenVersion() == asInt(verClaim))
                 .orElse(true);
+    }
+
+    public void invalidar(UsuarioId usuarioId) {
+        if (usuarioId != null) {
+            cacheVersion.invalidate(usuarioId);
+        }
+    }
+
+    private record EstadoVersion(boolean activo, int tokenVersion) {
     }
 
     private int asInt(Object raw) {

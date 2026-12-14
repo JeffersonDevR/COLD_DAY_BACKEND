@@ -344,6 +344,68 @@ class OtDiagnosticoPresupuestoIT {
         assertThat(springDataOferta.findAll()).hasSize(1);
     }
 
+    /**
+     * Presupuesto diferido: con insumos los repuestos esperan el precio del
+     * proveedor; el cliente no puede aprobar hasta que el tecnico lo complete.
+     */
+    @Test
+    void elPresupuestoDiferidoTomaLosRepuestosDelPrecioDelProveedor() throws Exception {
+        Long clienteUsuario = crearUsuario("cliente-diferido@example.com", Rol.CLIENTE);
+        Cliente cliente = crearCliente(clienteUsuario);
+        Long tecnicoUsuario = crearUsuario("tecnico-diferido@example.com", Rol.TECNICO);
+        TecnicoId tecnicoId = crearTecnico(tecnicoUsuario, true);
+        crearProveedorActivo("900-DIF", "prov.diferido@example.com");
+        Ot ot = otEnEstado(cliente.getId(), tecnicoId, EstadoOt.EN_CAMINO, Instant.now(), null);
+        String base = "/api/v1/ot/" + ot.getId().valor();
+        String tecnico = "Bearer " + jwt(tecnicoUsuario, Rol.TECNICO);
+        String diferido = DIAGNOSTICO_CON_INSUMOS_PAYLOAD.replace("]}", "],\"presupuestoDiferido\":true}");
+
+        mockMvc.perform(post(base + "/diagnostico").header("Authorization", tecnico)
+                        .contentType(MediaType.APPLICATION_JSON).content(diferido))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.presupuesto.repuestosPendientes").value(true))
+                .andExpect(jsonPath("$.presupuesto.costoRepuestos").value(0));
+
+        mockMvc.perform(post(base + "/presupuesto/aprobar")
+                        .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE)))
+                .andExpect(status().isConflict());
+
+        // El pedido sigue abierto: todavia no hay precio que sumar.
+        mockMvc.perform(post(base + "/presupuesto/repuestos").header("Authorization", tecnico))
+                .andExpect(status().isConflict());
+
+        var requerimiento = requerimientoRepository.buscarPorOt(ot.getId().valor()).get(0);
+        requerimientoRepository.intentarAsignar(requerimiento.getId(), Instant.now(), 30, 2.0,
+                new java.math.BigDecimal("65000"));
+
+        mockMvc.perform(post(base + "/presupuesto/repuestos").header("Authorization", tecnico)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"repuestosPropios\":5000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.presupuesto.repuestosPendientes").value(false))
+                .andExpect(jsonPath("$.presupuesto.costoRepuestos").value(70000));
+    }
+
+    @Test
+    void completarElPresupuestoExigeSesionYSerElTecnicoAsignado() throws Exception {
+        mockMvc.perform(post("/api/v1/ot/" + UUID.randomUUID() + "/presupuesto/repuestos"))
+                .andExpect(status().isUnauthorized());
+
+        Long clienteUsuario = crearUsuario("cliente-comp-403@example.com", Rol.CLIENTE);
+        Cliente cliente = crearCliente(clienteUsuario);
+        Long duenoUsuario = crearUsuario("tecnico-comp-dueno@example.com", Rol.TECNICO);
+        TecnicoId dueno = crearTecnico(duenoUsuario, true);
+        Long intrusoUsuario = crearUsuario("tecnico-comp-intruso@example.com", Rol.TECNICO);
+        crearTecnico(intrusoUsuario, false);
+        Ot ot = otEnEstado(cliente.getId(), dueno, EstadoOt.EN_DIAGNOSTICO, Instant.now(), null);
+
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/presupuesto/repuestos")
+                        .header("Authorization", "Bearer " + jwt(intrusoUsuario, Rol.TECNICO)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/v1/ot/" + ot.getId().valor() + "/presupuesto/repuestos")
+                        .header("Authorization", "Bearer " + jwt(clienteUsuario, Rol.CLIENTE)))
+                .andExpect(status().isForbidden());
+    }
+
     /** disp.S1.2: zero insumo lines create no request and leave the flow unchanged. */
     @Test
     void aDiagnosisWithoutInsumosCreatesNoRequest() throws Exception {

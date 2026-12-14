@@ -57,9 +57,17 @@ public class SseTicketService {
      * crecer el mapa sin limite entre purgas; este tope acota la memoria.
      */
     private static final int MAX_TICKETS = 10_000;
+    private static final int MAX_TICKETS_POR_USUARIO = 20;
 
     /** Issues a ticket bound to {@code principal} and returns the raw code. */
     public String emitir(AuthenticatedUser principal) {
+        if (contarPendientesDe(principal.usuarioId()) >= MAX_TICKETS_POR_USUARIO) {
+            purgarExpirados();
+            if (contarPendientesDe(principal.usuarioId()) >= MAX_TICKETS_POR_USUARIO) {
+                throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,
+                        "Demasiadas solicitudes de sesion en tiempo real. Reintente en unos segundos.");
+            }
+        }
         if (tickets.size() >= MAX_TICKETS) {
             purgarExpirados();
             if (tickets.size() >= MAX_TICKETS) {
@@ -72,6 +80,13 @@ public class SseTicketService {
                 new TicketPendiente(principal.usuarioId(), principal.rol(), principal.roles(),
                         clock.instant().plus(ttl)));
         return codigo;
+    }
+
+    private long contarPendientesDe(UsuarioId usuarioId) {
+        Instant ahora = clock.instant();
+        return tickets.values().stream()
+                .filter(t -> t.usuarioId().equals(usuarioId) && t.expiraEn().isAfter(ahora))
+                .count();
     }
 
     /**

@@ -92,8 +92,8 @@ describe('SolicitudesProveedorPage (C1)', () => {
 
   it('acepta la oferta comprometiendo el ETA', () => {
     const { fixture, stub, toast } = setup();
-    fixture.componentInstance.aceptar(oferta(), 30);
-    expect(stub.aceptar).toHaveBeenCalledWith('of1', 30);
+    fixture.componentInstance.aceptar(oferta(), 30, 65000);
+    expect(stub.aceptar).toHaveBeenCalledWith('of1', 30, 65000);
     expect(toast.success).toHaveBeenCalled();
     expect(toast.success.mock.calls[0]?.[1]).toContain('30 min');
   });
@@ -118,11 +118,13 @@ describe('SolicitudesProveedorPage (C1)', () => {
     fixture.detectChanges();
     const input = fixture.nativeElement.querySelector('[data-testid="eta-input-of1"]') as HTMLElement;
     input.dispatchEvent(new CustomEvent('ionInput', { detail: { value: '40' } }));
+    fixture.nativeElement.querySelector('[data-testid="precio-input-of1"]')
+      .dispatchEvent(new CustomEvent('ionInput', { detail: { value: '65000' } }));
     fixture.detectChanges();
 
     fixture.nativeElement.querySelector('[data-testid="eta-confirmar-of1"]').click();
 
-    expect(stub.aceptar).toHaveBeenCalledWith('of1', 40);
+    expect(stub.aceptar).toHaveBeenCalledWith('of1', 40, 65000);
   });
 
   it('un ETA vacío, cero o sobre el tope bloquea la confirmación', () => {
@@ -142,7 +144,7 @@ describe('SolicitudesProveedorPage (C1)', () => {
     const { fixture, toast } = setup({
       api: { aceptar: vi.fn(() => throwError(() => new ApiHttpError('eta', 400))) },
     });
-    fixture.componentInstance.aceptar(oferta(), 30);
+    fixture.componentInstance.aceptar(oferta(), 30, 65000);
     expect(toast.error.mock.calls[0]?.[1]).toContain('entre 1 y 240 minutos');
   });
 
@@ -276,7 +278,7 @@ describe('SolicitudesProveedorPage (C1)', () => {
     const { fixture, stub, toast } = setup({
       api: { aceptar: vi.fn(() => throwError(() => new ApiHttpError('tomada', 409))) },
     });
-    fixture.componentInstance.aceptar(oferta(), 30);
+    fixture.componentInstance.aceptar(oferta(), 30, 65000);
     expect(toast.error).toHaveBeenCalled();
     expect(toast.error.mock.calls[0]?.[1]).toContain('Otra empresa');
     expect(stub.aceptar).toHaveBeenCalled();
@@ -355,9 +357,29 @@ describe('Solicitudes del proveedor: plantilla Cola', () => {
     q('eta-chip-of1-45').click();
     fixture.detectChanges();
     expect(q('eta-chip-of1-45').getAttribute('aria-pressed')).toBe('true');
+    q('precio-input-of1').dispatchEvent(new CustomEvent('ionInput', { detail: { value: '65000' } }));
+    fixture.detectChanges();
 
     q('eta-confirmar-of1').click();
-    expect(stub.aceptar).toHaveBeenCalledWith('of1', 45);
+    expect(stub.aceptar).toHaveBeenCalledWith('of1', 45, 65000);
+  });
+
+  it('sin precio de los repuestos no se puede aceptar', () => {
+    const { fixture, stub } = setup();
+    const q = (id: string) => fixture.nativeElement.querySelector(`[data-testid="${id}"]`);
+    q('aceptar-of1').click();
+    fixture.detectChanges();
+    q('eta-chip-of1-30').click();
+    fixture.detectChanges();
+
+    expect(q('eta-confirmar-of1').disabled).toBe(true);
+    for (const invalido of ['0', '-5', 'abc']) {
+      q('precio-input-of1').dispatchEvent(new CustomEvent('ionInput', { detail: { value: invalido } }));
+      fixture.detectChanges();
+      expect(q('eta-confirmar-of1').disabled).toBe(true);
+    }
+    q('eta-confirmar-of1').click();
+    expect(stub.aceptar).not.toHaveBeenCalled();
   });
 });
 

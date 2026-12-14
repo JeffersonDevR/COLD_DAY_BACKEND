@@ -18,13 +18,16 @@ import jakarta.validation.constraints.Size;
  * parts costs that make up the budget presented to the client, plus the optional
  * insumo lines the technician declares (spec disp.R1). The lines are optional:
  * zero insumos leave the diagnóstico flow unchanged and create no request.
+ * {@code deferBudget} (opcional): con insumos, los repuestos esperan el precio de
+ * los proveedores en vez de usar {@code partsCost}.
  */
 public record DiagnosticoApiRequest(
         @JsonAlias("fallaDetectada") @NotBlank @Size(max = 1000) String detectedFault,
         @JsonAlias("observaciones") @Size(max = 1000) String notes,
         @JsonAlias("costoManoObra") @NotNull @DecimalMin("0.0") BigDecimal laborCost,
         @JsonAlias("costoRepuestos") @NotNull @DecimalMin("0.0") BigDecimal partsCost,
-        @JsonAlias("insumos") @Valid List<InsumoLineaApiRequest> supplies) {
+        @JsonAlias("insumos") @Valid List<InsumoLineaApiRequest> supplies,
+        @JsonAlias("presupuestoDiferido") Boolean deferBudget) {
 
     public DiagnosticoApiRequest {
         detectedFault = TextoPlano.limpiar(detectedFault);

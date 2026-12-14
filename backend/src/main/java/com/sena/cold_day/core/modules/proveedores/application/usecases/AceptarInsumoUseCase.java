@@ -1,5 +1,6 @@
 package com.sena.cold_day.core.modules.proveedores.application.usecases;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 
@@ -69,7 +70,21 @@ public class AceptarInsumoUseCase {
      */
     @Transactional
     public RequerimientoInsumo aceptar(UsuarioId usuarioId, OfertaInsumoId ofertaId, int etaMinutos) {
+        return aceptar(usuarioId, ofertaId, etaMinutos, null);
+    }
+
+    /**
+     * Acepta con el precio total que cobra el proveedor por los repuestos. Es
+     * opcional solo para las apps instaladas que aun no lo envian; si llega, debe
+     * ser positivo y queda en la asignacion para armar el presupuesto.
+     */
+    @Transactional
+    public RequerimientoInsumo aceptar(UsuarioId usuarioId, OfertaInsumoId ofertaId, int etaMinutos,
+            BigDecimal precioTotal) {
         calculadoraEta.validar(etaMinutos);
+        if (precioTotal != null && precioTotal.signum() <= 0) {
+            throw new IllegalArgumentException("El precio de los repuestos debe ser mayor que cero");
+        }
         Proveedor proveedor = proveedorElegible(usuarioId);
         Instant ahora = clock.instant();
 
@@ -91,7 +106,7 @@ public class AceptarInsumoUseCase {
 
         // AD6: the root conditional UPDATE is the cross-offer gate (one winner).
         if (requerimientoRepository.intentarAsignar(requerimiento.getId(), ahora, etaMinutos,
-                oferta.getDistanciaKm()) == 0) {
+                oferta.getDistanciaKm(), precioTotal) == 0) {
             throw new OfertaInsumoNoDisponibleException(ofertaId);
         }
         if (ofertaRepository.intentarAceptar(ofertaId, ahora) == 0) {

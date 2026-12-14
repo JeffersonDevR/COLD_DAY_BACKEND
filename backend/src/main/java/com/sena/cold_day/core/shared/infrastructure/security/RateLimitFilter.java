@@ -90,6 +90,16 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final int MAX_INTENTOS_MAPS = 120;
 
+    /**
+     * Rutas operativas costosas (PostGIS, creacion de OT, emision de tickets SSE):
+     * cupo dedicado por IP+ruta para evitar abuso sin bloquear el flujo normal.
+     */
+    private static final Set<String> RUTAS_OPERACION_POST = Set.of(
+            "/api/v1/sse/ticket",
+            "/api/v1/ot");
+    private static final String RUTA_TECNICOS_CERCANOS = "/api/v1/tecnicos/cercanos";
+    private static final int MAX_INTENTOS_OPERACION = 60;
+
     /** Tope duro de claves simultaneas: la memoria nunca crece sin limite. */
     private static final int MAX_CLAVES = 10_000;
 
@@ -119,10 +129,12 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return;
         }
         boolean maps = request.getRequestURI().startsWith(PREFIJO_MAPS);
+        boolean operacion = esRutaOperacion(request);
         String clave = request.getRemoteAddr() + "|" + (maps ? PREFIJO_MAPS : request.getRequestURI());
+        int limite = maps ? MAX_INTENTOS_MAPS : (operacion ? MAX_INTENTOS_OPERACION : props.maxIntentos());
         int intentos = contar(clave);
-        if (intentos > (maps ? MAX_INTENTOS_MAPS : props.maxIntentos())) {
-            responder429(response);
+        if (intentos > limite) {
+            responder429(response, limite);
             return;
         }
         chain.doFilter(request, response);
@@ -133,8 +145,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return false;
         }
         return request.getRequestURI().startsWith(PREFIJO_MAPS)
+                || esRutaOperacion(request)
                 || (METODO_LIMITADO.equalsIgnoreCase(request.getMethod())
                         && RUTAS_LIMITADAS.contains(request.getRequestURI()));
+    }
+
+    private boolean esRutaOperacion(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        return (METODO_LIMITADO.equalsIgnoreCase(request.getMethod()) && RUTAS_OPERACION_POST.contains(uri))
+                || ("GET".equalsIgnoreCase(request.getMethod()) && RUTA_TECNICOS_CERCANOS.equals(uri));
     }
 
     /** Cuenta el intento de forma atomica y devuelve el total acumulado. */
@@ -142,9 +161,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         return contadores.asMap().merge(clave, 1, Integer::sum);
     }
 
-    private void responder429(HttpServletResponse response) throws IOException {
+    private void responder429(HttpServletResponse response, int limite) throws IOException {
         log.warn("Rate limit alcanzado ({} intentos en {}s): se responde 429.",
-                props.maxIntentos(), props.ventanaSegundos());
+                limite, props.ventanaSegundos());
         response.setStatus(429);
         response.setHeader("Retry-After", String.valueOf(props.ventanaSegundos()));
         response.setContentType("application/json");

@@ -18,7 +18,9 @@ import com.sena.cold_day.core.modules.ot.domain.exception.MotivoRequeridoExcepti
 import com.sena.cold_day.core.modules.ot.domain.exception.OtAccesoNoPermitidoException;
 import com.sena.cold_day.core.modules.ot.domain.exception.OtNoEncontradoException;
 import com.sena.cold_day.core.modules.ot.domain.exception.PagoVisitaInvalidoException;
+import com.sena.cold_day.core.modules.ot.domain.exception.PresupuestoRepuestosException;
 import com.sena.cold_day.core.modules.ot.domain.exception.SolicitudInsumosInvalidaException;
+import com.sena.cold_day.core.modules.proveedores.domain.exception.RepuestosSinPrecioException;
 import com.sena.cold_day.core.modules.ot.domain.exception.UbicacionDestinoInsumosException;
 import com.sena.cold_day.core.modules.ot.domain.exception.TecnicoNoAsignadoException;
 import com.sena.cold_day.core.modules.ot.domain.exception.TransicionOtInvalidaException;
@@ -78,6 +80,18 @@ public class OtControllerAdvice {
      */
     @ExceptionHandler(SolicitudInsumosInvalidaException.class)
     ResponseEntity<ApiError> handleSolicitudInsumosInvalida(SolicitudInsumosInvalidaException exception) {
+        return error(HttpStatus.CONFLICT, exception);
+    }
+
+    /** El presupuesto no esta en el punto que pide la accion (repuestos pendientes o no). */
+    @ExceptionHandler(PresupuestoRepuestosException.class)
+    ResponseEntity<ApiError> handlePresupuestoRepuestos(PresupuestoRepuestosException exception) {
+        return error(HttpStatus.CONFLICT, exception);
+    }
+
+    /** Algun proveedor todavia no puso precio: no se completa el presupuesto. */
+    @ExceptionHandler(RepuestosSinPrecioException.class)
+    ResponseEntity<ApiError> handleRepuestosSinPrecio(RepuestosSinPrecioException exception) {
         return error(HttpStatus.CONFLICT, exception);
     }
 

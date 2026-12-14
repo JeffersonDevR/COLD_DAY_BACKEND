@@ -138,16 +138,6 @@
               data-testid="campo-mano-obra"
             ></ion-input>
 
-            <ion-input
-              type="number"
-              inputmode="decimal"
-              formControlName="repuestos"
-              label="Repuestos (COP)"
-              labelPlacement="stacked"
-              placeholder="0"
-              data-testid="campo-repuestos"
-            ></ion-input>
-
             <h3 class="cd-calificar__subtitulo">Insumos que necesitas</h3>
 
             <!-- Búsqueda rápida en el catálogo del proveedor (mock aprobado por
@@ -227,18 +217,36 @@
         <ion-card class="cd-card" data-testid="presupuesto-enviado">
           <ion-card-content>
             <h2 class="cd-card__titulo">Presupuesto enviado</h2>
-            <p class="cd-muted">Estamos esperando que el cliente lo apruebe. Cuando lo haga podrás empezar la reparación.</p>
+            @if (repuestosPendientes()) {
+              <p class="cd-muted">Falta el precio de los repuestos. Cuando el proveedor acepte el pedido, complétalo para que el cliente lo apruebe.</p>
+            } @else {
+              <p class="cd-muted">Estamos esperando que el cliente lo apruebe. Cuando lo haga podrás empezar la reparación.</p>
+            }
             @if (orden.diagnostico?.diagnostico; as texto) {
               <p class="cd-ayuda">{{ texto }}</p>
             }
             <dl class="cd-perfil-datos">
               <div><dt>Mano de obra</dt><dd>$ {{ (presupuesto.manoDeObra ?? presupuesto.manoObra).toLocaleString('es-CO') }} COP</dd></div>
-              <div><dt>Repuestos</dt><dd>$ {{ presupuesto.repuestos.toLocaleString('es-CO') }} COP</dd></div>
+              @if (!repuestosPendientes()) {
+                <div><dt>Repuestos</dt><dd>$ {{ presupuesto.repuestos.toLocaleString('es-CO') }} COP</dd></div>
+              }
               <div><dt>{{ etiquetaTotal(orden) }}</dt><dd data-testid="total-presupuesto-enviado">$ {{ totalConVisita(orden)?.toLocaleString('es-CO') }} COP</dd></div>
               @if (saldoSinVisita(orden); as saldo) {
                 <div data-testid="saldo-por-pagar"><dt>Cobrarás al finalizar</dt><dd>$ {{ saldo.toLocaleString('es-CO') }} COP</dd></div>
               }
             </dl>
+            @if (repuestosPendientes()) {
+              <ion-button
+                class="cd-cta"
+                expand="block"
+                [disabled]="completandoPresupuesto()"
+                [attr.aria-busy]="completandoPresupuesto()"
+                (click)="completarPresupuesto()"
+                data-testid="completar-presupuesto"
+              >
+                Completar presupuesto con el precio del proveedor
+              </ion-button>
+            }
           </ion-card-content>
         </ion-card>
     }
@@ -423,8 +431,7 @@
         @case ('diagnostico') {
           <div class="cd-presupuesto-vivo tnum" data-testid="total-presupuesto" aria-live="polite">
             <p class="cd-presupuesto-vivo__partes">
-              Mano de obra $ {{ manoDeObraViva().toLocaleString('es-CO') }} · Repuestos
-              $ {{ repuestosVivos().toLocaleString('es-CO') }}
+              Mano de obra $ {{ manoDeObraViva().toLocaleString('es-CO') }} · Repuestos según el precio del proveedor
             </p>
             <p class="cd-presupuesto-vivo__total">
               <span>Total</span>

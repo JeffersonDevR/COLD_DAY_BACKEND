@@ -95,6 +95,14 @@ export class SolicitudesProveedorPage implements OnInit {
     return texto !== '' && Number.isInteger(minutos) && minutos >= 1 && minutos <= ETA_MAXIMO_MINUTOS;
   });
 
+  /** Precio total que cobra el proveedor por los repuestos (COP). */
+  readonly precioTexto = signal('');
+  readonly precioValido = computed(() => {
+    const texto = this.precioTexto().trim();
+    const precio = Number(texto);
+    return texto !== '' && Number.isFinite(precio) && precio > 0;
+  });
+
   readonly conteoTexto = computed(() => {
     const n = this.solicitudesPorGestionar();
     if (n === 0 || this.bloqueadoPorUbicacion()) return null;
@@ -197,6 +205,7 @@ export class SolicitudesProveedorPage implements OnInit {
     this.ofertaAceptando.set(null);
     this.etaTexto.set('');
     this.etaOtro.set(false);
+    this.precioTexto.set('');
   }
 
   onEta(evento: Event): void {
@@ -204,14 +213,19 @@ export class SolicitudesProveedorPage implements OnInit {
     this.etaTexto.set(valor == null ? '' : String(valor));
   }
 
-  confirmarAceptar(oferta: OfertaInsumoResponse): void {
-    if (!this.etaValido()) return;
-    this.aceptar(oferta, Number(this.etaTexto()));
+  onPrecio(evento: Event): void {
+    const valor = (evento as CustomEvent<{ value?: string | number | null }>).detail?.value;
+    this.precioTexto.set(valor == null ? '' : String(valor));
   }
 
-  aceptar(oferta: OfertaInsumoResponse, etaMinutos: number): void {
+  confirmarAceptar(oferta: OfertaInsumoResponse): void {
+    if (!this.etaValido() || !this.precioValido()) return;
+    this.aceptar(oferta, Number(this.etaTexto()), Number(this.precioTexto()));
+  }
+
+  aceptar(oferta: OfertaInsumoResponse, etaMinutos: number, precio: number): void {
     this.accionEnCurso.set(oferta.id);
-    this.proveedoresApi.aceptar(oferta.id, etaMinutos).subscribe({
+    this.proveedoresApi.aceptar(oferta.id, etaMinutos, precio).subscribe({
       next: () => {
         this.accionEnCurso.set(null);
         this.cancelarAceptar();

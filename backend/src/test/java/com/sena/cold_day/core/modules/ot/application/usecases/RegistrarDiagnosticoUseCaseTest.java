@@ -106,6 +106,42 @@ class RegistrarDiagnosticoUseCaseTest {
     }
 
     @Test
+    void conInsumosYPresupuestoDiferidoLosRepuestosQuedanPendientesYNoSePuedeAprobar() {
+        Tecnico tecnico = tecnico();
+        Ot ot = otAsignada(tecnico.getId(), EstadoOt.EN_CAMINO);
+        when(otRepository.buscarPorId(ot.getId())).thenReturn(Optional.of(ot));
+        when(tecnicoRepository.findByUsuarioIdAndActivoTrue(USUARIO_ID)).thenReturn(Optional.of(tecnico));
+        when(otRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OtResponse response = useCase.registrar(PRINCIPAL, ot.getId(), new DiagnosticoRequest(
+                "Compresor averiado", null, new BigDecimal("120000.00"), new BigDecimal("999.00"),
+                List.of(new InsumoLinea("Filtro secadora", 2)), true));
+
+        assertThat(response.presupuesto().repuestosPendientes()).isTrue();
+        assertThat(response.presupuesto().costoManoObra()).isEqualByComparingTo("120000.00");
+        // El valor que mande la app se ignora: los repuestos los fija el proveedor.
+        assertThat(response.presupuesto().costoRepuestos()).isEqualByComparingTo("0");
+        assertThatThrownBy(() -> ot.aprobarPresupuesto(
+                com.sena.cold_day.core.modules.ot.domain.valueobjects.ActorOt.CLIENTE, AHORA))
+                .isInstanceOf(com.sena.cold_day.core.modules.ot.domain.exception.PresupuestoRepuestosException.class);
+    }
+
+    @Test
+    void sinInsumosElPresupuestoDiferidoSaleCompletoConLosRepuestosPropios() {
+        Tecnico tecnico = tecnico();
+        Ot ot = otAsignada(tecnico.getId(), EstadoOt.EN_CAMINO);
+        when(otRepository.buscarPorId(ot.getId())).thenReturn(Optional.of(ot));
+        when(tecnicoRepository.findByUsuarioIdAndActivoTrue(USUARIO_ID)).thenReturn(Optional.of(tecnico));
+        when(otRepository.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        OtResponse response = useCase.registrar(PRINCIPAL, ot.getId(), new DiagnosticoRequest(
+                "Falla", null, new BigDecimal("80000"), new BigDecimal("15000"), List.of(), true));
+
+        assertThat(response.presupuesto().repuestosPendientes()).isFalse();
+        assertThat(response.presupuesto().costoRepuestos()).isEqualByComparingTo("15000");
+    }
+
+    @Test
     void registrarWithLinesAndNoLocationAnywhereIsRejectedAndPersistsNothing() {
         Tecnico tecnico = tecnico();
         Ot sinUbicacion = Ot.reconstituir(OtId.nueva(), ClienteId.nueva(), tecnico.getId(),

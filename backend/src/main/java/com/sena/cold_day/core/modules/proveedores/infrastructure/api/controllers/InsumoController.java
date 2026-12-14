@@ -75,7 +75,7 @@ public class InsumoController {
     public SolicitudInsumoApiResponse aceptar(@AuthenticationPrincipal AuthenticatedUser principal,
             @PathVariable OfertaInsumoId ofertaId, @Valid @RequestBody AceptarInsumoApiRequest request) {
         return SolicitudInsumoApiResponse.from(
-                aceptar.aceptar(principal.usuarioId(), ofertaId, request.etaMinutes()));
+                aceptar.aceptar(principal.usuarioId(), ofertaId, request.etaMinutes(), request.precio()));
     }
 
     /** Explicit decline (spec disp.R5): records {@code RECHAZADO} without binding. */

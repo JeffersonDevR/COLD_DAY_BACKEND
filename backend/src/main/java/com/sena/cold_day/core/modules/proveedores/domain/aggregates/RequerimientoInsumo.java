@@ -43,6 +43,8 @@ public class RequerimientoInsumo {
     private Instant aceptadaEn;
     private Instant despachadaEn;
     private Instant etaAvisoEn;
+    // Precio total que cobra el proveedor ganador; null en filas previas a V30.
+    private java.math.BigDecimal precioTotal;
 
     private RequerimientoInsumo() {
     }
@@ -120,7 +122,20 @@ public class RequerimientoInsumo {
             Instant creadaEn, Instant expiraEn, Instant resueltaEn, Point destino, Double radioKm,
             Instant ventanaExpiraEn, Integer etaMinutos, Double distanciaKm, Instant aceptadaEn,
             Instant despachadaEn, Instant etaAvisoEn) {
+        return reconstituir(id, otId, tecnicoId, estado, observaciones, items, creadaEn, expiraEn, resueltaEn,
+                destino, radioKm, ventanaExpiraEn, etaMinutos, distanciaKm, aceptadaEn, despachadaEn, etaAvisoEn,
+                null);
+    }
+
+    /** Reconstitution including the supplier's price (V30). */
+    @SuppressWarnings("java:S107") // Rehidratacion de persistencia: requiere el estado completo del agregado.
+    public static RequerimientoInsumo reconstituir(RequerimientoInsumoId id, UUID otId, UUID tecnicoId,
+            EstadoRequerimiento estado, String observaciones, List<RequerimientoInsumoItem> items,
+            Instant creadaEn, Instant expiraEn, Instant resueltaEn, Point destino, Double radioKm,
+            Instant ventanaExpiraEn, Integer etaMinutos, Double distanciaKm, Instant aceptadaEn,
+            Instant despachadaEn, Instant etaAvisoEn, java.math.BigDecimal precioTotal) {
         RequerimientoInsumo requerimiento = new RequerimientoInsumo();
+        requerimiento.precioTotal = precioTotal;
         requerimiento.destino = destino;
         requerimiento.radioKm = radioKm;
         requerimiento.ventanaExpiraEn = ventanaExpiraEn;
@@ -259,6 +274,10 @@ public class RequerimientoInsumo {
 
     public Instant getVentanaExpiraEn() {
         return ventanaExpiraEn;
+    }
+
+    public java.math.BigDecimal getPrecioTotal() {
+        return precioTotal;
     }
 
     public Integer getEtaMinutos() {

@@ -200,10 +200,16 @@
           <ion-icon slot="start" name="thumbs-down-outline" aria-hidden="true"></ion-icon>
           Rechazar
         </ion-button>
-        <ion-button class="cd-cta" data-testid="aprobar-presupuesto" [disabled]="aprobando()" (click)="confirmandoAprobacion.set(true)">
-          <ion-icon slot="start" name="thumbs-up-outline" aria-hidden="true"></ion-icon>
-          Aprobar {{ formatoMoneda(totalPorAutorizar()) }}
-        </ion-button>
+        @if (orden.presupuesto?.repuestosPendientes) {
+          <p class="cd-ayuda" role="status" data-testid="repuestos-pendientes">
+            Falta el precio de los repuestos. Podrás aprobar cuando el técnico complete el presupuesto.
+          </p>
+        } @else {
+          <ion-button class="cd-cta" data-testid="aprobar-presupuesto" [disabled]="aprobando()" (click)="confirmandoAprobacion.set(true)">
+            <ion-icon slot="start" name="thumbs-up-outline" aria-hidden="true"></ion-icon>
+            Aprobar {{ formatoMoneda(totalPorAutorizar()) }}
+          </ion-button>
+        }
       </div>
     </ion-footer>
   }

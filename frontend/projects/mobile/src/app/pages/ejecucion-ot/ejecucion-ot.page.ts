@@ -281,10 +281,11 @@ export class EjecucionOtPage implements OnInit {
     manoDeObra: new FormControl<number | null>(null, {
       validators: [Validators.required, Validators.min(0)],
     }),
-    repuestos: new FormControl<number | null>(null, {
-      validators: [Validators.required, Validators.min(0)],
-    }),
   });
+
+  /** Los repuestos esperan el precio de los proveedores: el cliente aún no puede aprobar. */
+  readonly repuestosPendientes = computed(() => this.ot()?.presupuesto?.repuestosPendientes === true);
+  readonly completandoPresupuesto = signal(false);
 
   readonly insumos = new FormArray<FormGroup>([]);
 
@@ -311,8 +312,8 @@ export class EjecucionOtPage implements OnInit {
   private readonly valorDiagnostico = signal(this.diagnosticoForm.getRawValue());
 
   readonly manoDeObraViva = computed<number>(() => this.valorDiagnostico().manoDeObra ?? 0);
-  readonly repuestosVivos = computed<number>(() => this.valorDiagnostico().repuestos ?? 0);
-  readonly totalPresupuesto = computed<number>(() => this.manoDeObraViva() + this.repuestosVivos());
+  /** Los repuestos ya no los escribe el técnico: los suma el precio del proveedor. */
+  readonly totalPresupuesto = computed<number>(() => this.manoDeObraViva());
 
   constructor() {
     this.diagnosticoForm.valueChanges
@@ -572,7 +573,7 @@ export class EjecucionOtPage implements OnInit {
       this.insumos.controls.forEach((grupo) => grupo.markAllAsTouched());
       void this.toast.warning(
         'Faltan datos del diagnóstico',
-        'Completa el diagnóstico, la mano de obra y los repuestos (y cada insumo con su cantidad) antes de enviar.',
+        'Completa el diagnóstico, la mano de obra y cada insumo con su cantidad antes de enviar.',
       );
       return;
     }
@@ -590,8 +591,9 @@ export class EjecucionOtPage implements OnInit {
       .registrarDiagnostico(this.otId(), {
         diagnostico: valor.diagnostico.trim(),
         manoDeObra: valor.manoDeObra ?? undefined,
-        repuestos: valor.repuestos ?? undefined,
         insumos,
+        // Con insumos, los repuestos se suman cuando los proveedores coticen.
+        presupuestoDiferido: true,
       })
       .subscribe({
         next: () => {
@@ -609,6 +611,23 @@ export class EjecucionOtPage implements OnInit {
           void avisarErrorAccion(this.toast, 'No se pudo enviar el diagnóstico', err);
         },
       });
+  }
+
+  /** Suma al presupuesto los precios de los proveedores y lo libera al cliente. */
+  completarPresupuesto(): void {
+    if (this.completandoPresupuesto()) return;
+    this.completandoPresupuesto.set(true);
+    this.tecnicosApi.completarPresupuesto(this.otId(), 0).subscribe({
+      next: () => {
+        this.completandoPresupuesto.set(false);
+        this.recargarOt();
+        void this.toast.success('Presupuesto completo', 'El cliente ya puede aprobarlo con los repuestos.');
+      },
+      error: (err: Error) => {
+        this.completandoPresupuesto.set(false);
+        void avisarErrorAccion(this.toast, 'Aún falta el precio de un proveedor', err);
+      },
+    });
   }
 
   finalizarServicio(medio: MedioPago): void {

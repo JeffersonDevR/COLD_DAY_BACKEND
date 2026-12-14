@@ -361,6 +361,8 @@ export interface SolicitudInsumoResponse {
   despachadaEn?: string;
   /** Radio de difusion vigente (10 a 25 km). */
   radioKm?: number;
+  /** Precio total que cobra el proveedor ganador (COP). */
+  precioTotal?: number;
 }
 
 /**
@@ -394,6 +396,8 @@ export interface DiagnosticoRequest {
   /** Insumos que el técnico declara; viajan al despacho, no al JSON del diagnóstico (AD5). */
   insumos?: InsumoLinea[];
   tiempoEstimadoMinutos?: number;
+  /** Con insumos, el presupuesto espera el precio de los proveedores. */
+  presupuestoDiferido?: boolean;
 }
 
 export interface HistorialOtItem {
@@ -447,6 +451,8 @@ export interface OtResponse {
     manoObra: number;
     manoDeObra?: number;
     repuestos: number;
+    /** Los repuestos esperan el precio de los proveedores: no se puede aprobar aún. */
+    repuestosPendientes?: boolean;
     /** Cargo fijo de diagnóstico (visita) notificado al aceptar el técnico. */
     cargoDiagnostico?: number;
     /** Cargo fijo de transporte/desplazamiento. */

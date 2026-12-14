@@ -3,6 +3,8 @@ package com.sena.cold_day.core.modules.administracion.infrastructure.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -59,7 +61,21 @@ public class DisputaRepositoryAdapter implements DisputaRepository {
 
     @Override
     @Transactional(readOnly = true)
+    public long contarPorEstado(EstadoDisputa estado) {
+        return repository.countByEstado(estado);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<Disputa> listarTodas() {
         return repository.findAll().stream().map(DisputaJpaEntity::toDomain).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Disputa> listarPaginadas(int page, int size) {
+        var pageable = PageRequest.of(Math.max(page, 0), Math.min(Math.max(size, 1), 200),
+                Sort.by(Sort.Direction.DESC, "creadaEn"));
+        return repository.findAll(pageable).stream().map(DisputaJpaEntity::toDomain).toList();
     }
 }
