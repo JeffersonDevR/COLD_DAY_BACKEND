@@ -72,3 +72,8 @@ docs/informe-*.md
 .claude/launch.json
 frontend/projects/mobile/public/probe.html
 frontend/projects/mobile/public/cuenta-redesign-preview.html
+
+# Android release signing material (never commit)
+frontend/android/keystore.properties
+*.jks
+*.keystore

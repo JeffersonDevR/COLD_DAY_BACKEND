@@ -41,6 +41,41 @@ if (crudo.charCodeAt(0) === 0xfeff) {
 const esWindows = process.platform === 'win32';
 const tarea = process.argv[2] === 'bundle' ? 'bundleRelease' : 'assembleDebug';
 
+function readEnvOrigin(envPath) {
+  if (!existsSync(envPath)) {
+    return '';
+  }
+  for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed.startsWith('#')) continue;
+    const eq = trimmed.indexOf('=');
+    if (eq === -1) continue;
+    if (trimmed.slice(0, eq).trim() === 'MOBILE_API_ORIGIN') {
+      return trimmed.slice(eq + 1).trim();
+    }
+  }
+  return '';
+}
+
+const mobileOrigin = String(
+  process.env.MOBILE_API_ORIGIN || readEnvOrigin(resolve(here, '..', '.env')) || '',
+).trim();
+const esLocalhost = /^https?:\/\/(localhost|127\.0\.0\.1|10\.0\.2\.2|\[::1\])(?::\d+)?$/i.test(
+  mobileOrigin.replace(/\/+$/, ''),
+);
+
+if (tarea === 'bundleRelease' && (!mobileOrigin || esLocalhost)) {
+  console.error(
+    `[apk] ERROR: bundleRelease requiere MOBILE_API_ORIGIN apuntando a un servidor público (actual: "${mobileOrigin || 'vacío'}").`,
+  );
+  process.exit(1);
+}
+if (tarea === 'assembleDebug' && esLocalhost) {
+  console.warn(
+    `[apk] AVISO: MOBILE_API_ORIGIN apunta a origen local (${mobileOrigin}); útil solo para pruebas de depuración.`,
+  );
+}
+
 // En Windows un `.bat` necesita cmd.exe; se invoca explícitamente en vez de
 // `shell: true` con argumentos (que Node marca como inseguro).
 const resultado = esWindows
@@ -52,8 +87,19 @@ if (resultado.status !== 0) {
   process.exit(resultado.status ?? 1);
 }
 
+const tieneFirma =
+  existsSync(resolve(androidDir, 'keystore.properties')) ||
+  Boolean(
+    process.env.ANDROID_KEYSTORE_PATH &&
+      process.env.ANDROID_KEYSTORE_PASSWORD &&
+      process.env.ANDROID_KEY_ALIAS &&
+      process.env.ANDROID_KEY_PASSWORD,
+  );
+
 console.log(
   tarea === 'bundleRelease'
-    ? '[apk] AAB firmado en android/app/build/outputs/bundle/release (requiere keystore configurado).'
+    ? tieneFirma
+      ? '[apk] AAB firmado en android/app/build/outputs/bundle/release/app-release.aab'
+      : '[apk] AAB sin firmar en android/app/build/outputs/bundle/release/app-release.aab (configura keystore.properties o ANDROID_KEYSTORE_* para Play Store).'
     : '[apk] APK de depuración en android/app/build/outputs/apk/debug/app-debug.apk',
 );
