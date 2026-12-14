@@ -39,7 +39,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Set up Gradle (with cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
       - name: Build and run the full test suite
         run: ./gradlew build --console=plain
       - name: Upload JaCoCo report
@@ -93,7 +93,7 @@ jobs:
           distribution: temurin
           java-version: '25'
       - name: Set up Gradle (with cache)
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v5
       - name: Apply db/migration by booting the app against PostGIS
         run: |
           set -euo pipefail
