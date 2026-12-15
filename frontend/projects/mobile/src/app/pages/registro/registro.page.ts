@@ -11,11 +11,12 @@ import {
   IonList,
   IonSpinner,
 } from '@ionic/angular';
-import { EMPTY, Observable, catchError, switchMap, tap } from 'rxjs';
+import { EMPTY, Observable, catchError, of, switchMap, tap } from 'rxjs';
 import { mensajeErrorAccion } from '@core/alertas/mensaje-error';
 import { TokenResponse } from '@core/models/common.models';
 import { AuthService } from '@core/service/auth.service';
 import { ClientesApi } from '@core/service/clientes-api';
+import { DocumentoLegalDto, LegalApi } from '@core/service/legal-api';
 import { ProveedorRegistroService } from '@core/service/proveedor-registro.service';
 import { ProveedoresApi } from '@core/service/proveedores-api';
 import { TecnicosApi } from '@core/service/tecnicos-api';
@@ -192,17 +193,31 @@ interface FormularioAlta {
             class="cd-legal"
             data-testid="habeas"
           >
-            Autorizo el tratamiento de mis datos personales según la
-            <strong>Ley 1581 de 2012 (Habeas Data)</strong>.
+            He leído y acepto los
+            <a [href]="urlTerminos()" target="_blank" rel="noopener">Términos y Condiciones</a>
+            y la
+            <a [href]="urlPrivacidad()" target="_blank" rel="noopener">
+              Política de Tratamiento de Datos Personales
+            </a>.
           </ion-checkbox>
           @if (
             registroForm.controls.aceptaHabeasData.touched &&
             registroForm.controls.aceptaHabeasData.invalid
           ) {
             <p class="cd-field-error" data-testid="error-habeas">
-              Debes aceptar el tratamiento de datos para continuar.
+              Debes aceptar los términos y la política de tratamiento de datos para continuar.
             </p>
           }
+
+          <ion-checkbox
+            formControlName="aceptaComunicaciones"
+            labelPlacement="end"
+            justify="start"
+            class="cd-legal"
+            data-testid="comunicaciones"
+          >
+            Autorizo el envío de notificaciones comerciales y promociones (Opcional).
+          </ion-checkbox>
 
           @if (error(); as mensaje) {
             <p class="cd-auth__error" role="alert" data-testid="error-alta">
@@ -242,6 +257,7 @@ export class RegistroPage {
   private readonly tecnicosApi = inject(TecnicosApi);
   private readonly proveedoresApi = inject(ProveedoresApi);
   private readonly proveedorRegistro = inject(ProveedorRegistroService);
+  private readonly legalApi = inject(LegalApi);
   private readonly auth = inject(AuthService);
   private readonly modos = inject(ModoService);
   private readonly toast = inject(MobileToastService);
@@ -250,6 +266,17 @@ export class RegistroPage {
   protected readonly roles = ROLES;
 
   protected readonly rol = signal<RolAlta>('CLIENTE');
+  protected readonly documentosVigentes = signal<readonly DocumentoLegalDto[]>([]);
+  protected readonly urlTerminos = computed(
+    () =>
+      this.documentosVigentes().find((d) => d.tipo === 'TERMINOS_CONDICIONES')?.urlPublica ??
+      '/legal/terminos',
+  );
+  protected readonly urlPrivacidad = computed(
+    () =>
+      this.documentosVigentes().find((d) => d.tipo === 'POLITICA_PRIVACIDAD')?.urlPublica ??
+      '/legal/privacidad',
+  );
   protected readonly descripcionRol = computed(
     () => ROLES.find((opcion) => opcion.valor === this.rol())?.descripcion ?? '',
   );
@@ -278,12 +305,27 @@ export class RegistroPage {
       nonNullable: true,
       validators: [Validators.requiredTrue],
     }),
+    aceptaComunicaciones: new FormControl(false, {
+      nonNullable: true,
+    }),
   });
+
+  constructor() {
+    this.cargarDocumentosVigentes('CLIENTE');
+  }
+
+  private cargarDocumentosVigentes(rol: RolAlta): void {
+    this.legalApi
+      .obtenerDocumentosVigentes(rol)
+      .pipe(catchError(() => of([] as readonly DocumentoLegalDto[])))
+      .subscribe((docs) => this.documentosVigentes.set(docs));
+  }
 
   protected cambiarRol(rol: RolAlta): void {
     if (this.rol() === rol || this.loading()) return;
     this.rol.set(rol);
     this.error.set(null);
+    this.cargarDocumentosVigentes(rol);
   }
 
   protected alternarPassword(): void {
@@ -390,6 +432,22 @@ export class RegistroPage {
   private completarAlta(res: TokenResponse, correo: string, rol: RolAlta): void {
     this.loading.set(false);
     this.auth.establecerSesionDesdeToken(res, correo);
+    const docs = this.documentosVigentes();
+    if (docs.length > 0) {
+      const aceptaComercial = this.registroForm.controls.aceptaComunicaciones.value;
+      const items = docs
+        .filter((d) => d.obligatorio || d.tipo === 'COMUNICACIONES_COMERCIALES')
+        .map((d) => ({
+          documentoLegalId: d.id,
+          aceptado: d.obligatorio ? true : aceptaComercial,
+        }));
+      if (items.length > 0) {
+        this.legalApi
+          .registrarConsentimientos(items)
+          .pipe(catchError(() => of([])))
+          .subscribe();
+      }
+    }
     void this.toast.success('Cuenta creada', 'Bienvenido a Cold Day. Ya puedes empezar.');
     // El proveedor nace PENDIENTE: sus solicitudes de insumos responderían 403,
     // así que aterriza en su expediente, igual que en la web.

@@ -81,6 +81,7 @@ class AceptarOfertaUseCaseTest {
     @Mock ApplicationEventPublisher events;
     @Mock LiquidacionRepository liquidaciones;
     @Mock ClienteRepository clienteRepository;
+    @Mock com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase verificarConsentimiento;
 
     private AceptarOfertaUseCase useCase;
 
@@ -88,7 +89,7 @@ class AceptarOfertaUseCaseTest {
     void setUp() {
         useCase = new AceptarOfertaUseCase(ofertaRepository, otRepository, historialRepository,
                 tecnicoRepository, events, Clock.fixed(AHORA, ZoneOffset.UTC), MAX_AUXILIARES, null, liquidaciones,
-                clienteRepository);
+                clienteRepository, verificarConsentimiento);
         // Por defecto el tecnico gana su puerta atomica; los tests de carrera la cierran.
         lenient().when(tecnicoRepository.ocuparSiDisponible(any())).thenReturn(1);
     }

@@ -60,6 +60,9 @@ public class UsuarioJpaEntity {
     @Column(name = "token_version", nullable = false)
     private int tokenVersion;
 
+    @Column(name = "fecha_eliminacion_utc")
+    private Instant fechaEliminacionUtc;
+
     public static UsuarioJpaEntity fromDomain(Usuario usuario) {
         UsuarioJpaEntity target = new UsuarioJpaEntity();
         target.id = usuario.getId();
@@ -73,11 +76,12 @@ public class UsuarioJpaEntity {
         target.habeasDataAceptado = usuario.isHabeasDataAceptado();
         target.activo = usuario.isActivo();
         target.tokenVersion = usuario.getTokenVersion();
+        target.fechaEliminacionUtc = usuario.getFechaEliminacionUtc();
         return target;
     }
 
     public Usuario toDomain() {
         return Usuario.reconstituir(id, nombre, correo, passwordHash, telefono, fotoUrl, rol,
-                fechaRegistro, habeasDataAceptado, activo, tokenVersion);
+                fechaRegistro, habeasDataAceptado, activo, tokenVersion, fechaEliminacionUtc);
     }
 }

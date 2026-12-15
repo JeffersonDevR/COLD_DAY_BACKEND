@@ -16,5 +16,7 @@ public interface RefreshTokenRepository {
 
     void revocarFamilia(String familia);
 
+    void revocarPorUsuario(Long usuarioId, Instant ahora);
+
     void eliminarExpirados(Instant ahora);
 }

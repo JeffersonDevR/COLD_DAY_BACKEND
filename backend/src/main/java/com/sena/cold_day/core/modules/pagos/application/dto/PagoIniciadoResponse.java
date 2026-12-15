@@ -15,19 +15,28 @@ public record PagoIniciadoResponse(
         String pasarela,
         String referenciaExterna,
         BigDecimal monto,
+        BigDecimal valorBase,
+        BigDecimal valorImpuestos,
+        BigDecimal valorComisionPlataforma,
+        BigDecimal valorTotal,
         String moneda,
         EstadoPago estado,
         String checkoutUrl,
         Instant creadoEn) {
 
     public static PagoIniciadoResponse from(Pago pago, String checkoutUrl) {
+        BigDecimal total = pago.getMonto();
         return new PagoIniciadoResponse(
                 pago.getId().valor(),
                 pago.getOtId(),
                 pago.getTipo(),
                 pago.getPasarela(),
                 pago.getReferenciaExterna(),
-                pago.getMonto(),
+                total,
+                total,
+                BigDecimal.ZERO,
+                BigDecimal.ZERO,
+                total,
                 pago.getMoneda(),
                 pago.getEstado(),
                 checkoutUrl,

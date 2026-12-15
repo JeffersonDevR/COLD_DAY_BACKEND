@@ -29,10 +29,12 @@ import com.sena.cold_day.core.modules.pagos.domain.valueobjects.TipoPago;
 import com.sena.cold_day.core.modules.pagos.infrastructure.gateway.SimuladorPasarelaPagoAdapter;
 
 import jakarta.annotation.security.PermitAll;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import tools.jackson.databind.ObjectMapper;
 
 @RestController
 @RequestMapping("/api/v1/pagos")
@@ -42,13 +44,15 @@ public class PagoController {
     private final ConfirmarWebhookPagoUseCase confirmarWebhook;
     private final PagoRepository pagoRepository;
     private final PasarelaPagoPort pasarela;
+    private final ObjectMapper objectMapper;
 
     public PagoController(IniciarPagoUseCase iniciarPago, ConfirmarWebhookPagoUseCase confirmarWebhook,
-            PagoRepository pagoRepository, PasarelaPagoPort pasarela) {
+            PagoRepository pagoRepository, PasarelaPagoPort pasarela, ObjectMapper objectMapper) {
         this.iniciarPago = iniciarPago;
         this.confirmarWebhook = confirmarWebhook;
         this.pagoRepository = pagoRepository;
         this.pasarela = pasarela;
+        this.objectMapper = objectMapper;
     }
 
     @PostMapping("/iniciar")
@@ -69,14 +73,28 @@ public class PagoController {
 
     @PostMapping("/webhook")
     @PermitAll
-    public ResponseEntity<PagoIniciadoResponse> webhook(@Valid @RequestBody WebhookPagoRequest request) {
+    public ResponseEntity<PagoIniciadoResponse> webhook(
+            @Valid @RequestBody WebhookPagoRequest request,
+            HttpServletRequest httpRequest) {
+        String payloadCrudo;
+        try {
+            payloadCrudo = objectMapper.writeValueAsString(request);
+        } catch (Exception _) {
+            payloadCrudo = request.toString();
+        }
+        String xSignature = httpRequest.getHeader("X-Signature");
+        String headersFirma = xSignature != null
+                ? "X-Signature=" + xSignature + "; firma=" + request.firma()
+                : "firma=" + request.firma();
         Pago actualizado = confirmarWebhook.confirmar(
                 request.referenciaExterna(),
                 request.estado(),
                 request.monto(),
                 request.moneda(),
                 request.timestamp(),
-                request.firma());
+                request.firma(),
+                payloadCrudo,
+                headersFirma);
         return ResponseEntity.ok(PagoIniciadoResponse.from(actualizado, null));
     }
 

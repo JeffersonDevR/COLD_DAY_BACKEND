@@ -73,6 +73,14 @@ class RenovarSesionUseCaseTest {
         }
 
         @Override
+        public void revocarPorUsuario(Long usuarioId, Instant ahora) {
+            filas.replaceAll(f -> f.usuarioId().equals(usuarioId) && !f.revocado()
+                    ? new SesionRefresco(f.id(), f.usuarioId(), f.tokenHash(), f.familia(), f.tokenVersion(),
+                            f.creadoEn(), f.expiraEn(), f.usadoEn() != null ? f.usadoEn() : ahora, true)
+                    : f);
+        }
+
+        @Override
         public void eliminarExpirados(Instant ahora) {
             filas.removeIf(f -> f.expiraEn().isBefore(ahora));
         }

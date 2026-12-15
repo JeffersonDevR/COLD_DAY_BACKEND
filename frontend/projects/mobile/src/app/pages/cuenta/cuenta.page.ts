@@ -81,6 +81,23 @@ const ETIQUETA_MODO: Record<ModoApp, string> = {
         </section>
       }
 
+      <section class="cd-card">
+        <button
+          type="button"
+          class="cd-modo"
+          data-testid="cuenta-privacidad"
+          (click)="irAPrivacidad()"
+        >
+          <span class="cd-modo__icono" aria-hidden="true">
+            <ion-icon aria-hidden="true" name="shield-checkmark-outline"></ion-icon>
+          </span>
+          <span class="cd-modo__texto">
+            <span class="cd-modo__nombre">Privacidad y datos</span>
+            <span class="cd-modo__nota">Documentos legales, permisos y eliminación de cuenta</span>
+          </span>
+        </button>
+      </section>
+
       <!-- El selector de modo solo existe cuando hay más de un perfil real que
            elegir (petición del dueño 2026-11-23): un cliente puro no ve "modos". -->
       @if (disponibles().length > 1) {
@@ -209,6 +226,10 @@ export class CuentaPage {
 
   protected irAlPerfilTecnico(): void {
     void this.router.navigate(['/tecnico/perfil']);
+  }
+
+  protected irAPrivacidad(): void {
+    void this.router.navigate(['/privacidad']);
   }
 
   protected salir(): void {

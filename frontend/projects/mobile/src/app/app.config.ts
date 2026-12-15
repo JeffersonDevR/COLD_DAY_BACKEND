@@ -9,6 +9,7 @@ import {
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { IonicRouteStrategy, provideIonicAngular } from '@ionic/angular';
 import { authInterceptor } from '@core/interceptos/auth.interceptor';
+import { legalConsentInterceptor } from '@core/interceptos/legal-consent.interceptor';
 import { API_ORIGIN } from '@core/service/api.config';
 import { MOBILE_API_ORIGIN } from './core/environment/mobile-origin';
 import { registrarDeepLinks } from './core/deep-links';
@@ -22,7 +23,9 @@ import { visibilidadMovil } from './core/app-visibility';
 import { TOKEN_PERSISTENCIA } from '@core/service/token-persistencia';
 import { PreferencesTokenPersistence } from './core/token-preferences';
 import { GeolocationService } from '@core/service/geolocation.service';
-import { MobileGeolocationService } from './core/geolocation-native';
+import { GPS_DISCLOSURE_HANDLER, MobileGeolocationService } from './core/geolocation-native';
+import { GpsDisclosureService } from './core/gps-disclosure.service';
+import { registrarManejadorConsentimientoLegal } from './core/legal-consent-modal';
 
 /**
  * Providers de la app móvil.
@@ -40,7 +43,9 @@ export const appConfig: ApplicationConfig = {
     provideIonicAngular({ mode: 'md' }),
     { provide: RouteReuseStrategy, useClass: IonicRouteStrategy },
     provideRouter(routes, withPreloading(PreloadAllModules)),
-    provideHttpClient(withInterceptors([authInterceptor, appBuildInterceptor, mobileErrorInterceptor])),
+    provideHttpClient(
+      withInterceptors([authInterceptor, appBuildInterceptor, legalConsentInterceptor, mobileErrorInterceptor]),
+    ),
     { provide: API_ORIGIN, useValue: MOBILE_API_ORIGIN },
     // En nativo la visibilidad sale del ciclo de vida del sistema, no del WebView.
     { provide: VISIBILITY_SOURCE, useFactory: visibilidadMovil },
@@ -48,11 +53,19 @@ export const appConfig: ApplicationConfig = {
     { provide: TOKEN_PERSISTENCIA, useClass: PreferencesTokenPersistence },
     // Un solo camino de ubicación: el reporte del técnico y las lecturas puntuales usan el plugin nativo.
     { provide: GeolocationService, useExisting: MobileGeolocationService },
+    {
+      provide: GPS_DISCLOSURE_HANDLER,
+      useFactory: () => {
+        const disclosure = inject(GpsDisclosureService);
+        return () => disclosure.solicitarSiHaceFalta();
+      },
+    },
     provideColombianLocale(),
     provideAvisoSesion(),
     // Enlaces profundos: no-op mientras DEEP_LINKS.habilitado sea false (la app
     // todavía no está publicada). Ver core/deep-links.ts para el manifiesto.
     provideAppInitializer(() => registrarDeepLinks(inject(Router))),
     provideAppInitializer(() => inicializarBuild(leerVersionInyectada())),
+    provideAppInitializer(() => registrarManejadorConsentimientoLegal()),
   ],
 };

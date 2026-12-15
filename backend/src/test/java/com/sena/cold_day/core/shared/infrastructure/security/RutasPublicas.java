@@ -55,7 +55,12 @@ public final class RutasPublicas {
             // signs in (login and registration show a map). It carries no
             // personal data, only the center, the metropolitan bounds, the zoom
             // and the radius ladder; the server key never leaves the backend.
-            "GET /api/v1/config/maps");
+            "GET /api/v1/config/maps",
+            // Active legal documents by role: shown during onboarding before login.
+            "GET /api/v1/legal/documentos-vigentes",
+            // Public PQRS filing and status lookup by tracking number (Ley 1480).
+            "POST /api/v1/pqrs",
+            "GET /api/v1/pqrs/{numeroRadicado}");
 
     /** Prefixes that are intentionally anonymous, subtree included. */
     public static final List<String> PREFIJOS = List.of(

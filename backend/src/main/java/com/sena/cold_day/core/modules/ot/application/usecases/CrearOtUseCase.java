@@ -15,12 +15,14 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
 import com.sena.cold_day.core.modules.clientes.domain.exception.ClienteNoEncontradoException;
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
+import com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase;
 import com.sena.cold_day.core.modules.ot.application.dto.OtRequest;
 import com.sena.cold_day.core.modules.ot.application.dto.OtResponse;
 import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
 import com.sena.cold_day.core.modules.ot.domain.events.OtCreada;
 import com.sena.cold_day.core.modules.ot.domain.repository.OtRepository;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.CodigoOt;
+import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /**
@@ -48,17 +50,19 @@ public class CrearOtUseCase {
     private final OtRepository otRepository;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final VerificarConsentimientoVigenteUseCase verificarConsentimiento;
     /** One fresh transaction per attempt; see {@link #crear}. */
     private final TransactionTemplate txNueva;
 
     public CrearOtUseCase(ClienteRepository clienteRepository, IniciarBusquedaTecnicoUseCase iniciarBusqueda,
             OtRepository otRepository, ApplicationEventPublisher events, Clock clock,
-            PlatformTransactionManager txManager) {
+            PlatformTransactionManager txManager, VerificarConsentimientoVigenteUseCase verificarConsentimiento) {
         this.clienteRepository = clienteRepository;
         this.iniciarBusqueda = iniciarBusqueda;
         this.otRepository = otRepository;
         this.events = events;
         this.clock = clock;
+        this.verificarConsentimiento = verificarConsentimiento;
         this.txNueva = new TransactionTemplate(txManager);
         // REQUIRES_NEW, not REQUIRED: a retry that joins the transaction that just
         // failed is doomed, the unique index already marked it rollback-only.
@@ -85,6 +89,7 @@ public class CrearOtUseCase {
     }
 
     private OtResponse crearEnTransaccion(OtRequest request, UsuarioId usuarioId) {
+        verificarConsentimiento.verificar(usuarioId, Rol.CLIENTE);
         Cliente cliente = clienteRepository.findByUsuarioId(usuarioId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(
                         "No existe un perfil de cliente para el usuario: " + usuarioId.valor()));

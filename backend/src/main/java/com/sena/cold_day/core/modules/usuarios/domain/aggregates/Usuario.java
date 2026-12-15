@@ -31,6 +31,7 @@ public class Usuario {
      * issued before the bump.
      */
     private int tokenVersion;
+    private Instant fechaEliminacionUtc;
 
     private Usuario() {
 
@@ -100,6 +101,15 @@ public class Usuario {
     public static Usuario reconstituir(Long id, String nombre, String correo, String passwordHash,
             String telefono, String fotoUrl, Rol rol, Instant fechaRegistro,
             boolean habeasDataAceptado, boolean activo, int tokenVersion) {
+        return reconstituir(id, nombre, correo, passwordHash, telefono, fotoUrl, rol,
+                fechaRegistro, habeasDataAceptado, activo, tokenVersion, null);
+    }
+
+    /** Reconstitution from persistence including anonymization timestamp. */
+    @SuppressWarnings("java:S107")
+    public static Usuario reconstituir(Long id, String nombre, String correo, String passwordHash,
+            String telefono, String fotoUrl, Rol rol, Instant fechaRegistro,
+            boolean habeasDataAceptado, boolean activo, int tokenVersion, Instant fechaEliminacionUtc) {
         Usuario usuario = new Usuario();
         usuario.id = Objects.requireNonNull(id, "id requerido");
         usuario.nombre = nombre;
@@ -112,6 +122,7 @@ public class Usuario {
         usuario.habeasDataAceptado = habeasDataAceptado;
         usuario.activo = activo;
         usuario.tokenVersion = tokenVersion;
+        usuario.fechaEliminacionUtc = fechaEliminacionUtc;
         return usuario;
     }
 
@@ -169,6 +180,17 @@ public class Usuario {
     public boolean isActivo() { return activo; }
     public String getPasswordHash() { return passwordHash; }
     public int getTokenVersion() { return tokenVersion; }
+    public Instant getFechaEliminacionUtc() { return fechaEliminacionUtc; }
+
+    public void anonimizar(Instant ahora, String shortUuid, String fullUuid) {
+        this.nombre = "Usuario Eliminado #" + shortUuid;
+        this.correo = "deleted_" + fullUuid + "@anon.coldday.local";
+        this.telefono = null;
+        this.fotoUrl = null;
+        this.activo = false;
+        this.tokenVersion++;
+        this.fechaEliminacionUtc = Objects.requireNonNull(ahora, "ahora requerido");
+    }
 
     public void reactivar() {
         this.activo = true;

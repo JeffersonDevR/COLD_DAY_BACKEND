@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.sena.cold_day.core.modules.usuarios.domain.exception.CorreoDuplicadoException;
+import com.sena.cold_day.core.modules.usuarios.domain.exception.CuentaNoEliminableException;
 import com.sena.cold_day.core.modules.usuarios.domain.exception.CredencialesInvalidasException;
 import com.sena.cold_day.core.modules.usuarios.domain.exception.HabeasDataRequeridoException;
 import com.sena.cold_day.core.modules.usuarios.domain.exception.RolNoGestionableException;
@@ -54,6 +55,15 @@ public class UsuarioControllerAdvice {
     @ExceptionHandler(CredencialesInvalidasException.class)
     ResponseEntity<ApiError> handleUnauthorized(CredencialesInvalidasException exception) {
         return error(HttpStatus.UNAUTHORIZED, exception);
+    }
+
+    @ExceptionHandler(CuentaNoEliminableException.class)
+    ResponseEntity<ApiError> handleCuentaNoEliminable(CuentaNoEliminableException exception) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(
+                        HttpStatus.CONFLICT.value(),
+                        "No puedes eliminar tu cuenta mientras tengas ordenes, insumos, liquidaciones o disputas pendientes",
+                        List.of("CUENTA_CON_OPERACIONES_ACTIVAS")));
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, RuntimeException exception) {

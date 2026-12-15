@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase;
 import com.sena.cold_day.core.modules.proveedores.domain.aggregates.Proveedor;
 import com.sena.cold_day.core.modules.proveedores.domain.aggregates.RequerimientoInsumo;
 import com.sena.cold_day.core.modules.proveedores.domain.entities.OfertaInsumo;
@@ -22,6 +23,7 @@ import com.sena.cold_day.core.modules.proveedores.domain.services.CalculadoraEta
 import com.sena.cold_day.core.modules.proveedores.domain.services.NotificacionInsumoPort;
 import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.OfertaInsumoEstado;
 import com.sena.cold_day.core.modules.proveedores.domain.valueobjects.OfertaInsumoId;
+import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /**
@@ -50,10 +52,12 @@ public class AceptarInsumoUseCase {
     private final NotificacionInsumoPort notificacion;
     private final Clock clock;
     private final PartesDeLaOrden partes;
+    private final VerificarConsentimientoVigenteUseCase verificarConsentimiento;
 
     public AceptarInsumoUseCase(RequerimientoInsumoRepository requerimientoRepository,
             OfertaInsumoRepository ofertaRepository, ProveedorRepository proveedorRepository,
-            CalculadoraEtaInsumo calculadoraEta, NotificacionInsumoPort notificacion, Clock clock, PartesDeLaOrden partes) {
+            CalculadoraEtaInsumo calculadoraEta, NotificacionInsumoPort notificacion, Clock clock,
+            PartesDeLaOrden partes, VerificarConsentimientoVigenteUseCase verificarConsentimiento) {
         this.requerimientoRepository = requerimientoRepository;
         this.ofertaRepository = ofertaRepository;
         this.proveedorRepository = proveedorRepository;
@@ -61,6 +65,7 @@ public class AceptarInsumoUseCase {
         this.notificacion = notificacion;
         this.clock = clock;
         this.partes = partes;
+        this.verificarConsentimiento = verificarConsentimiento;
     }
 
     /**
@@ -85,6 +90,7 @@ public class AceptarInsumoUseCase {
         if (precioTotal != null && precioTotal.signum() <= 0) {
             throw new IllegalArgumentException("El precio de los repuestos debe ser mayor que cero");
         }
+        verificarConsentimiento.verificar(usuarioId, Rol.PROVEEDOR);
         Proveedor proveedor = proveedorElegible(usuarioId);
         Instant ahora = clock.instant();
 

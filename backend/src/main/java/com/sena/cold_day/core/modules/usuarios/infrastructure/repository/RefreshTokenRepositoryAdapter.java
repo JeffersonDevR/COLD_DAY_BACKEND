@@ -46,6 +46,12 @@ public class RefreshTokenRepositoryAdapter implements RefreshTokenRepository {
 
     @Override
     @Transactional
+    public void revocarPorUsuario(Long usuarioId, Instant ahora) {
+        repository.revocarPorUsuario(usuarioId, ahora);
+    }
+
+    @Override
+    @Transactional
     public void eliminarExpirados(Instant ahora) {
         repository.eliminarExpirados(ahora);
     }

@@ -239,5 +239,11 @@ export const routes: Routes = [
     canActivate: [authGuardMobile, modoActualGuard],
     loadComponent: cargarCuenta,
   },
+  {
+    path: 'privacidad',
+    title: 'Privacidad y datos · Cold Day',
+    canActivate: [authGuardMobile],
+    loadComponent: () => import('./pages/privacidad/privacidad.page').then((m) => m.PrivacidadPage),
+  },
   { path: '**', redirectTo: 'login' },
 ];

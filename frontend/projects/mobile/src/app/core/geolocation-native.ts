@@ -1,4 +1,4 @@
-import { Injectable } from '@angular/core';
+import { Injectable, InjectionToken, inject } from '@angular/core';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
 import { Observable, defer, from } from 'rxjs';
@@ -10,6 +10,8 @@ import {
   MENSAJE_TIEMPO_AGOTADO,
   MENSAJE_UBICACION_DESCONOCIDA,
 } from '@core/service/geolocation.service';
+
+export const GPS_DISCLOSURE_HANDLER = new InjectionToken<() => Promise<boolean>>('GPS_DISCLOSURE_HANDLER');
 
 /**
  * Traduce un error del plugin de Capacitor (códigos propios, mensajes en inglés)
@@ -36,6 +38,8 @@ export function errorDeUbicacionNativa(error: unknown): Error {
  */
 @Injectable({ providedIn: 'root' })
 export class MobileGeolocationService extends GeolocationService {
+  private readonly gpsDisclosure = inject(GPS_DISCLOSURE_HANDLER, { optional: true });
+
   override obtenerPosicion(opciones?: PositionOptions): Observable<Point> {
     if (!Capacitor.isNativePlatform()) {
       return super.obtenerPosicion(opciones);
@@ -51,7 +55,13 @@ export class MobileGeolocationService extends GeolocationService {
       let cerrado = false;
       let idVigilancia: string | null = null;
 
-      this.asegurarPermiso()
+      (this.gpsDisclosure ? this.gpsDisclosure() : Promise.resolve(true))
+        .then((aceptado) => {
+          if (!aceptado) {
+            throw new Error(MENSAJE_PERMISO_DENEGADO_NATIVO);
+          }
+          return this.asegurarPermiso();
+        })
         .then(() =>
           Geolocation.watchPosition(
             { enableHighAccuracy: true, timeout: 15_000, maximumAge: 10_000, ...opciones },

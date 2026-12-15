@@ -132,7 +132,8 @@ class CrearOtUseCaseTest {
         PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
         when(txManager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
         return new CrearOtUseCase(clienteRepository, iniciarBusqueda, otRepository, events,
-                Clock.fixed(ahora, ZoneOffset.UTC), txManager);
+                Clock.fixed(ahora, ZoneOffset.UTC), txManager,
+                mock(com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase.class));
     }
 
     private OtRequest request() {

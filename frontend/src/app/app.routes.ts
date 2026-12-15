@@ -21,6 +21,31 @@ export const routes: Routes = [
     title: 'Recuperar Contraseña - COLD DAY'
   },
 
+  // Rutas públicas legales y PQRS (sin autenticación)
+  {
+    path: 'legal/terminos',
+    data: { seccion: 'terminos' },
+    loadComponent: () => import('./pages/legal/legal-public.page').then(m => m.LegalPublicPage),
+    title: 'Términos y Condiciones - COLD DAY'
+  },
+  {
+    path: 'legal/privacidad',
+    data: { seccion: 'privacidad' },
+    loadComponent: () => import('./pages/legal/legal-public.page').then(m => m.LegalPublicPage),
+    title: 'Política de Privacidad - COLD DAY'
+  },
+  {
+    path: 'legal/eliminacion-datos',
+    data: { seccion: 'eliminacion-datos' },
+    loadComponent: () => import('./pages/legal/legal-public.page').then(m => m.LegalPublicPage),
+    title: 'Eliminación de Datos - COLD DAY'
+  },
+  {
+    path: 'legal/pqrs',
+    loadComponent: () => import('./pages/legal/pqrs-public.page').then(m => m.PqrsPublicPage),
+    title: 'PQRS - COLD DAY'
+  },
+
   // Redirección inteligente de Panel
   {
     path: 'panel',

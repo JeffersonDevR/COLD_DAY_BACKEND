@@ -25,10 +25,15 @@ public class Pago {
     private EstadoPago estado;
     private final Instant creadoEn;
     private Instant confirmadoEn;
+    private String webhookPayloadCrudo;
+    private String webhookHeadersFirma;
+    private String webhookReferenciaPasarela;
+    private Instant webhookFechaRecepcionUtc;
 
     private Pago(PagoId id, UUID otId, TipoPago tipo, String pasarela, String referenciaExterna,
             String idempotencyKey, BigDecimal monto, String moneda, EstadoPago estado,
-            Instant creadoEn, Instant confirmadoEn) {
+            Instant creadoEn, Instant confirmadoEn, String webhookPayloadCrudo,
+            String webhookHeadersFirma, String webhookReferenciaPasarela, Instant webhookFechaRecepcionUtc) {
         this.id = Objects.requireNonNull(id);
         this.otId = Objects.requireNonNull(otId, "La orden de trabajo es requerida");
         this.tipo = Objects.requireNonNull(tipo, "El tipo de pago es requerido");
@@ -43,12 +48,16 @@ public class Pago {
         this.estado = Objects.requireNonNull(estado);
         this.creadoEn = Objects.requireNonNull(creadoEn);
         this.confirmadoEn = confirmadoEn;
+        this.webhookPayloadCrudo = webhookPayloadCrudo;
+        this.webhookHeadersFirma = webhookHeadersFirma;
+        this.webhookReferenciaPasarela = webhookReferenciaPasarela;
+        this.webhookFechaRecepcionUtc = webhookFechaRecepcionUtc;
     }
 
     public static Pago iniciar(UUID otId, TipoPago tipo, String pasarela,
             String idempotencyKey, BigDecimal monto, Instant ahora) {
         return new Pago(PagoId.nueva(), otId, tipo, pasarela, null, idempotencyKey,
-                monto, "COP", EstadoPago.PENDIENTE, ahora, null);
+                monto, "COP", EstadoPago.PENDIENTE, ahora, null, null, null, null, null);
     }
 
     @SuppressWarnings("java:S107")
@@ -56,7 +65,18 @@ public class Pago {
             String referenciaExterna, String idempotencyKey, BigDecimal monto, String moneda,
             EstadoPago estado, Instant creadoEn, Instant confirmadoEn) {
         return new Pago(id, otId, tipo, pasarela, referenciaExterna, idempotencyKey,
-                monto, moneda, estado, creadoEn, confirmadoEn);
+                monto, moneda, estado, creadoEn, confirmadoEn, null, null, null, null);
+    }
+
+    @SuppressWarnings("java:S107")
+    public static Pago reconstituir(PagoId id, UUID otId, TipoPago tipo, String pasarela,
+            String referenciaExterna, String idempotencyKey, BigDecimal monto, String moneda,
+            EstadoPago estado, Instant creadoEn, Instant confirmadoEn,
+            String webhookPayloadCrudo, String webhookHeadersFirma,
+            String webhookReferenciaPasarela, Instant webhookFechaRecepcionUtc) {
+        return new Pago(id, otId, tipo, pasarela, referenciaExterna, idempotencyKey,
+                monto, moneda, estado, creadoEn, confirmadoEn,
+                webhookPayloadCrudo, webhookHeadersFirma, webhookReferenciaPasarela, webhookFechaRecepcionUtc);
     }
 
     public void asignarReferenciaExterna(String referenciaExterna) {
@@ -110,4 +130,16 @@ public class Pago {
     public EstadoPago getEstado() { return estado; }
     public Instant getCreadoEn() { return creadoEn; }
     public Instant getConfirmadoEn() { return confirmadoEn; }
+    public String getWebhookPayloadCrudo() { return webhookPayloadCrudo; }
+    public String getWebhookHeadersFirma() { return webhookHeadersFirma; }
+    public String getWebhookReferenciaPasarela() { return webhookReferenciaPasarela; }
+    public Instant getWebhookFechaRecepcionUtc() { return webhookFechaRecepcionUtc; }
+
+    public void registrarAuditoriaWebhook(String payloadCrudo, String headersFirma,
+            String referenciaPasarela, Instant fechaRecepcionUtc) {
+        this.webhookPayloadCrudo = payloadCrudo;
+        this.webhookHeadersFirma = headersFirma;
+        this.webhookReferenciaPasarela = referenciaPasarela;
+        this.webhookFechaRecepcionUtc = Objects.requireNonNull(fechaRecepcionUtc);
+    }
 }

@@ -65,13 +65,15 @@ class AceptarInsumoUseCaseTest {
     @Mock ProveedorRepository proveedorRepository;
     @Mock NotificacionInsumoPort notificacion;
     @Mock PartesDeLaOrden partes;
+    @Mock com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase verificarConsentimiento;
 
     private AceptarInsumoUseCase useCase;
 
     @BeforeEach
     void setUp() {
         useCase = new AceptarInsumoUseCase(requerimientoRepository, ofertaRepository, proveedorRepository,
-                new CalculadoraEtaInsumo(30.0, 240), notificacion, Clock.fixed(AHORA, ZoneOffset.UTC), partes);
+                new CalculadoraEtaInsumo(30.0, 240), notificacion, Clock.fixed(AHORA, ZoneOffset.UTC), partes,
+                verificarConsentimiento);
     }
 
     @Test

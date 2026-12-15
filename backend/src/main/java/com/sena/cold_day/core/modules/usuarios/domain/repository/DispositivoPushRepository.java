@@ -20,4 +20,6 @@ public interface DispositivoPushRepository {
 
     /** Borra el token solo si pertenece al usuario; devuelve las filas afectadas. */
     int eliminar(Long usuarioId, String token);
+
+    void eliminarTodosPorUsuario(Long usuarioId);
 }

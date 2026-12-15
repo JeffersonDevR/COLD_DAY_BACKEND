@@ -11,6 +11,7 @@ import java.util.Set;
 import javax.crypto.SecretKey;
 
 import org.jspecify.annotations.NonNull;
+import org.springframework.context.event.EventListener;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -18,6 +19,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.sena.cold_day.core.modules.usuarios.domain.events.CuentaUsuarioAnonimizada;
 import com.sena.cold_day.core.modules.usuarios.domain.repository.UsuarioRepository;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
@@ -132,6 +134,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public void invalidar(UsuarioId usuarioId) {
         if (usuarioId != null) {
             cacheVersion.invalidate(usuarioId);
+        }
+    }
+
+    @EventListener
+    public void alAnonimizarCuenta(CuentaUsuarioAnonimizada evento) {
+        if (evento != null) {
+            invalidar(evento.usuarioId());
         }
     }
 

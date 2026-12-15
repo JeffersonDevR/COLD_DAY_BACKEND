@@ -1,6 +1,7 @@
 package com.sena.cold_day.core.modules.ot.application.usecases;
 
 import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteRepository;
+import com.sena.cold_day.core.modules.legal.application.usecases.VerificarConsentimientoVigenteUseCase;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
 import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoBloqueadoPorLiquidacionException;
 import java.time.Clock;
@@ -34,6 +35,7 @@ import com.sena.cold_day.core.modules.tecnicos.domain.aggregates.Tecnico;
 import com.sena.cold_day.core.modules.tecnicos.domain.exception.PerfilTecnicoNoEncontradoException;
 import com.sena.cold_day.core.modules.tecnicos.domain.exception.TecnicoAsignadoException;
 import com.sena.cold_day.core.modules.tecnicos.domain.repository.TecnicoRepository;
+import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.Rol;
 import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 
 /**
@@ -63,15 +65,18 @@ public class AceptarOfertaUseCase {
     private final AceptarOfertaUseCase self;
     private final LiquidacionRepository liquidaciones;
     private final ClienteRepository clientes;
+    private final VerificarConsentimientoVigenteUseCase verificarConsentimiento;
 
     public AceptarOfertaUseCase(OfertaOtRepository ofertaRepository, OtRepository otRepository,
             OtEstadoHistorialRepository historialRepository, TecnicoRepository tecnicoRepository,
             ApplicationEventPublisher events, Clock clock,
             @Value("${app.auxiliares.max:10}") int maxAuxiliares,
             @Lazy AceptarOfertaUseCase self,
-            LiquidacionRepository liquidaciones, ClienteRepository clientes) {
+            LiquidacionRepository liquidaciones, ClienteRepository clientes,
+            VerificarConsentimientoVigenteUseCase verificarConsentimiento) {
         this.liquidaciones = liquidaciones;
         this.clientes = clientes;
+        this.verificarConsentimiento = verificarConsentimiento;
         this.ofertaRepository = ofertaRepository;
         this.otRepository = otRepository;
         this.historialRepository = historialRepository;
@@ -94,6 +99,7 @@ public class AceptarOfertaUseCase {
             throw new ConteoAuxiliaresInvalidoException(
                     "auxiliaresRequeridos debe estar entre 0 y " + maxAuxiliares);
         }
+        verificarConsentimiento.verificar(usuarioId, Rol.TECNICO);
         Tecnico tecnico = tecnicoRepository.findByUsuarioIdAndActivoTrue(usuarioId.valor())
                 .orElseThrow(() -> new PerfilTecnicoNoEncontradoException(usuarioId.valor()));
         Instant ahora = clock.instant();

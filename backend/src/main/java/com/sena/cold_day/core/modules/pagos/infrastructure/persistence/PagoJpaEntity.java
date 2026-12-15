@@ -65,6 +65,18 @@ public class PagoJpaEntity {
     @Column(name = "confirmado_en")
     private Instant confirmadoEn;
 
+    @Column(name = "webhook_payload_crudo", columnDefinition = "text")
+    private String webhookPayloadCrudo;
+
+    @Column(name = "webhook_headers_firma", columnDefinition = "text")
+    private String webhookHeadersFirma;
+
+    @Column(name = "webhook_referencia_pasarela", length = 120)
+    private String webhookReferenciaPasarela;
+
+    @Column(name = "webhook_fecha_recepcion_utc")
+    private Instant webhookFechaRecepcionUtc;
+
     @Version
     @Column(name = "version", nullable = false)
     private long version;
@@ -88,6 +100,10 @@ public class PagoJpaEntity {
         this.referenciaExterna = source.getReferenciaExterna();
         this.estado = source.getEstado();
         this.confirmadoEn = source.getConfirmadoEn();
+        this.webhookPayloadCrudo = source.getWebhookPayloadCrudo();
+        this.webhookHeadersFirma = source.getWebhookHeadersFirma();
+        this.webhookReferenciaPasarela = source.getWebhookReferenciaPasarela();
+        this.webhookFechaRecepcionUtc = source.getWebhookFechaRecepcionUtc();
     }
 
     public Pago toDomain() {
@@ -102,6 +118,10 @@ public class PagoJpaEntity {
                 moneda,
                 estado,
                 creadoEn,
-                confirmadoEn);
+                confirmadoEn,
+                webhookPayloadCrudo,
+                webhookHeadersFirma,
+                webhookReferenciaPasarela,
+                webhookFechaRecepcionUtc);
     }
 }

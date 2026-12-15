@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -24,7 +25,9 @@ import com.sena.cold_day.core.modules.usuarios.application.usecases.ObtenerMiPer
 import com.sena.cold_day.core.modules.usuarios.application.usecases.RecuperarContrasenaUseCase;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.RegistrarUsuarioUseCase;
 import com.sena.cold_day.core.modules.usuarios.application.usecases.RestablecerContrasenaUseCase;
+import com.sena.cold_day.core.modules.usuarios.application.usecases.SolicitarEliminacionCuentaUseCase;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.CredencialesApiRequest;
+import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.EliminarCuentaApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RecuperarContrasenaApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RefreshApiRequest;
 import com.sena.cold_day.core.modules.usuarios.infrastructure.api.requests.RestablecerContrasenaApiRequest;
@@ -47,11 +50,13 @@ public class UsuarioController {
     private final RestablecerContrasenaUseCase restablecer;
     private final ListarUsuariosUseCase listarUsuarios;
     private final ObtenerMiPerfilUseCase obtenerMiPerfil;
+    private final SolicitarEliminacionCuentaUseCase solicitarEliminacionCuenta;
 
     public UsuarioController(RegistrarUsuarioUseCase registrar, AutenticarUsuarioUseCase autenticar,
             RecuperarContrasenaUseCase recuperar, RestablecerContrasenaUseCase restablecer,
             ListarUsuariosUseCase listarUsuarios, ObtenerMiPerfilUseCase obtenerMiPerfil,
-            RenovarSesionUseCase renovarSesion) {
+            RenovarSesionUseCase renovarSesion,
+            SolicitarEliminacionCuentaUseCase solicitarEliminacionCuenta) {
         this.renovarSesion = renovarSesion;
         this.registrar = registrar;
         this.autenticar = autenticar;
@@ -59,6 +64,7 @@ public class UsuarioController {
         this.restablecer = restablecer;
         this.listarUsuarios = listarUsuarios;
         this.obtenerMiPerfil = obtenerMiPerfil;
+        this.solicitarEliminacionCuenta = solicitarEliminacionCuenta;
     }
 
     /**
@@ -121,6 +127,15 @@ public class UsuarioController {
     @PostMapping("/reset-contrasena")
     public ResponseEntity<Void> restablecerContrasena(@Valid @RequestBody RestablecerContrasenaApiRequest request) {
         restablecer.restablecer(request.token(), request.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PreAuthorize("isAuthenticated()")
+    @DeleteMapping("/mi-cuenta")
+    public ResponseEntity<Void> eliminarMiCuenta(
+            @AuthenticationPrincipal AuthenticatedUser principal,
+            @Valid @RequestBody EliminarCuentaApiRequest request) {
+        solicitarEliminacionCuenta.eliminar(principal.usuarioId(), Boolean.TRUE.equals(request.confirmado()));
         return ResponseEntity.noContent().build();
     }
 

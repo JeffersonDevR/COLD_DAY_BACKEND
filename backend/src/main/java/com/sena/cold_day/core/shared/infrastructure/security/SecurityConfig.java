@@ -79,6 +79,9 @@ public class SecurityConfig {
                         // The server key never leaves the backend; only the
                         // browser key (restricted by HTTP referrer) is served.
                         .requestMatchers(HttpMethod.GET, "/api/v1/config/maps").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/legal/documentos-vigentes").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/pqrs").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/pqrs/*").permitAll()
                         // Registro publico: cada uno crea su propia cuenta, ninguno
                         // alcanza datos de terceros. El rol SIEMPRE lo deriva el
                         // servidor (Rol.TECNICO / CLIENTE / PROVEEDOR dentro del

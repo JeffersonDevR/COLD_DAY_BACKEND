@@ -28,6 +28,12 @@ public class ConfirmarWebhookPagoUseCase {
     @Transactional
     public Pago confirmar(String referenciaExterna, String estadoExterno, BigDecimal monto,
             String moneda, long timestamp, String firma) {
+        return confirmar(referenciaExterna, estadoExterno, monto, moneda, timestamp, firma, null, null);
+    }
+
+    @Transactional
+    public Pago confirmar(String referenciaExterna, String estadoExterno, BigDecimal monto,
+            String moneda, long timestamp, String firma, String payloadCrudo, String headersFirma) {
         if (!pasarela.verificarFirmaWebhook(referenciaExterna, estadoExterno, monto, moneda, timestamp, firma)) {
             throw new WebhookInvalidoException("Firma de webhook invalida");
         }
@@ -41,14 +47,17 @@ public class ConfirmarWebhookPagoUseCase {
             throw new WebhookInvalidoException("La moneda del webhook no coincide");
         }
 
+        var ahora = clock.instant();
         if ("APPROVED".equalsIgnoreCase(estadoExterno) || "APROBADO".equalsIgnoreCase(estadoExterno)) {
-            pago.aprobar(clock.instant());
+            pago.aprobar(ahora);
         } else if ("DECLINED".equalsIgnoreCase(estadoExterno) || "RECHAZADO".equalsIgnoreCase(estadoExterno)) {
-            pago.rechazar(clock.instant());
+            pago.rechazar(ahora);
         } else {
             throw new WebhookInvalidoException("Estado de webhook no soportado: " + estadoExterno);
         }
 
+        String headers = headersFirma != null ? headersFirma : ("firma=" + firma);
+        pago.registrarAuditoriaWebhook(payloadCrudo, headers, referenciaExterna, ahora);
         return pagoRepository.save(pago);
     }
 }

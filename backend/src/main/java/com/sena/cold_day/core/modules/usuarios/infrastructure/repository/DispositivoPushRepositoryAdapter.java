@@ -45,4 +45,9 @@ public class DispositivoPushRepositoryAdapter implements DispositivoPushReposito
     public int eliminar(Long usuarioId, String token) {
         return springData.eliminar(usuarioId, token);
     }
+
+    @Override
+    public void eliminarTodosPorUsuario(Long usuarioId) {
+        springData.eliminarTodosPorUsuario(usuarioId);
+    }
 }

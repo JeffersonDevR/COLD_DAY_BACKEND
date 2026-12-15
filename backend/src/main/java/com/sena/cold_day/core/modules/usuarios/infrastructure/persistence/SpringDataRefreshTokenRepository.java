@@ -22,6 +22,10 @@ public interface SpringDataRefreshTokenRepository extends JpaRepository<RefreshT
     int revocarFamilia(@Param("familia") String familia);
 
     @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("update RefreshTokenJpaEntity t set t.revocado = true, t.usadoEn = COALESCE(t.usadoEn, :ahora) where t.usuarioId = :usuarioId and t.revocado = false")
+    int revocarPorUsuario(@Param("usuarioId") Long usuarioId, @Param("ahora") Instant ahora);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
     @Query("delete from RefreshTokenJpaEntity t where t.expiraEn < :ahora")
     int eliminarExpirados(@Param("ahora") Instant ahora);
 }

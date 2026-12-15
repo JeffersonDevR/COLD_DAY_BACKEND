@@ -32,4 +32,8 @@ public interface SpringDataDispositivoPushRepository extends JpaRepository<Dispo
     @Modifying
     @Query("delete from DispositivoPushJpaEntity d where d.usuarioId = :usuarioId and d.token = :token")
     int eliminar(@Param("usuarioId") Long usuarioId, @Param("token") String token);
+
+    @Modifying
+    @Query("delete from DispositivoPushJpaEntity d where d.usuarioId = :usuarioId")
+    int eliminarTodosPorUsuario(@Param("usuarioId") Long usuarioId);
 }

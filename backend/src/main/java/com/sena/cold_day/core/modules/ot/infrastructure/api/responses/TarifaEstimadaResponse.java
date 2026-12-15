@@ -16,10 +16,24 @@ public record TarifaEstimadaResponse(
         TarifaFuente tarifaFuente,
         Integer banda,
         BigDecimal tarifa,
+        BigDecimal valorBase,
+        BigDecimal valorImpuestos,
+        BigDecimal valorComisionPlataforma,
+        BigDecimal valorTotal,
         boolean fueraDeRango) {
 
     public static TarifaEstimadaResponse de(TarifaEstimada estimada) {
-        return new TarifaEstimadaResponse(estimada.distanciaKm(), estimada.tarifaFuente(),
-                estimada.banda(), estimada.tarifa(), estimada.fueraDeRango());
+        BigDecimal total = estimada.tarifa();
+        BigDecimal cero = total == null ? null : BigDecimal.ZERO;
+        return new TarifaEstimadaResponse(
+                estimada.distanciaKm(),
+                estimada.tarifaFuente(),
+                estimada.banda(),
+                total,
+                total,
+                cero,
+                cero,
+                total,
+                estimada.fueraDeRango());
     }
 }
