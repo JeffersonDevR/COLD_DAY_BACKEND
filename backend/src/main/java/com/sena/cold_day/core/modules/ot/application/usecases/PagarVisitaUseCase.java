@@ -5,6 +5,7 @@ import java.time.Instant;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.sena.cold_day.core.modules.clientes.domain.aggregates.Cliente;
@@ -76,6 +77,25 @@ public class PagarVisitaUseCase {
         events.publishEvent(new OtVisitaPagada(guardada.getId(), guardada.getEstado(),
                 guardada.getVisitaPagadaEn()));
         return OtResponse.fromDomain(guardada);
+    }
+
+    /**
+     * Confirmacion automatica del pago de visita tras webhook aprobado de la pasarela (ej. Wompi).
+     * Idempotente: si la visita ya estaba pagada, no repite efectos.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void confirmarDesdePasarela(OtId otId) {
+        otRepository.buscarPorId(otId).ifPresent(ot -> {
+            if (ot.getVisitaPagadaEn() != null) {
+                return;
+            }
+            Instant ahora = clock.instant();
+            fijarTarifa(ot, ahora);
+            ot.registrarPagoVisita("TRANSFERENCIA", ahora);
+            Ot guardada = aplicarEfectosDelPago(ot, ahora);
+            events.publishEvent(new OtVisitaPagada(guardada.getId(), guardada.getEstado(),
+                    guardada.getVisitaPagadaEn()));
+        });
     }
 
     /**

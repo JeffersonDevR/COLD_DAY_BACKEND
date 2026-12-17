@@ -144,6 +144,17 @@
           }
         </ion-card-content>
       </ion-card>
+
+      @if (tarifaVisita(); as tarifa) {
+        @if (tarifa > 0) {
+          <cd-pago-wompi
+            [otId]="orden.id"
+            tipo="VISITA"
+            [monto]="tarifa"
+            etiqueta="Pagar traslado / visita con Wompi"
+          />
+        }
+      }
     }
 
     <!-- Tarjeta del técnico asignado -->

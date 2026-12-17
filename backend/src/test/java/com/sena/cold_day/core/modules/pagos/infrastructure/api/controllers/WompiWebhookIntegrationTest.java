@@ -60,7 +60,7 @@ class WompiWebhookIntegrationTest {
         UUID otId = UUID.randomUUID();
         jdbc.update("INSERT INTO clientes (id, usuario_id, tipo, activo) VALUES (?, ?, 'B2C', true)",
                 clienteId, usuarioId);
-        jdbc.update("INSERT INTO ot (id, cliente_id, estado, auxiliares_requeridos, version) VALUES (?, ?, 'SOLICITADA', 0, 0)",
+        jdbc.update("INSERT INTO ot (id, cliente_id, estado, latitud, longitud, radio_km, auxiliares_requeridos, version) VALUES (?, ?, 'ASIGNADA', 7.89, -72.50, 10.0, 0, 0)",
                 otId, clienteId);
 
         String token = tokenIssuer.emitir(new UsuarioId(usuarioId), "Cliente", Set.of(Rol.CLIENTE), Rol.CLIENTE, 0).valor();
@@ -136,6 +136,10 @@ class WompiWebhookIntegrationTest {
         assertThat((String) pagoRow.get("webhook_payload_crudo")).contains("wtx-1").contains(referencia);
         assertThat((String) pagoRow.get("webhook_headers_firma")).contains("X-Event-Checksum=" + checksumValido);
         assertThat(pagoRow.get("webhook_referencia_pasarela")).isEqualTo(referencia);
+
+        Object visitaPagadaEn = jdbc.queryForObject(
+                "SELECT visita_pagada_en FROM ot WHERE id = ?", Object.class, otId);
+        assertThat(visitaPagadaEn).isNotNull();
     }
 
     private static String sha256(String input) throws Exception {

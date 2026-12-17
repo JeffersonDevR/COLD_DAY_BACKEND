@@ -90,12 +90,14 @@ type DatoDominante =
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
+import { PagoWompiComponent } from '../../shared/ui/pago-wompi/pago-wompi';
 
 @Component({
   selector: 'app-seguimiento-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmarComponent,
+    PagoWompiComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     IonRefresher,
