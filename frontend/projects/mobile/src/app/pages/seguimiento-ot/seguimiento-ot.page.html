@@ -144,17 +144,6 @@
           }
         </ion-card-content>
       </ion-card>
-
-      @if (tarifaVisita(); as tarifa) {
-        @if (tarifa > 0) {
-          <cd-pago-wompi
-            [otId]="orden.id"
-            tipo="VISITA"
-            [monto]="tarifa"
-            etiqueta="Pagar traslado / visita con Wompi"
-          />
-        }
-      }
     }
 
     <!-- Tarjeta del técnico asignado -->
@@ -292,11 +281,10 @@
       [texto]="
         pagoVisitaReabreDespacho()
           ? 'La orden vuelve a buscar un técnico disponible.'
-          : 'El técnico podrá iniciar el desplazamiento.'
+          : 'Pagas en Wompi. El técnico sale cuando se confirme el pago.'
       "
-      accion="Pagar visita"
-      [pedirMedio]="true"
-      (confirmar)="pagarVisita($event!)"
+      accion="Pagar con Wompi"
+      (confirmar)="pagarVisita()"
       (cerrar)="confirmandoVisita.set(false)"
     />
   }
@@ -421,7 +409,7 @@
             class="cd-cta cd-cta--amber"
             data-testid="pagar-visita"
             [attr.aria-busy]="pagandoVisita()"
-            [disabled]="pagandoVisita()"
+            [disabled]="pagandoVisita() || !tarifaVisita()"
             (click)="confirmandoVisita.set(true)"
           >
             <ion-icon slot="start" name="checkmark-circle-outline" aria-hidden="true"></ion-icon>
