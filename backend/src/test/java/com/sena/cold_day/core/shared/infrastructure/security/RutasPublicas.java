@@ -60,7 +60,10 @@ public final class RutasPublicas {
             "GET /api/v1/legal/documentos-vigentes",
             // Public PQRS filing and status lookup by tracking number (Ley 1480).
             "POST /api/v1/pqrs",
-            "GET /api/v1/pqrs/{numeroRadicado}");
+            "GET /api/v1/pqrs/{numeroRadicado}",
+            // Payment gateway webhooks: authenticated by HMAC / SHA-256 signature.
+            "POST /api/v1/pagos/webhook",
+            "POST /api/v1/pagos/webhook/wompi");
 
     /** Prefixes that are intentionally anonymous, subtree included. */
     public static final List<String> PREFIJOS = List.of(

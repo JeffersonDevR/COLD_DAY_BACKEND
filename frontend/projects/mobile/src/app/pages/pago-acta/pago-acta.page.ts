@@ -83,6 +83,7 @@ import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { etiquetaSaldo, saldoSinVisita } from '../../shared/orden-reglas';
 import { DesgloseComponent, DesgloseFila, DesgloseTotal } from '../../shared/ui/desglose/desglose';
+import { PagoWompiComponent } from '../../shared/ui/pago-wompi/pago-wompi';
 
 @Component({
   selector: 'app-pago-acta',
@@ -91,6 +92,7 @@ import { DesgloseComponent, DesgloseFila, DesgloseTotal } from '../../shared/ui/
     SkeletonComponent,
     ErrorAlertComponent,
     DesgloseComponent,
+    PagoWompiComponent,
     IonRefresher,
     RecargarDirective,
     ContenidoRecargaComponent,

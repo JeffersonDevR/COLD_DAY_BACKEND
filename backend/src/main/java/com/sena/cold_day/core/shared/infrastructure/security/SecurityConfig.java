@@ -93,7 +93,7 @@ public class SecurityConfig {
                                 "/api/v1/usuarios/recuperar-contrasena", "/api/v1/usuarios/reset-contrasena",
                                 "/api/v1/usuarios/refresh",
                                 "/api/v1/tecnicos", "/api/v1/clientes", "/api/v1/proveedores",
-                                "/api/v1/pagos/webhook").permitAll()
+                                "/api/v1/pagos/webhook", "/api/v1/pagos/webhook/wompi").permitAll()
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/tecnicos/*/validacion")
                         .hasAuthority(Permiso.VALIDAR_DOCUMENTACION.name())
                         // Admin activity stream: same ticket-based contract as

@@ -50,7 +50,8 @@ public class ConfirmarWebhookPagoUseCase {
         var ahora = clock.instant();
         if ("APPROVED".equalsIgnoreCase(estadoExterno) || "APROBADO".equalsIgnoreCase(estadoExterno)) {
             pago.aprobar(ahora);
-        } else if ("DECLINED".equalsIgnoreCase(estadoExterno) || "RECHAZADO".equalsIgnoreCase(estadoExterno)) {
+        } else if ("DECLINED".equalsIgnoreCase(estadoExterno) || "RECHAZADO".equalsIgnoreCase(estadoExterno)
+                || "VOIDED".equalsIgnoreCase(estadoExterno) || "ERROR".equalsIgnoreCase(estadoExterno)) {
             pago.rechazar(ahora);
         } else {
             throw new WebhookInvalidoException("Estado de webhook no soportado: " + estadoExterno);

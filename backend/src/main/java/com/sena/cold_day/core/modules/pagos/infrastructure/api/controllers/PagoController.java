@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -22,11 +23,13 @@ import com.sena.cold_day.core.modules.pagos.application.usecases.ConfirmarWebhoo
 import com.sena.cold_day.core.modules.pagos.application.usecases.IniciarPagoUseCase;
 import com.sena.cold_day.core.modules.pagos.domain.aggregates.Pago;
 import com.sena.cold_day.core.modules.pagos.domain.exception.PagoNoEncontradoException;
+import com.sena.cold_day.core.modules.pagos.domain.exception.WebhookInvalidoException;
 import com.sena.cold_day.core.modules.pagos.domain.repository.PagoRepository;
 import com.sena.cold_day.core.modules.pagos.domain.services.PasarelaPagoPort;
 import com.sena.cold_day.core.modules.pagos.domain.valueobjects.PagoId;
 import com.sena.cold_day.core.modules.pagos.domain.valueobjects.TipoPago;
 import com.sena.cold_day.core.modules.pagos.infrastructure.gateway.SimuladorPasarelaPagoAdapter;
+import com.sena.cold_day.core.modules.pagos.infrastructure.gateway.WompiPasarelaPagoAdapter;
 
 import jakarta.annotation.security.PermitAll;
 import jakarta.servlet.http.HttpServletRequest;
@@ -34,6 +37,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @RestController
@@ -95,6 +99,44 @@ public class PagoController {
                 request.firma(),
                 payloadCrudo,
                 headersFirma);
+        return ResponseEntity.ok(PagoIniciadoResponse.from(actualizado, null));
+    }
+
+    @PostMapping("/webhook/wompi")
+    @PermitAll
+    public ResponseEntity<PagoIniciadoResponse> webhookWompi(
+            @RequestBody String rawBody,
+            @RequestHeader(value = "X-Event-Checksum", required = false) String headerChecksum) {
+        if (!(pasarela instanceof WompiPasarelaPagoAdapter wompi)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Pasarela Wompi no esta activa");
+        }
+        JsonNode root;
+        try {
+            root = objectMapper.readTree(rawBody);
+        } catch (Exception _) {
+            throw new WebhookInvalidoException("Payload de webhook Wompi invalido");
+        }
+        if (!wompi.verificarChecksumEvento(root, headerChecksum)) {
+            throw new WebhookInvalidoException("Checksum de webhook Wompi invalido");
+        }
+        JsonNode tx = root.path("data").path("transaction");
+        String referencia = tx.path("reference").asText("");
+        String estado = tx.path("status").asText("");
+        long amountInCents = tx.path("amount_in_cents").asLong(-1L);
+        String moneda = tx.path("currency").asText("COP");
+        long timestamp = root.path("timestamp").asLong(0L);
+        if (referencia.isBlank() || estado.isBlank() || amountInCents <= 0) {
+            throw new WebhookInvalidoException("Datos incompletos en evento de transaccion Wompi");
+        }
+        BigDecimal monto = BigDecimal.valueOf(amountInCents, 2);
+        String firmaInterna = wompi.firmarInterno(referencia, estado, monto, moneda, timestamp);
+        String checksumBody = root.path("signature").path("checksum").asText("");
+        String headersFirma = headerChecksum != null
+                ? "X-Event-Checksum=" + headerChecksum + "; checksum=" + checksumBody
+                : "checksum=" + checksumBody;
+
+        Pago actualizado = confirmarWebhook.confirmar(
+                referencia, estado, monto, moneda, timestamp, firmaInterna, rawBody, headersFirma);
         return ResponseEntity.ok(PagoIniciadoResponse.from(actualizado, null));
     }
 
