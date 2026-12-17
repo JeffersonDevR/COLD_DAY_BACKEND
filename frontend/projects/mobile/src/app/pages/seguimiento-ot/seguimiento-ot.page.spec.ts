@@ -8,6 +8,7 @@ import { ApiHttpError } from '@core/alertas/api-http.error';
 import { OtApi } from '@core/service/ot-api';
 import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
 import { ClientesApi } from '@core/service/clientes-api';
+import { PagosApi } from '@core/service/pagos-api';
 import { SseService, OtEstadoCambiado } from '@core/service/sse.service';
 import { RutaSeguimientoService } from '@core/service/ruta-seguimiento.service';
 import { OtResponse, Point } from '@core/models/common.models';
@@ -42,6 +43,27 @@ function ot(overrides: Partial<OtResponse>): OtResponse {
   };
 }
 
+const CHECKOUT_WOMPI = 'https://checkout.wompi.co/p/?reference=CD-pago1';
+
+function pagoWompi() {
+  return {
+    id: 'pago1',
+    otId: 'ot1',
+    tipo: 'VISITA',
+    pasarela: 'WOMPI',
+    referenciaExterna: 'CD-pago1',
+    monto: 50000,
+    valorBase: 50000,
+    valorImpuestos: 0,
+    valorComisionPlataforma: 0,
+    valorTotal: 50000,
+    moneda: 'COP',
+    estado: 'PENDIENTE',
+    checkoutUrl: CHECKOUT_WOMPI,
+    creadoEn: '2026-12-17T10:00:00Z',
+  };
+}
+
 const PUNTO: Point = { latitud: 7.8939, longitud: -72.5078 };
 const UBICACION_TECNICO: Point = { latitud: 7.9, longitud: -72.51 };
 
@@ -63,12 +85,14 @@ type Stub = ReturnType<typeof vi.fn>;
 function setup({
   otApi,
   clientesApi,
+  pagosApi,
   sse,
   loader,
   motor,
 }: {
   otApi?: { getOtById?: Stub; getTecnicoUbicacion?: Stub; estimarTarifa?: Stub };
   clientesApi?: { cancelarOt?: Stub; abrirDisputa?: Stub; pagarVisita?: Stub };
+  pagosApi?: { iniciarPago?: Stub; listarPorOt?: Stub };
   sse?: { abrirOtStream: ReturnType<typeof vi.fn> };
   loader?: ReturnType<typeof loaderMapaStub>;
   motor?: MapaMotor;
@@ -84,6 +108,10 @@ function setup({
     vi.fn(() => of({ distanciaKm: 4, tarifaFuente: 'ROAD', banda: 1, tarifa: 50000, fueraDeRango: false }));
   const api = { getOtById, getTecnicoUbicacion, estimarTarifa };
   const clientes = { cancelarOt, abrirDisputa, pagarVisita };
+  const pagos = {
+    iniciarPago: pagosApi?.iniciarPago ?? vi.fn(() => of(pagoWompi())),
+    listarPorOt: pagosApi?.listarPorOt ?? vi.fn(() => of([])),
+  };
   const sseMock = sse ?? { abrirOtStream: vi.fn(() => new Subject<OtEstadoCambiado>()) };
   const toast = {
     success: vi.fn(),
@@ -107,6 +135,7 @@ function setup({
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'ot1' })) } },
       { provide: OtApi, useValue: api },
       { provide: ClientesApi, useValue: clientes },
+      { provide: PagosApi, useValue: pagos },
       { provide: SseService, useValue: sseMock },
       { provide: MobileToastService, useValue: toast },
       // Mapbox nunca carga en jsdom: el bloque de mapa queda en su tarjeta honesta.
@@ -129,7 +158,7 @@ function setup({
   const page = fixture.componentInstance as unknown as SeguimientoInternos;
   fixture.detectChanges();
 
-  return { fixture, page, api, clientes, sseMock, toast, navigate, loader: loaderStub, rutaStub };
+  return { fixture, page, api, clientes, pagos, sseMock, toast, navigate, loader: loaderStub, rutaStub };
 }
 
 function cambiarPestana(estado: 'visible' | 'hidden'): void {
@@ -234,7 +263,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(toast.info).toHaveBeenCalledWith('Técnico asignado', expect.any(String));
   });
 
-  it('SSE ASIGNADA con visitaPagadaEn NO produce toast (falso positivo de asignación)', () => {
+  it('SSE ASIGNADA con visitaPagadaEn avisa el pago confirmado, no una asignación', () => {
     const stream = new Subject<OtEstadoCambiado>();
     const getOtById = vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: true })));
     const { toast } = setup({
@@ -251,6 +280,7 @@ describe('SeguimientoOtPage móvil (A6)', () => {
 
     expect(getOtById).toHaveBeenCalledTimes(2);
     expect(toast.info).not.toHaveBeenCalled();
+    expect(toast.success).toHaveBeenCalledWith('Visita pagada', expect.any(String));
   });
 
   it('SSE EN_DIAGNOSTICO avisa "Presupuesto recibido"', () => {
@@ -330,11 +360,12 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     ).not.toContain('·');
   });
 
-  it('pagar la visita (ASIGNADA sin pago) envía el medio elegido y avisa', () => {
+  it('pagar la visita (ASIGNADA sin pago) confirma y abre Wompi con la tarifa', () => {
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
     const pagarVisita = vi.fn(() => of(undefined));
-    const { fixture, toast } = setup({
+    const { fixture, pagos } = setup({
       otApi: {
-        getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: false }))),
+        getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: false, punto: PUNTO }))),
       },
       clientesApi: { pagarVisita },
     });
@@ -342,33 +373,47 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="panel-pago-visita"]')).not.toBeNull();
 
     click(fixture, 'pagar-visita');
-    // Un toque no cobra: primero se confirma valor y medio.
-    expect(pagarVisita).not.toHaveBeenCalled();
-    click(fixture, 'medio-transferencia');
+    // Un toque no cobra: primero se confirma el valor. El medio se elige en Wompi.
+    expect(pagos.iniciarPago).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[data-testid="medio-efectivo"]')).toBeNull();
     click(fixture, 'confirmar-aceptar');
 
-    expect(pagarVisita).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
-    expect(toast.success).toHaveBeenCalledWith('Visita pagada', expect.any(String));
+    expect(pagos.iniciarPago).toHaveBeenCalledWith(
+      expect.objectContaining({ otId: 'ot1', tipo: 'VISITA', monto: 50000 }),
+    );
+    expect(abrir).toHaveBeenCalledWith(CHECKOUT_WOMPI, '_blank', 'noopener,noreferrer');
+    // La visita solo queda pagada cuando Wompi la confirma, nunca desde el botón.
+    expect(pagarVisita).not.toHaveBeenCalled();
+    abrir.mockRestore();
   });
 
-  it('pagar la visita de una OT cancelada habla de reabrir el despacho', () => {
-    const pagarVisita = vi.fn(() => of(undefined));
-    const { fixture, toast } = setup({
-      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'CANCELADA' }))) },
-      clientesApi: { pagarVisita },
+  it('pagar la visita de una OT cancelada habla de reabrir el despacho y va por Wompi', () => {
+    const abrir = vi.spyOn(window, 'open').mockReturnValue(null);
+    const { fixture, pagos } = setup({
+      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'CANCELADA', punto: PUNTO }))) },
     });
 
     expect(texto(fixture)).toContain('reabrir el despacho');
 
     click(fixture, 'pagar-visita');
-    click(fixture, 'medio-efectivo');
     click(fixture, 'confirmar-aceptar');
 
-    expect(pagarVisita).toHaveBeenCalledWith('ot1', 'EFECTIVO');
-    expect(toast.success).toHaveBeenCalledWith(
-      'Visita pagada',
-      expect.stringContaining('Despacho reabierto'),
-    );
+    expect(pagos.iniciarPago).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'VISITA' }));
+    abrir.mockRestore();
+  });
+
+  it('sin tarifa real no se puede iniciar el pago de la visita', () => {
+    const { fixture } = setup({
+      otApi: {
+        getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: false, punto: PUNTO }))),
+        estimarTarifa: vi.fn(() =>
+          of({ distanciaKm: 90, tarifaFuente: 'LINEAL', banda: null, tarifa: null, fueraDeRango: true }),
+        ),
+      },
+    });
+
+    const boton = fixture.nativeElement.querySelector('[data-testid="pagar-visita"]') as HTMLButtonElement;
+    expect(boton.disabled).toBe(true);
   });
 
   it('pagar la visita de una OT disputada también reabre el despacho', () => {
@@ -387,18 +432,19 @@ describe('SeguimientoOtPage móvil (A6)', () => {
     expect(fixture.nativeElement.querySelector('[data-testid="panel-pago-visita"]')).toBeNull();
   });
 
-  it('el pago de visita fallido avisa con copy humano y libera el botón', () => {
-    const pagarVisita = vi.fn(() => throwError(() => new ApiHttpError('doble cobro', 409)));
+  it('si Wompi no se puede iniciar avisa con copy humano y libera el botón', () => {
+    const iniciarPago = vi.fn(() => throwError(() => new ApiHttpError('pasarela caída', 503)));
     const { fixture, toast } = setup({
-      otApi: { getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: false }))) },
-      clientesApi: { pagarVisita },
+      otApi: {
+        getOtById: vi.fn(() => of(ot({ estado: 'ASIGNADA', visitaPagada: false, punto: PUNTO }))),
+      },
+      pagosApi: { iniciarPago },
     });
 
     click(fixture, 'pagar-visita');
-    click(fixture, 'medio-efectivo');
     click(fixture, 'confirmar-aceptar');
 
-    expect(toast.error).toHaveBeenCalledWith('No se pudo pagar la visita', expect.any(String));
+    expect(toast.error).toHaveBeenCalledWith('No se pudo iniciar el pago', expect.any(String));
     const boton = fixture.nativeElement.querySelector('[data-testid="pagar-visita"]') as HTMLButtonElement;
     expect(boton.disabled).toBe(false);
   });

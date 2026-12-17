@@ -34,6 +34,7 @@ import { categoriaLabel } from '@core/ui/labels';
 import { ApiConfig } from '@core/service/api.config';
 import { MockDbService } from '@core/service/mock-db.service';
 import { ClientesApi } from '@core/service/clientes-api';
+import { PagosApi } from '@core/service/pagos-api';
 import { OtApi } from '@core/service/ot-api';
 import { cargarOtDesdeRuta, otDesdeFuente, CargaOtEstado } from '@core/service/ot-carga';
 import { rutaLocal } from '@core/service/distancia-local';
@@ -46,7 +47,7 @@ import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import { SseService } from '@core/service/sse.service';
 import { enlaceSoporte } from '../../shared/soporte';
 import { SolicitudDraftService } from '@core/service/solicitud-draft.service';
-import { EstadoOt, MedioPago, OtResponse, Point } from '@core/models/common.models';
+import { EstadoOt, OtResponse, Point } from '@core/models/common.models';
 import { MobileToastService } from '../../core/toast.service';
 import {
   AccionOt,
@@ -90,14 +91,12 @@ type DatoDominante =
 import { ErrorAlertComponent } from '../../shared/ui/error-alert/error-alert';
 import { SkeletonComponent } from '../../shared/ui/skeleton/skeleton';
 import { ConfirmarComponent } from '../../shared/ui/confirmar/confirmar';
-import { PagoWompiComponent } from '../../shared/ui/pago-wompi/pago-wompi';
 
 @Component({
   selector: 'app-seguimiento-ot',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ConfirmarComponent,
-    PagoWompiComponent,
     SkeletonComponent,
     ErrorAlertComponent,
     IonRefresher,
@@ -129,6 +128,7 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly draftService = inject(SolicitudDraftService);
   private readonly clientesApi = inject(ClientesApi);
+  private readonly pagosApi = inject(PagosApi);
   private readonly otApi = inject(OtApi);
   private readonly sse = inject(SseService);
   private readonly apiConfig = inject(ApiConfig);
@@ -388,8 +388,9 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
    */
   private anunciarMomentoDeLaOrden(destino: EstadoOt, visitaPagadaEn?: string): void {
     // El pago de la visita no cambia el estado: llega como ASIGNADA con
-    // `visitaPagadaEn`. El cliente ya recibió su toast de éxito al pagar.
+    // `visitaPagadaEn`. Es la confirmación de Wompi (webhook), no una asignación.
     if (destino === 'ASIGNADA' && visitaPagadaEn) {
+      this.toast.success('Visita pagada', 'El técnico ya puede iniciar el desplazamiento.');
       return;
     }
     if (destino === 'ASIGNADA') {
@@ -564,26 +565,38 @@ export class SeguimientoOtPage implements OnInit, OnDestroy {
     });
   }
 
-  /** RF-F1-26: paga la tarifa de visita y reabre el despacho. */
-  pagarVisita(medio: MedioPago): void {
+  /**
+   * RF-F1-26: inicia el cobro de la visita en Wompi y abre su checkout. La
+   * visita solo queda pagada cuando el webhook de Wompi la aprueba; ese aviso
+   * llega por SSE (`visitaPagadaEn`).
+   */
+  pagarVisita(): void {
     this.confirmandoVisita.set(false);
-    if (this.pagandoVisita()) return;
+    const tarifa = this.tarifaVisita();
+    if (this.pagandoVisita() || !tarifa) return;
 
     this.pagandoVisita.set(true);
-    this.clientesApi.pagarVisita(this.otId(), medio).subscribe({
-      next: () => {
-        this.pagandoVisita.set(false);
-        const mensaje = this.pagoVisitaReabreDespacho()
-          ? 'Despacho reabierto: buscando un técnico disponible.'
-          : 'Ya puede iniciar el desplazamiento.';
-        this.toast.success('Visita pagada', mensaje);
-        this.recargarOt();
-      },
-      error: (err: unknown) => {
-        this.pagandoVisita.set(false);
-        avisarErrorAccion(this.toast, 'No se pudo pagar la visita', err);
-      },
-    });
+    this.pagosApi
+      .iniciarPago({
+        otId: this.otId(),
+        tipo: 'VISITA',
+        monto: tarifa,
+        idempotencyKey: `mob-${this.otId()}-VISITA-${Date.now()}`,
+        urlRetorno: typeof window !== 'undefined' ? window.location.href : undefined,
+      })
+      .subscribe({
+        next: (pago) => {
+          this.pagandoVisita.set(false);
+          if (pago.checkoutUrl && typeof window !== 'undefined') {
+            window.open(pago.checkoutUrl, '_blank', 'noopener,noreferrer');
+            this.toast.info('Completa el pago en Wompi', 'Te avisamos aquí cuando se confirme.');
+          }
+        },
+        error: (err: unknown) => {
+          this.pagandoVisita.set(false);
+          avisarErrorAccion(this.toast, 'No se pudo iniciar el pago', err);
+        },
+      });
   }
 
   /** Abre el modal de cancelación con el motivo limpio. */

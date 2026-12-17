@@ -89,7 +89,7 @@ class PqrsYPagosAuditoriaIntegrationTest {
         UUID otId = UUID.randomUUID();
         jdbc.update("INSERT INTO clientes (id, usuario_id, tipo, activo) VALUES (?, ?, 'B2C', true)",
                 clienteId, usuarioId);
-        jdbc.update("INSERT INTO ot (id, cliente_id, estado, auxiliares_requeridos, version) VALUES (?, ?, 'SOLICITADA', 0, 0)",
+        jdbc.update("INSERT INTO ot (id, cliente_id, estado, auxiliares_requeridos, version, tarifa_visita) VALUES (?, ?, 'SOLICITADA', 0, 0, 55000.00)",
                 otId, clienteId);
 
         String token = tokenIssuer.emitir(new UsuarioId(usuarioId), "Cliente", Set.of(Rol.CLIENTE), Rol.CLIENTE, 0).valor();

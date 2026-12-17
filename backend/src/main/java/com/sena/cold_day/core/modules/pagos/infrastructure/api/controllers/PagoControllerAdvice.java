@@ -7,6 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.sena.cold_day.core.modules.pagos.domain.exception.MontoPagoNoDisponibleException;
 import com.sena.cold_day.core.modules.pagos.domain.exception.PagoNoEncontradoException;
 import com.sena.cold_day.core.modules.pagos.domain.exception.WebhookInvalidoException;
 import com.sena.cold_day.core.shared.errors.ApiError;
@@ -24,5 +25,11 @@ public class PagoControllerAdvice {
     public ResponseEntity<ApiError> noEncontrado() {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(new ApiError(404, "Pago no encontrado.", List.of()));
+    }
+
+    @ExceptionHandler(MontoPagoNoDisponibleException.class)
+    public ResponseEntity<ApiError> montoNoDisponible() {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(409, "Esta orden aun no tiene un monto para cobrar.", List.of()));
     }
 }
