@@ -16,6 +16,8 @@ import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
 import com.sena.cold_day.core.modules.ot.domain.events.OtVisitaPagada;
 import com.sena.cold_day.core.modules.ot.domain.exception.OtAccesoNoPermitidoException;
 import com.sena.cold_day.core.modules.ot.domain.exception.OtNoEncontradoException;
+import com.sena.cold_day.core.modules.ot.domain.exception.PagoVisitaInvalidoException;
+import com.sena.cold_day.core.modules.pagos.domain.services.PasarelaPagoPort;
 import com.sena.cold_day.core.modules.ot.domain.repository.OfertaOtRepository;
 import com.sena.cold_day.core.modules.ot.domain.repository.OtRepository;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.ActorOt;
@@ -26,6 +28,9 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
 @Service
 public class PagarVisitaUseCase {
 
+    /** Nombre que reporta el adaptador de Wompi en {@link PasarelaPagoPort#nombreProveedor()}. */
+    private static final String PASARELA_WOMPI = "WOMPI";
+
     private final ClienteRepository clienteRepository;
     private final OtRepository otRepository;
     private final OfertaOtRepository ofertaRepository;
@@ -33,10 +38,12 @@ public class PagarVisitaUseCase {
     private final EstimarTarifaUseCase estimarTarifa;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final PasarelaPagoPort pasarela;
 
     public PagarVisitaUseCase(ClienteRepository clienteRepository, OtRepository otRepository,
             OfertaOtRepository ofertaRepository, IniciarBusquedaTecnicoUseCase iniciarBusqueda,
-            EstimarTarifaUseCase estimarTarifa, ApplicationEventPublisher events, Clock clock) {
+            EstimarTarifaUseCase estimarTarifa, ApplicationEventPublisher events, Clock clock,
+            PasarelaPagoPort pasarela) {
         this.clienteRepository = clienteRepository;
         this.otRepository = otRepository;
         this.ofertaRepository = ofertaRepository;
@@ -44,6 +51,7 @@ public class PagarVisitaUseCase {
         this.estimarTarifa = estimarTarifa;
         this.events = events;
         this.clock = clock;
+        this.pasarela = pasarela;
     }
 
     /**
@@ -58,6 +66,11 @@ public class PagarVisitaUseCase {
      */
     @Transactional
     public OtResponse pagar(UsuarioId usuarioId, OtId otId, String medioPago) {
+        // Con una pasarela real la visita solo se paga por su webhook
+        // (confirmarDesdePasarela); marcarla aqui saltaria el cobro.
+        if (PASARELA_WOMPI.equalsIgnoreCase(pasarela.nombreProveedor())) {
+            throw new PagoVisitaInvalidoException("La visita se paga en linea con Wompi");
+        }
         Cliente cliente = clienteRepository.findByUsuarioId(usuarioId)
                 .orElseThrow(() -> new ClienteNoEncontradoException(
                         "No existe un perfil de cliente para el usuario: " + usuarioId.valor()));

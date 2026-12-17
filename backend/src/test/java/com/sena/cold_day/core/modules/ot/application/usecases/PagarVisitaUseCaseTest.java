@@ -1,6 +1,8 @@
 package com.sena.cold_day.core.modules.ot.application.usecases;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -26,6 +28,8 @@ import com.sena.cold_day.core.modules.clientes.domain.repository.ClienteReposito
 import com.sena.cold_day.core.modules.clientes.domain.valueobjects.ClienteId;
 import com.sena.cold_day.core.modules.ot.domain.aggregates.Ot;
 import com.sena.cold_day.core.modules.ot.domain.events.OtVisitaPagada;
+import com.sena.cold_day.core.modules.ot.domain.exception.PagoVisitaInvalidoException;
+import com.sena.cold_day.core.modules.pagos.domain.services.PasarelaPagoPort;
 import com.sena.cold_day.core.modules.ot.domain.repository.OfertaOtRepository;
 import com.sena.cold_day.core.modules.ot.domain.repository.OtRepository;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.ActorOt;
@@ -50,6 +54,7 @@ class PagarVisitaUseCaseTest {
     @Mock IniciarBusquedaTecnicoUseCase iniciarBusqueda;
     @Mock EstimarTarifaUseCase estimarTarifa;
     @Mock ApplicationEventPublisher events;
+    @Mock PasarelaPagoPort pasarela;
     @Mock Cliente cliente;
 
     private PagarVisitaUseCase useCase;
@@ -57,7 +62,21 @@ class PagarVisitaUseCaseTest {
     @BeforeEach
     void setUp() {
         useCase = new PagarVisitaUseCase(clienteRepository, otRepository, ofertaRepository,
-                iniciarBusqueda, estimarTarifa, events, Clock.fixed(AHORA, ZoneOffset.UTC));
+                iniciarBusqueda, estimarTarifa, events, Clock.fixed(AHORA, ZoneOffset.UTC), pasarela);
+    }
+
+    @Test
+    void conPasarelaWompiRechazaElPagoDirectoSinTocarLaOt() {
+        UsuarioId usuarioId = new UsuarioId(7L);
+        OtId otId = OtId.nueva();
+        when(pasarela.nombreProveedor()).thenReturn("WOMPI");
+
+        assertThatThrownBy(() -> useCase.pagar(usuarioId, otId, "EFECTIVO"))
+                .isInstanceOf(PagoVisitaInvalidoException.class);
+
+        verify(otRepository, never()).buscarPorId(any());
+        verify(otRepository, never()).save(any());
+        verify(events, never()).publishEvent(any(Object.class));
     }
 
     @Test

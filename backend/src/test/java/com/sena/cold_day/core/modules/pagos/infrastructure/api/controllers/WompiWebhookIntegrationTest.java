@@ -60,7 +60,7 @@ class WompiWebhookIntegrationTest {
         UUID otId = UUID.randomUUID();
         jdbc.update("INSERT INTO clientes (id, usuario_id, tipo, activo) VALUES (?, ?, 'B2C', true)",
                 clienteId, usuarioId);
-        jdbc.update("INSERT INTO ot (id, cliente_id, estado, latitud, longitud, radio_km, auxiliares_requeridos, version) VALUES (?, ?, 'ASIGNADA', 7.89, -72.50, 10.0, 0, 0)",
+        jdbc.update("INSERT INTO ot (id, cliente_id, estado, latitud, longitud, radio_km, auxiliares_requeridos, version, tarifa_visita) VALUES (?, ?, 'ASIGNADA', 7.89, -72.50, 10.0, 0, 0, 60000.00)",
                 otId, clienteId);
 
         String token = tokenIssuer.emitir(new UsuarioId(usuarioId), "Cliente", Set.of(Rol.CLIENTE), Rol.CLIENTE, 0).valor();
@@ -69,7 +69,7 @@ class WompiWebhookIntegrationTest {
                 {
                   "otId": "%s",
                   "tipo": "VISITA",
-                  "monto": 60000.00,
+                  "monto": 1.00,
                   "idempotencyKey": "wompi-%s",
                   "urlRetorno": "https://app.coldday.co/pagos/retorno"
                 }
