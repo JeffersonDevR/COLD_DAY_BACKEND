@@ -1,6 +1,7 @@
 package com.sena.cold_day.core.modules.administracion.application.usecases;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -45,5 +46,10 @@ public class RegistrarRepartoCobroUseCase {
                 comisiones.tecnicoPorcentaje(), comisiones.repuestosPorcentaje(), ahora);
         repartos.guardar(reparto);
         return reparto.comisionPlataforma();
+    }
+
+    /** Comision de la visita sola: la que no debe consignar el tecnico si se pago en linea. */
+    public BigDecimal comisionDeVisita(BigDecimal visita) {
+        return visita.multiply(comisiones.tecnicoPorcentaje()).setScale(2, RoundingMode.HALF_UP);
     }
 }

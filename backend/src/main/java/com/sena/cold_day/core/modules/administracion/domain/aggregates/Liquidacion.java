@@ -35,7 +35,7 @@ public class Liquidacion {
     private Instant creadaEn;
     private Instant verificadaEn;
     private ArchivoAdjunto archivo;
-    /** Quién aprobó: {@code SISTEMA} (aprobación automática) o {@code PERSONA}; {@code REVOCADA} si se retiró la aprobación; null si nunca se aprobó. */
+    /** Quién aprobó: {@code SISTEMA} (aprobación automática), {@code PERSONA} o {@code PASARELA} (el cliente pagó en línea); {@code REVOCADA} si se retiró la aprobación; null si nunca se aprobó. */
     private String aprobadaPor;
 
     private Liquidacion() {
@@ -198,6 +198,22 @@ public class Liquidacion {
     /** Aprobación automática (temporal, mientras no hay pasarela de pagos): queda marcada como SISTEMA. */
     public void aprobarAutomaticamente(Instant ahora) {
         aprobarPor("SISTEMA", ahora);
+    }
+
+    /**
+     * El cliente pago en linea: la plataforma ya tiene el dinero y retiene su comision,
+     * asi que el tecnico no tiene nada que consignar. Con un comprobante en revision
+     * decide una persona.
+     */
+    public void saldarPorPasarela(Instant ahora) {
+        if (!admiteArchivo()) {
+            throw new IllegalStateException(
+                    "Solo se puede saldar en PENDIENTE_CONSIGNACION o RECHAZADA, estado actual: " + estado);
+        }
+        this.estado = EstadoLiquidacion.APROBADA;
+        this.aprobadaPor = "PASARELA";
+        this.motivoRechazo = null;
+        this.verificadaEn = ahora;
     }
 
     private void aprobarPor(String quien, Instant ahora) {

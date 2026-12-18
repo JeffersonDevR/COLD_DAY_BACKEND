@@ -7,9 +7,14 @@ import com.sena.cold_day.core.modules.administracion.domain.aggregates.Liquidaci
 import com.sena.cold_day.core.modules.administracion.domain.events.LiquidacionRegistrada;
 import com.sena.cold_day.core.modules.administracion.domain.repository.LiquidacionRepository;
 import com.sena.cold_day.core.modules.administracion.domain.valueobjects.MedioPago;
+import com.sena.cold_day.core.modules.pagos.domain.aggregates.Pago;
+import com.sena.cold_day.core.modules.pagos.domain.repository.PagoRepository;
+import com.sena.cold_day.core.modules.pagos.domain.valueobjects.EstadoPago;
+import com.sena.cold_day.core.modules.pagos.domain.valueobjects.TipoPago;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.EstadoValidacion;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -37,6 +42,7 @@ import com.sena.cold_day.core.modules.usuarios.domain.valueobjects.UsuarioId;
  * <p>Al cerrar tambien se liquida el cobro (presupuesto mas visita): el tecnico
  * queda bloqueado hasta que se apruebe su consignacion (RF-F1-23). Se hace aqui,
  * en la misma transaccion, para que no dependa de un paso aparte del telefono.
+ * Lo que el cliente pago en linea ya lo tiene la plataforma: no genera deuda.
  */
 @Service
 public class FinalizarOtUseCase {
@@ -49,13 +55,15 @@ public class FinalizarOtUseCase {
     private final LiquidacionRepository liquidacionRepository;
     private final BigDecimal porcentajeComision;
     private final RegistrarRepartoCobroUseCase reparto;
+    private final PagoRepository pagoRepository;
 
     @SuppressWarnings("java:S107") // Cierre de la orden: tarifa, liquidacion y reparto en la misma transaccion.
     public FinalizarOtUseCase(OtRepository otRepository, TecnicoRepository tecnicoRepository,
             ApplicationEventPublisher events, Clock clock, EstimarTarifaUseCase estimarTarifa,
             LiquidacionRepository liquidacionRepository,
             @Value("${app.liquidacion.comision-porcentaje:0.15}") BigDecimal porcentajeComision,
-            RegistrarRepartoCobroUseCase reparto) {
+            RegistrarRepartoCobroUseCase reparto, PagoRepository pagoRepository) {
+        this.pagoRepository = pagoRepository;
         this.reparto = reparto;
         this.otRepository = otRepository;
         this.tecnicoRepository = tecnicoRepository;
@@ -99,6 +107,7 @@ public class FinalizarOtUseCase {
         return OtResponse.fromDomain(saved);
     }
 
+    /** Devuelve {@code true} si el tecnico queda debiendo comision. */
     private boolean liquidar(Ot ot, Tecnico tecnico, MedioPago medioPago, Instant ahora) {
         if (ot.getPresupuesto() == null || liquidacionRepository.buscarPorOt(ot.getId()).isPresent()) {
             return false;
@@ -112,10 +121,34 @@ public class FinalizarOtUseCase {
         // El reparto separa lo de cada parte y la comision de repuestos de la del tecnico.
         BigDecimal comision = reparto.registrar(ot.getId().valor(), tecnico.getId().valor(), manoDeObraYVisita,
                 ot.getPresupuesto().costoRepuestos(), ahora);
-        Liquidacion guardada = liquidacionRepository.save(Liquidacion.registrarConComision(ot.getId(),
-                tecnico.getId(), total, medioPago, porcentajeComision, comision, ahora));
-        events.publishEvent(new LiquidacionRegistrada(guardada.getId()));
+        List<Pago> pagos = pagoRepository.buscarPorOt(ot.getId().valor());
+        if (aprobado(pagos, TipoPago.SALDO)) {
+            // Queda en el historial (y en el recaudo) pero ya saldada: no bloquea.
+            Liquidacion saldada = Liquidacion.registrarConComision(ot.getId(), tecnico.getId(), total,
+                    MedioPago.TRANSFERENCIA, porcentajeComision, comision, ahora);
+            saldada.saldarPorPasarela(ahora);
+            registrar(saldada);
+            return false;
+        }
+        if (aprobado(pagos, TipoPago.VISITA)) {
+            total = total.subtract(visita);
+            comision = comision.subtract(reparto.comisionDeVisita(visita)).max(BigDecimal.ZERO);
+            if (total.signum() <= 0) {
+                return false;
+            }
+        }
+        registrar(Liquidacion.registrarConComision(ot.getId(), tecnico.getId(), total, medioPago,
+                porcentajeComision, comision, ahora));
         return true;
+    }
+
+    private void registrar(Liquidacion liquidacion) {
+        Liquidacion guardada = liquidacionRepository.save(liquidacion);
+        events.publishEvent(new LiquidacionRegistrada(guardada.getId()));
+    }
+
+    private static boolean aprobado(List<Pago> pagos, TipoPago tipo) {
+        return pagos.stream().anyMatch(pago -> pago.getTipo() == tipo && pago.getEstado() == EstadoPago.APROBADO);
     }
 
     /**
