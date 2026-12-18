@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 import java.util.UUID;
 
@@ -59,23 +60,25 @@ public class VerificarComprobanteUseCase {
 
     @Transactional
     public LiquidacionResponse aprobar(LiquidacionId liquidacionId) {
-        return aprobarYLiberar(liquidacionId, false);
+        return aprobarYLiberar(liquidacionId, liquidacion -> liquidacion.aprobar(clock.instant()));
     }
 
     /** Aprobación del sistema (temporal, sin pasarela): mismo desbloqueo, marcada como SISTEMA. */
     @Transactional
     public LiquidacionResponse aprobarAutomaticamente(LiquidacionId liquidacionId) {
-        return aprobarYLiberar(liquidacionId, true);
+        return aprobarYLiberar(liquidacionId, liquidacion -> liquidacion.aprobarAutomaticamente(clock.instant()));
     }
 
-    private LiquidacionResponse aprobarYLiberar(LiquidacionId liquidacionId, boolean automatica) {
+    /** El cliente pago el saldo en linea tras el cierre: mismo desbloqueo, marcada como PASARELA. */
+    @Transactional
+    public LiquidacionResponse saldarPorPasarela(LiquidacionId liquidacionId) {
+        return aprobarYLiberar(liquidacionId, liquidacion -> liquidacion.saldarPorPasarela(clock.instant()));
+    }
+
+    private LiquidacionResponse aprobarYLiberar(LiquidacionId liquidacionId, Consumer<Liquidacion> aprobacion) {
         Liquidacion liquidacion = liquidacionRepository.buscarPorId(liquidacionId)
                 .orElseThrow(() -> new LiquidacionNoEncontradaException(liquidacionId));
-        if (automatica) {
-            liquidacion.aprobarAutomaticamente(clock.instant());
-        } else {
-            liquidacion.aprobar(clock.instant());
-        }
+        aprobacion.accept(liquidacion);
         Liquidacion guardada = liquidacionRepository.save(liquidacion);
         Tecnico tecnico = tecnicoRepository.findByIdAndActivoTrue(guardada.getTecnicoId())
                 .orElseThrow(() -> new TecnicoNoEncontradoException(guardada.getTecnicoId()));

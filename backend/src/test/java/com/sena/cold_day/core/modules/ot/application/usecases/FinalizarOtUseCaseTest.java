@@ -42,6 +42,9 @@ import com.sena.cold_day.core.modules.ot.domain.valueobjects.EstadoOt;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.OtId;
 import com.sena.cold_day.core.modules.ot.domain.valueobjects.TarifaFuente;
 import com.sena.cold_day.core.modules.ot.infrastructure.config.TarifaProperties;
+import com.sena.cold_day.core.modules.pagos.domain.aggregates.Pago;
+import com.sena.cold_day.core.modules.pagos.domain.repository.PagoRepository;
+import com.sena.cold_day.core.modules.pagos.domain.valueobjects.TipoPago;
 import com.sena.cold_day.core.modules.tecnicos.domain.aggregates.Tecnico;
 import com.sena.cold_day.core.modules.tecnicos.domain.repository.TecnicoRepository;
 import com.sena.cold_day.core.modules.tecnicos.domain.valueobjects.CategoriaServicio;
@@ -67,6 +70,7 @@ class FinalizarOtUseCaseTest {
     @Mock ApplicationEventPublisher events;
     @Mock MapsUseCase maps;
     @Mock LiquidacionRepository liquidaciones;
+    @Mock PagoRepository pagos;
     @Mock com.sena.cold_day.core.modules.administracion.domain.repository.RepartoCobroRepository repartos;
     @Mock com.sena.cold_day.core.modules.proveedores.application.usecases.TotalRepuestosOtUseCase repuestos;
 
@@ -81,7 +85,7 @@ class FinalizarOtUseCaseTest {
     private FinalizarOtUseCase useCaseConTarifa(TarifaProperties props) {
         return new FinalizarOtUseCase(otRepository, tecnicoRepository, events,
                 Clock.fixed(AHORA, ZoneOffset.UTC), new EstimarTarifaUseCase(maps, props),
-                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.15")));
+                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.15")), pagos);
     }
 
     private com.sena.cold_day.core.modules.administracion.application.usecases.RegistrarRepartoCobroUseCase reparto(
@@ -96,7 +100,7 @@ class FinalizarOtUseCaseTest {
         useCase = new FinalizarOtUseCase(otRepository, tecnicoRepository, events,
                 Clock.fixed(AHORA, ZoneOffset.UTC),
                 new EstimarTarifaUseCase(maps, new TarifaProperties(0, 0, 0, null, null, 0, 0, null)),
-                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.10")));
+                liquidaciones, new BigDecimal("0.15"), reparto(new BigDecimal("0.10")), pagos);
         Tecnico tecnico = tecnicoOcupado();
         Ot ot = otConPresupuesto(tecnico.getId());
         preparar(tecnico, ot);
@@ -230,6 +234,72 @@ class FinalizarOtUseCaseTest {
         useCase.finalizar(PRINCIPAL, ot.getId());
 
         assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+    }
+
+    /** Saldo pagado en linea: la plataforma ya tiene el dinero, el tecnico no debe nada ni se bloquea. */
+    @Test
+    void conElSaldoPagadoEnLineaLaComisionQuedaSaldadaYNoBloquea() {
+        Tecnico tecnico = tecnicoOcupado();
+        Ot ot = otConPresupuesto(tecnico.getId());
+        preparar(tecnico, ot);
+        when(liquidaciones.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(pagos.buscarPorOt(ot.getId().valor())).thenReturn(List.of(pago(ot, TipoPago.SALDO, "230000", true)));
+
+        useCase.finalizar(PRINCIPAL, ot.getId(), MedioPago.EFECTIVO);
+
+        Liquidacion liquidacion = liquidacionGuardada();
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.APROBADA);
+        assertThat(liquidacion.getAprobadaPor()).isEqualTo("PASARELA");
+        assertThat(liquidacion.getMontoCobrado()).isEqualByComparingTo("230000");
+        assertThat(liquidacion.getValorComision()).isEqualByComparingTo("34500");
+        assertThat(liquidacion.getMedioPago()).isEqualTo(MedioPago.TRANSFERENCIA);
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.DISPONIBLE);
+    }
+
+    /** Visita en linea y resto en efectivo: solo se debe comision por lo que recibio el tecnico. */
+    @Test
+    void conLaVisitaPagadaEnLineaLaComisionEsSoloDelResto() {
+        Tecnico tecnico = tecnicoOcupado();
+        Ot ot = otConPresupuesto(tecnico.getId());
+        preparar(tecnico, ot);
+        when(liquidaciones.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(pagos.buscarPorOt(ot.getId().valor())).thenReturn(List.of(pago(ot, TipoPago.VISITA, "30000", true)));
+
+        useCase.finalizar(PRINCIPAL, ot.getId(), MedioPago.EFECTIVO);
+
+        Liquidacion liquidacion = liquidacionGuardada();
+        assertThat(liquidacion.getMontoCobrado()).isEqualByComparingTo("200000");
+        assertThat(liquidacion.getValorComision()).isEqualByComparingTo("30000");
+        assertThat(liquidacion.getEstado()).isEqualTo(EstadoLiquidacion.PENDIENTE_CONSIGNACION);
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+    }
+
+    @Test
+    void unPagoEnLineaSinAprobarNoCambiaLaComision() {
+        Tecnico tecnico = tecnicoOcupado();
+        Ot ot = otConPresupuesto(tecnico.getId());
+        preparar(tecnico, ot);
+        when(liquidaciones.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
+        when(pagos.buscarPorOt(ot.getId().valor())).thenReturn(List.of(pago(ot, TipoPago.SALDO, "230000", false)));
+
+        useCase.finalizar(PRINCIPAL, ot.getId(), MedioPago.EFECTIVO);
+
+        assertThat(liquidacionGuardada().getValorComision()).isEqualByComparingTo("34500");
+        assertThat(tecnico.getEstadoOperativo()).isEqualTo(EstadoOperativo.BLOQUEADO_POR_LIQUIDACION);
+    }
+
+    private Liquidacion liquidacionGuardada() {
+        ArgumentCaptor<Liquidacion> captor = ArgumentCaptor.forClass(Liquidacion.class);
+        verify(liquidaciones).save(captor.capture());
+        return captor.getValue();
+    }
+
+    private static Pago pago(Ot ot, TipoPago tipo, String monto, boolean aprobado) {
+        Pago pago = Pago.iniciar(ot.getId().valor(), tipo, "WOMPI", "idem-" + tipo, new BigDecimal(monto), AHORA);
+        if (aprobado) {
+            pago.aprobar(AHORA);
+        }
+        return pago;
     }
 
     @Test
