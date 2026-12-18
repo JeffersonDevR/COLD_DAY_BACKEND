@@ -56,7 +56,7 @@ public class WompiPasarelaPagoAdapter implements PasarelaPagoPort {
                 .queryParam("amount-in-cents", amountInCents)
                 .queryParam("reference", referencia)
                 .queryParam("signature:integrity", integrity);
-        if (!isBlank(urlRetorno)) {
+        if (esUrlRetornoPublica(urlRetorno)) {
             uri.queryParam("redirect-url", urlRetorno.trim());
         }
         return new IntencionPago(referencia, uri.build().encode().toUriString());
@@ -129,6 +129,38 @@ public class WompiPasarelaPagoAdapter implements PasarelaPagoPort {
     @Override
     public boolean reembolsar(String referenciaExterna, BigDecimal monto) {
         return !isBlank(referenciaExterna) && monto != null && monto.signum() > 0;
+    }
+
+    /**
+     * Wompi (CloudFront WAF) responde 403 al checkout si redirect-url apunta a localhost o a una
+     * red privada; la app Capacitor reporta https://localhost/... Solo se envian URLs http(s) publicas.
+     */
+    static boolean esUrlRetornoPublica(String url) {
+        if (isBlank(url)) {
+            return false;
+        }
+        java.net.URI uri;
+        try {
+            uri = new java.net.URI(url.trim());
+        } catch (java.net.URISyntaxException e) {
+            return false;
+        }
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+        if (scheme == null || host == null
+                || !("https".equalsIgnoreCase(scheme) || "http".equalsIgnoreCase(scheme))) {
+            return false;
+        }
+        String h = host.toLowerCase(Locale.ROOT);
+        if (h.equals("localhost") || h.endsWith(".localhost") || h.endsWith(".local")) {
+            return false;
+        }
+        if (h.matches("[0-9.]+")) {
+            return !(h.startsWith("127.") || h.startsWith("10.") || h.startsWith("192.168.")
+                    || h.startsWith("169.254.") || h.startsWith("0.")
+                    || h.matches("172\\.(1[6-9]|2[0-9]|3[01])\\..*"));
+        }
+        return !h.startsWith("[");
     }
 
     private static JsonNode resolverRuta(JsonNode nodo, String ruta) {

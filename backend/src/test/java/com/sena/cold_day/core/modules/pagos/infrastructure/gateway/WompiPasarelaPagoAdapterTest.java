@@ -55,6 +55,28 @@ class WompiPasarelaPagoAdapterTest {
     }
 
     @Test
+    void omiteRedirectUrlLocalONoPublicaPorqueWompiResponde403() {
+        WompiProperties props = new WompiProperties(
+                "pub_test_123", "", "test_integrity_abc", "test_events_xyz", null, null);
+        WompiPasarelaPagoAdapter adapter = new WompiPasarelaPagoAdapter(props);
+
+        for (String url : new String[] {
+                "https://localhost/tabs/ot/1",
+                "http://localhost:4200/ot",
+                "http://127.0.0.1:8100/",
+                "http://192.168.1.20:4200/",
+                "http://10.0.2.2/",
+                "capacitor://localhost/ot",
+                "no es una url" }) {
+            Pago pago = Pago.iniciar(UUID.randomUUID(), TipoPago.VISITA, "WOMPI",
+                    "idem-" + url, new BigDecimal("1000.00"), Instant.parse("2026-12-17T10:00:00Z"));
+            assertThat(adapter.crearIntencion(pago, url).checkoutUrl())
+                    .as(url)
+                    .doesNotContain("redirect-url");
+        }
+    }
+
+    @Test
     void verificaChecksumDeEventoWompiYRechazaManipulacion() throws Exception {
         WompiProperties props = new WompiProperties(
                 "pub_test_123", "", "test_integrity_abc", "test_events_xyz", null, null);
