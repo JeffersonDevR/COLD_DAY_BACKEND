@@ -46,6 +46,7 @@ import { RutaSeguimientoService } from '@core/service/ruta-seguimiento.service';
 import { TecnicosApi } from '@core/service/tecnicos-api';
 import { CargaOtEstado, cargarOtDesdeRuta, otDesdeFuente } from '@core/service/ot-carga';
 import { OtApi } from '@core/service/ot-api';
+import { PagoIniciadoDto, PagosApi, TipoPago } from '@core/service/pagos-api';
 import { pollVisibleTab } from '@core/service/visible-tab-polling';
 import { ETIQUETA_ESTADO_OT, tonoEstadoOt } from '@core/service/estado-ot';
 import {
@@ -109,6 +110,7 @@ export class EjecucionOtPage implements OnInit {
   private readonly router = inject(Router);
   private readonly otApi = inject(OtApi);
   private readonly tecnicosApi = inject(TecnicosApi);
+  private readonly pagosApi = inject(PagosApi);
   private readonly presencia = inject(TecnicoPresenciaService);
   private readonly tracking = inject(TecnicoTrackingService);
   private readonly rutaSeguimiento = inject(RutaSeguimientoService);
@@ -132,6 +134,7 @@ export class EjecucionOtPage implements OnInit {
   readonly enviandoDiagnostico = signal(false);
   readonly finalizando = signal(false);
   readonly insumosOt = signal<SolicitudInsumoResponse[]>([]);
+  private readonly pagos = signal<readonly PagoIniciadoDto[]>([]);
   /** Reloj de la pantalla: sin él el aviso de ETA vencido no aparecería solo. */
   private readonly ahora = signal(Date.now());
   /** Pedidos en los que el técnico eligió seguir esperando (solo en esta pantalla). */
@@ -252,8 +255,17 @@ export class EjecucionOtPage implements OnInit {
   /** Lo que el técnico todavía debe recibir del cliente al cerrar. */
   readonly saldoPorCobrar = computed(() => (this.valorACobrar() ?? 0) - this.visitaAbonada());
 
-  /** Comisión de la plataforma: 15 % de lo cobrado (la calcula y registra el servidor). */
-  readonly comision = computed(() => Math.round((this.valorACobrar() ?? 0) * 0.15));
+  /** El cliente ya pagó el saldo en línea: no hay nada que cobrar ni que consignar. */
+  readonly saldoEnLinea = computed(() => this.pagadoEnLinea('SALDO'));
+
+  /**
+   * Comisión por consignar: 15 % de lo que el técnico recibe directamente. Lo pagado en
+   * línea ya lo tiene la plataforma (la calcula y registra el servidor).
+   */
+  readonly comision = computed(() => {
+    const visitaEnLinea = this.pagadoEnLinea('VISITA') ? (this.visita() ?? 0) : 0;
+    return Math.round(((this.valorACobrar() ?? 0) - visitaEnLinea) * 0.15);
+  });
 
   /** La misma tarifa que usa el servidor al cerrar, pedida al llegar al cierre. */
   private estimarVisita(): void {
@@ -340,7 +352,11 @@ export class EjecucionOtPage implements OnInit {
       return orden?.estado === 'EN_REPARACION' ? orden.id : null;
     });
     effect(() => {
-      if (claveCierre()) untracked(() => this.estimarVisita());
+      if (!claveCierre()) return;
+      untracked(() => {
+        this.estimarVisita();
+        this.cargarPagos();
+      });
     });
   }
 
@@ -360,6 +376,7 @@ export class EjecucionOtPage implements OnInit {
         this._otRemoto.set(orden);
         this.ahora.set(Date.now());
         this.insumosOt.set(insumos);
+        this.cargarPagos();
       }),
     );
   };
@@ -400,7 +417,10 @@ export class EjecucionOtPage implements OnInit {
 
   private recargarOt(): void {
     this.otApi.getOtById(this.otId()).subscribe({
-      next: (orden) => this._otRemoto.set(orden),
+      next: (orden) => {
+        this._otRemoto.set(orden);
+        this.cargarPagos();
+      },
       error: () => undefined,
     });
   }
@@ -426,6 +446,19 @@ export class EjecucionOtPage implements OnInit {
     this.suscripcionRespaldo = pollVisibleTab()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.recargarOt());
+  }
+
+  /** Pagos en línea de la orden, al cierre; si falla se conserva lo que ya se sabía. */
+  private cargarPagos(): void {
+    if (this.ot()?.estado !== 'EN_REPARACION') return;
+    this.pagosApi.listarPorOt(this.otId()).subscribe({
+      next: (pagos) => this.pagos.set(pagos),
+      error: () => undefined,
+    });
+  }
+
+  private pagadoEnLinea(tipo: TipoPago): boolean {
+    return this.pagos().some((pago) => pago.tipo === tipo && pago.estado === 'APROBADO');
   }
 
   private cargarInsumos(): void {
@@ -631,6 +664,7 @@ export class EjecucionOtPage implements OnInit {
   }
 
   finalizarServicio(medio: MedioPago): void {
+    const consigna = this.valorACobrar() !== null && !this.saldoEnLinea();
     this.confirmandoCierre.set(false);
     if (this.finalizando()) return;
     this.finalizando.set(true);
@@ -639,7 +673,12 @@ export class EjecucionOtPage implements OnInit {
         this.finalizando.set(false);
         this.presencia.liberarContexto();
         this.recargarOt();
-        void this.toast.success('Servicio finalizado', 'Consigna la comisión en Gestión para volver a recibir órdenes.');
+        void this.toast.success(
+          'Servicio finalizado',
+          consigna
+            ? 'Consigna la comisión en Gestión para volver a recibir órdenes.'
+            : 'El cliente ya puede firmar el acta.',
+        );
       },
       error: (err: Error) => {
         this.finalizando.set(false);

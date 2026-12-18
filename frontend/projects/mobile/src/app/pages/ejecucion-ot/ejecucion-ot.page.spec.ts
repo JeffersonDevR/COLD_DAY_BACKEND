@@ -10,6 +10,7 @@ import { SseService } from '@core/service/sse.service';
 import { TecnicoPresenciaService } from '@core/service/tecnico-presencia.service';
 import { TecnicosApi } from '@core/service/tecnicos-api';
 import { OtApi } from '@core/service/ot-api';
+import { PagosApi } from '@core/service/pagos-api';
 import { MobileToastService } from '../../core/toast.service';
 import { EjecucionOtPage } from './ejecucion-ot.page';
 
@@ -48,10 +49,12 @@ function setup({
   orden = ot(),
   tecnicos,
   getOtById,
+  pagos = [],
 }: {
   orden?: OtResponse;
   tecnicos?: Record<string, Stub>;
   getOtById?: Stub;
+  pagos?: { tipo: string; estado: string }[];
 } = {}) {
   const api = {
     getOtById: getOtById ?? vi.fn(() => of(orden)),
@@ -77,6 +80,7 @@ function setup({
       { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'ot1' })) } },
       { provide: OtApi, useValue: { getOtById: api.getOtById, estimarTarifa: api.estimarTarifa } },
       { provide: TecnicosApi, useValue: api },
+      { provide: PagosApi, useValue: { listarPorOt: vi.fn(() => of(pagos)) } },
       { provide: TecnicoPresenciaService, useValue: presencia },
       { provide: SseService, useValue: sse },
       { provide: MobileToastService, useValue: toast },
@@ -696,7 +700,42 @@ describe('cierre con cobro', () => {
     expect(nodo(fixture, 'valor-a-cobrar')!.textContent).toContain('200.000');
     expect(nodo(fixture, 'valor-a-cobrar')!.textContent).not.toContain('230.000');
     expect(nodo(fixture, 'visita-ya-pagada')!.textContent).toContain('30.000');
-    // La comisión sigue saliendo del total del servicio, como la liquida el servidor.
+    // Sin pago en línea, la comisión sale del total, como la liquida el servidor.
+    expect(nodo(fixture, 'comision-a-consignar')!.textContent).toContain('34.500');
+  });
+
+  it('con el saldo pagado en línea no pide cobrar, ni medio, ni consignar', () => {
+    const { fixture, api, toast } = setup({
+      orden: orden(),
+      pagos: [{ tipo: 'SALDO', estado: 'APROBADO' }],
+    });
+
+    expect(nodo(fixture, 'valor-a-cobrar')).toBeNull();
+    expect(nodo(fixture, 'comision-a-consignar')).toBeNull();
+    expect(nodo(fixture, 'saldo-pagado-en-linea')!.textContent).toContain('no le cobres');
+
+    nodo(fixture, 'finalizar-servicio')!.click();
+    fixture.detectChanges();
+    expect(nodo(fixture, 'medio-efectivo')).toBeNull();
+    nodo(fixture, 'confirmar-aceptar')!.click();
+    expect(api.finalizarServicio).toHaveBeenCalledWith('ot1', 'TRANSFERENCIA');
+    expect(toast.success).toHaveBeenCalledWith('Servicio finalizado', expect.not.stringContaining('Consigna'));
+  });
+
+  it('con la visita pagada en línea la comisión es solo del resto', () => {
+    const { fixture } = setup({
+      orden: { ...orden(), tarifaVisita: 30000, visitaPagada: true },
+      pagos: [{ tipo: 'VISITA', estado: 'APROBADO' }],
+    });
+
+    expect(nodo(fixture, 'valor-a-cobrar')!.textContent).toContain('200.000');
+    expect(nodo(fixture, 'comision-a-consignar')!.textContent).toContain('30.000');
+  });
+
+  it('un pago en línea pendiente no cambia el cobro', () => {
+    const { fixture } = setup({ orden: orden(), pagos: [{ tipo: 'SALDO', estado: 'PENDIENTE' }] });
+
+    expect(nodo(fixture, 'valor-a-cobrar')!.textContent).toContain('230.000');
     expect(nodo(fixture, 'comision-a-consignar')!.textContent).toContain('34.500');
   });
 

@@ -253,20 +253,22 @@
 
     @if (confirmandoCierre()) {
       <cd-confirmar
-        titulo="¿Finalizar y cobrar?"
+        [titulo]="saldoEnLinea() ? '¿Finalizar el servicio?' : '¿Finalizar y cobrar?'"
         [valor]="
-          valorACobrar()
+          valorACobrar() && !saldoEnLinea()
             ? '$ ' + saldoPorCobrar().toLocaleString('es-CO') + ' COP' + (incluyeVisita() || visitaPagada() ? '' : ' + visita')
             : null
         "
         [texto]="
-          valorACobrar()
+          saldoEnLinea()
+            ? 'El cliente ya pagó en línea: no le cobres. No tienes comisión por consignar.'
+            : valorACobrar()
             ? 'El cliente podrá firmar el acta. No podrás tomar órdenes hasta consignar la comisión y que se apruebe.'
             : 'El cliente podrá firmar el acta.'
         "
         accion="Finalizar"
-        [pedirMedio]="true"
-        (confirmar)="finalizarServicio($event!)"
+        [pedirMedio]="!saldoEnLinea()"
+        (confirmar)="finalizarServicio($event ?? 'TRANSFERENCIA')"
         (cerrar)="confirmandoCierre.set(false)"
       />
     }
@@ -276,7 +278,11 @@
       <ion-card class="cd-card">
         <ion-card-content>
           <h2 class="cd-card__titulo">Finalizar servicio</h2>
-          @if (valorACobrar()) {
+          @if (saldoEnLinea()) {
+            <p class="cd-ayuda" data-testid="saldo-pagado-en-linea">
+              El cliente ya pagó en línea: no le cobres. No tienes comisión por consignar.
+            </p>
+          } @else if (valorACobrar()) {
             <p class="cd-cobro" data-testid="valor-a-cobrar">
               <span class="cd-cobro__etiqueta">Cobra al cliente</span>
               <strong class="cd-cobro__valor tnum">$ {{ saldoPorCobrar().toLocaleString('es-CO') }} COP</strong>
@@ -293,7 +299,7 @@
               @if (incluyeVisita()) {
                 Comisión de $ {{ comision().toLocaleString('es-CO') }} COP (15 %): no tomas órdenes hasta consignarla.
               } @else {
-                Comisión del 15 % del total: no tomas órdenes hasta consignarla.
+                Comisión del 15 % de lo que cobres: no tomas órdenes hasta consignarla.
               }
             </p>
           }
@@ -465,7 +471,7 @@
               <ion-spinner name="dots" aria-hidden="true"></ion-spinner>
               <span class="cd-cta__loading">Procesando…</span>
             } @else {
-              Finalizar y cobrar
+              {{ saldoEnLinea() ? 'Finalizar' : 'Finalizar y cobrar' }}
             }
           </ion-button>
         }
